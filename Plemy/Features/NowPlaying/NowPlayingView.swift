@@ -50,50 +50,11 @@ struct NowPlayingView: View {
         // height (measured on its player), so proportions hold on every iPhone.
         GeometryReader { proxy in
             let size = proxy.size
-            let column = min(size.width * 0.834, 520)      // title and controls
-            let cover = min(size.width * 0.876, size.height * 0.405, 560)
-
-            ZStack(alignment: .top) {
-                grabber
-                    .position(x: size.width / 2, y: size.height * 0.066)
-
-                switch panel {
-                case .artwork:
-                    ArtworkView(path: player.current?.artworkPath, size: 600, cornerRadius: 12)
-                        .matchedGeometryEffect(id: "artwork", in: namespace)
-                        .frame(width: cover, height: cover)
-                        .shadow(color: .black.opacity(player.isPlaying ? 0.35 : 0.2), radius: player.isPlaying ? 26 : 12, y: 12)
-                        .scaleEffect(player.isPlaying ? 1 : 0.76)
-                        .animation(.spring(duration: 0.55, bounce: 0.3), value: player.isPlaying)
-                        .position(x: size.width / 2, y: size.height * 0.095 + cover / 2)
-
-                    HStack(spacing: 4) {
-                        trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3)
-                        Spacer(minLength: 8)
-                        trackActions
-                    }
-                    .frame(width: column)
-                    .position(x: size.width / 2, y: size.height * 0.575)
-
-                case .lyrics:
-                    lyricsLayout
-                        .frame(width: min(size.width * 0.876, 560))
-                        .frame(height: size.height * 0.53, alignment: .top)
-                        .position(x: size.width / 2, y: size.height * 0.095 + size.height * 0.265)
-
-                case .queue:
-                    queueLayout
-                        .frame(width: min(size.width * 0.876, 560))
-                        .frame(height: queueExpanded ? size.height * 0.86 : size.height * 0.52, alignment: .top)
-                        .position(x: size.width / 2, y: size.height * 0.095 + (queueExpanded ? size.height * 0.43 : size.height * 0.26))
-                }
-
-                if !(panel == .queue && queueExpanded) {
-                    transport(column: column, height: size.height)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
-                }
+            if size.width > size.height * 1.15, size.width >= 900 {
+                wideLayout(size)
+            } else {
+                tallLayout(size)
             }
-            .frame(width: size.width, height: size.height)
         }
         .ignoresSafeArea()
         .background { background }
@@ -101,6 +62,15 @@ struct NowPlayingView: View {
         .presentationBackground { background }
         .environment(\.colorScheme, .dark)
         .animation(.spring(duration: 0.45, bounce: 0.12), value: queueExpanded)
+        .sheet(isPresented: $showsSignalPath) {
+            // Set explicitly: the sheet inherits the player's dark scheme but would get
+            // the system's light background, white at first and black once pulled up.
+            SignalPathView(quality: quality)
+                .scrollContentBackground(.hidden)
+                .environment(\.colorScheme, .dark)
+                .presentationBackground(pageColor.mix(with: .black, by: 0.45))
+                .presentationDetents([.medium, .large])
+        }
         .task(id: player.current?.artworkPath) {
             let path = player.current?.artworkPath
             if let cached = PaletteCache.shared.immediate(path) {
@@ -131,6 +101,117 @@ struct NowPlayingView: View {
             if newPanel == .lyrics, lyrics == .some(nil) {
                 Task { await loadLyrics() }
             }
+        }
+    }
+
+    // MARK: Layouts
+
+    /// iPhone, and iPad in portrait: everything in one column at Apple Music's heights.
+    private func tallLayout(_ size: CGSize) -> some View {
+        let column = min(size.width * 0.834, 520)      // title and controls
+        let cover = min(size.width * 0.876, size.height * 0.405, 560)
+
+        return ZStack(alignment: .top) {
+            grabber
+                .position(x: size.width / 2, y: size.height * 0.066)
+
+            switch panel {
+            case .artwork:
+                ArtworkView(path: player.current?.artworkPath, size: 600, cornerRadius: 12)
+                    .matchedGeometryEffect(id: "artwork", in: namespace)
+                    .frame(width: cover, height: cover)
+                    .shadow(color: .black.opacity(player.isPlaying ? 0.35 : 0.2), radius: player.isPlaying ? 26 : 12, y: 12)
+                    .scaleEffect(player.isPlaying ? 1 : 0.76)
+                    .animation(.spring(duration: 0.55, bounce: 0.3), value: player.isPlaying)
+                    .position(x: size.width / 2, y: size.height * 0.095 + cover / 2)
+
+                HStack(spacing: 4) {
+                    trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3)
+                    Spacer(minLength: 8)
+                    trackActions
+                }
+                .frame(width: column)
+                .position(x: size.width / 2, y: size.height * 0.575)
+
+            case .lyrics:
+                lyricsLayout
+                    .frame(width: min(size.width * 0.876, 560))
+                    .frame(height: size.height * 0.53, alignment: .top)
+                    .position(x: size.width / 2, y: size.height * 0.095 + size.height * 0.265)
+
+            case .queue:
+                queueLayout
+                    .frame(width: min(size.width * 0.876, 560))
+                    .frame(height: queueExpanded ? size.height * 0.86 : size.height * 0.52, alignment: .top)
+                    .position(x: size.width / 2, y: size.height * 0.095 + (queueExpanded ? size.height * 0.43 : size.height * 0.26))
+            }
+
+            if !(panel == .queue && queueExpanded) {
+                transport(column: column, height: size.height)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .frame(width: size.width, height: size.height)
+    }
+
+    /// iPad in landscape: the player on the left, lyrics or the queue beside it, as in
+    /// Apple Music. With neither open the player stays centred.
+    private func wideLayout(_ size: CGSize) -> some View {
+        let showsSide = panel != .artwork
+        let column = min(size.width * 0.36, 500)
+        let cover = min(column, size.height * 0.46)
+        return HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                Spacer(minLength: 56)
+                ArtworkView(path: player.current?.artworkPath, size: 600, cornerRadius: 12)
+                    .frame(width: cover, height: cover)
+                    .shadow(color: .black.opacity(player.isPlaying ? 0.35 : 0.2), radius: player.isPlaying ? 26 : 12, y: 12)
+                    .scaleEffect(player.isPlaying ? 1 : 0.82)
+                    .animation(.spring(duration: 0.55, bounce: 0.3), value: player.isPlaying)
+                    .frame(width: cover, height: cover)
+                    .padding(.bottom, size.height * 0.045)
+                HStack(spacing: 4) {
+                    trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3)
+                    Spacer(minLength: 8)
+                    trackActions
+                }
+                scrubber
+                    .padding(.top, 22)
+                controls
+                    .padding(.top, 14)
+                #if os(iOS)
+                VolumeSlider()
+                    .padding(.top, 22)
+                #endif
+                bottomBar
+                    .padding(.top, 18)
+                Spacer(minLength: 32)
+            }
+            .frame(width: column)
+            .frame(maxWidth: showsSide ? size.width * 0.48 : .infinity)
+
+            if showsSide {
+                sidePanel
+                    .padding(.top, 72)
+                    .padding(.bottom, 40)
+                    .padding(.trailing, 56)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+        }
+        .frame(width: size.width, height: size.height)
+        .overlay(alignment: .top) {
+            grabber.padding(.top, 14)
+        }
+    }
+
+    /// Lyrics or the queue, beside the player in the wide layout.
+    @ViewBuilder
+    private var sidePanel: some View {
+        switch panel {
+        case .lyrics: lyricsBody
+        case .queue: QueuePanel(isExpanded: .constant(false))
+        case .artwork: EmptyView()
         }
     }
 
@@ -168,7 +249,12 @@ struct NowPlayingView: View {
     private var lyricsLayout: some View {
         VStack(alignment: .leading, spacing: 8) {
             compactHeader
+            lyricsBody
+        }
+    }
 
+    /// The lyrics themselves, with the translate button.
+    private var lyricsBody: some View {
             ZStack(alignment: .bottomLeading) {
                 switch lyrics {
                 case .some(.some(let lyrics)):
@@ -193,7 +279,6 @@ struct NowPlayingView: View {
                 }
             }
             .frame(maxHeight: .infinity)
-        }
     }
 
     /// Shows or hides the translation under each line.
@@ -214,8 +299,6 @@ struct NowPlayingView: View {
         .accessibilityAddTraits(translatesLyrics ? .isSelected : [])
         .sensoryFeedback(.selection, trigger: translatesLyrics)
     }
-
-    // MARK: Layouts
 
     private var grabber: some View {
         Capsule()
@@ -257,21 +340,7 @@ struct NowPlayingView: View {
     /// Progress, transport, volume and the bottom row at Apple Music's heights.
     private func transport(column: CGFloat, height: CGFloat) -> some View {
         ZStack(alignment: .top) {
-            PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
-                // Tap: the signal path.
-                Button { showsSignalPath = true } label: {
-                    if let delivered = player.currentDeliveredQuality, delivered != .original {
-                        StreamQualityBadge(quality: delivered)
-                    } else if let quality {
-                        AudioQualityBadge(quality: quality)
-                    }
-                }
-                .buttonStyle(.plain)
-                .transition(.opacity)
-                .accessibilityHint(Text("Shows the signal path"))
-            } onSeek: {
-                player.seek(to: $0)
-            }
+            scrubber
             .frame(width: column)
             .position(x: column / 2, y: height * 0.663)
 
@@ -291,14 +360,23 @@ struct NowPlayingView: View {
         }
         .frame(width: column, height: height)
         .frame(maxWidth: .infinity)
-        .sheet(isPresented: $showsSignalPath) {
-            // Set explicitly: the sheet inherits the player's dark scheme but would get
-            // the system's light background, white at first and black once pulled up.
-            SignalPathView(quality: quality)
-                .scrollContentBackground(.hidden)
-                .environment(\.colorScheme, .dark)
-                .presentationBackground(pageColor.mix(with: .black, by: 0.45))
-                .presentationDetents([.medium, .large])
+    }
+
+    /// Progress bar with the quality badge, which opens the signal path.
+    private var scrubber: some View {
+        PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
+            Button { showsSignalPath = true } label: {
+                if let delivered = player.currentDeliveredQuality, delivered != .original {
+                    StreamQualityBadge(quality: delivered)
+                } else if let quality {
+                    AudioQualityBadge(quality: quality)
+                }
+            }
+            .buttonStyle(.plain)
+            .transition(.opacity)
+            .accessibilityHint(Text("Shows the signal path"))
+        } onSeek: {
+            player.seek(to: $0)
         }
     }
 

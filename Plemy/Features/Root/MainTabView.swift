@@ -3,9 +3,13 @@ import PlexKit
 
 enum AppTab: Hashable {
     case home, library, search
+    // Sidebar only (iPad and Mac), as in Apple Music.
+    case artists, albums, songs, downloaded, playlists
+    case playlist(String)
 }
 
-/// The Apple Music–style shell: tabs on iPhone, sidebar on iPad and Mac, mini player always at hand.
+/// The Apple Music–style shell: tabs on iPhone; on iPad and Mac a sidebar with the
+/// library's sections and every playlist. Mini player always at hand.
 struct MainTabView: View {
     @Environment(Library.self) private var library
     @Environment(PlayerModel.self) private var player
@@ -15,17 +19,57 @@ struct MainTabView: View {
     @Environment(\.scenePhase) private var scenePhase
 
     @State private var selection: AppTab = .home
+    @State private var playlists: [PlexMetadata] = []
 
     var body: some View {
         TabView(selection: $selection) {
             Tab("Home", systemImage: "house.fill", value: AppTab.home) {
                 PlexStack { HomeView() }
             }
+            #if os(iOS)
+            // The sidebar lists the library's sections instead (and the Mac has only the sidebar).
             Tab("Library", systemImage: "square.stack.fill", value: AppTab.library) {
                 PlexStack { LibraryView() }
             }
+            .defaultVisibility(.hidden, for: .sidebar)
+            #endif
             Tab("Search", systemImage: "magnifyingglass", value: AppTab.search, role: .search) {
                 PlexStack { SearchView() }
+            }
+
+            TabSection("Library") {
+                Tab("Playlists", systemImage: "music.note.list", value: AppTab.playlists) {
+                    PlexStack { PlaylistsView() }
+                }
+                .tabPlacement(.sidebarOnly)
+                Tab("Artists", systemImage: "music.microphone", value: AppTab.artists) {
+                    PlexStack { ArtistsView() }
+                }
+                .tabPlacement(.sidebarOnly)
+                Tab("Albums", systemImage: "square.stack", value: AppTab.albums) {
+                    PlexStack { AlbumsView() }
+                }
+                .tabPlacement(.sidebarOnly)
+                Tab("Songs", systemImage: "music.note", value: AppTab.songs) {
+                    PlexStack { SongsView() }
+                }
+                .tabPlacement(.sidebarOnly)
+                Tab("Downloaded", systemImage: "arrow.down.circle", value: AppTab.downloaded) {
+                    PlexStack { DownloadedView() }
+                }
+                .tabPlacement(.sidebarOnly)
+            }
+
+            // Each playlist, one click away, when there are any.
+            if !playlists.isEmpty {
+                TabSection("Playlists") {
+                    ForEach(playlists) { playlist in
+                        Tab(playlist.title, systemImage: "music.note.list", value: AppTab.playlist(playlist.id)) {
+                            PlexStack { PlaylistDetailView(playlist: playlist) }
+                        }
+                        .tabPlacement(.sidebarOnly)
+                    }
+                }
             }
         }
         .tabViewStyle(.sidebarAdaptable)
@@ -43,6 +87,9 @@ struct MainTabView: View {
             }
             player.options = { [settings] in (settings.normalizesVolume, settings.crossfade) }
             await player.restoreQueue(for: library.server.machineIdentifier)
+        }
+        .task {
+            playlists = (try? await library.server.playlists()) ?? []
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { player.saveNow() }
