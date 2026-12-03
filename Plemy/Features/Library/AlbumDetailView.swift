@@ -12,6 +12,7 @@ struct AlbumDetailView: View {
     /// The artist name is a button (a NavigationLink inside a List would render as a
     /// full-width row with a chevron) that pushes onto the tab's path.
     @Environment(\.openPage) private var openPage
+    @Environment(\.isWide) private var isWide
     @State private var palette: ArtworkPalette?
     @State private var page: Page?
     @State private var loadError: String?
@@ -36,7 +37,7 @@ struct AlbumDetailView: View {
         List {
             header
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 18, trailing: 20))
+                .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: isWide ? 28 : 18, trailing: margin))
                 .listRowBackground(Color.clear)
 
             if let page {
@@ -45,6 +46,7 @@ struct AlbumDetailView: View {
                     Section {
                         ForEach(discs[disc] ?? []) { track in
                             TrackListRow(track: track, tracks: page.tracks)
+                                .listRowInsets(.horizontal, margin)
                         }
                     } header: {
                         if discs.count > 1 {
@@ -56,6 +58,7 @@ struct AlbumDetailView: View {
                 }
 
                 footer(page)
+                    .listRowInsets(.horizontal, margin)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             } else {
@@ -85,6 +88,8 @@ struct AlbumDetailView: View {
         }
     }
 
+    private var margin: CGFloat { PageMargin.horizontal(isWide: isWide) }
+
     private func reload() async {
         loadError = nil
         do {
@@ -109,38 +114,40 @@ struct AlbumDetailView: View {
     // MARK: Header
 
     private var header: some View {
-        VStack(spacing: 16) {
-            ArtworkView(path: album.artworkPath, size: 600, cornerRadius: 12)
-                .frame(maxWidth: 270)
-                .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-                .padding(.top, 4)
-
-            VStack(spacing: 3) {
-                Text(album.title)
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
-                artistLine(page?.artist)
-                infoLine
-                    .padding(.top, 3)
-            }
-
-            HStack(spacing: 18) {
-                RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
-                    if let page { player.play(page.tracks, shuffled: true) }
-                }
+        DetailHeader(artworkPath: album.artworkPath, title: album.title) {
+            artistLine(page?.artist)
+        } info: {
+            infoLine
+        } buttons: {
+            if isWide {
                 PlayCapsuleButton(palette: palette) {
                     if let page { player.play(page.tracks) }
                 }
-                if let page {
-                    DownloadToolbarButton(tracks: page.tracks, diameter: 50)
-                } else {
-                    RoundGlassButton(title: "Download", systemImage: "arrow.down") {}
-                        .disabled(true)
+                shuffleButton
+            } else {
+                shuffleButton
+                PlayCapsuleButton(palette: palette) {
+                    if let page { player.play(page.tracks) }
                 }
             }
-            .padding(.top, 4)
+            downloadButton
         }
-        .frame(maxWidth: .infinity)
+    }
+
+    private var shuffleButton: some View {
+        RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
+            if let page { player.play(page.tracks, shuffled: true) }
+        }
+    }
+
+    @ViewBuilder
+    private var downloadButton: some View {
+        if let page {
+            DownloadToolbarButton(tracks: page.tracks, diameter: 50)
+        } else {
+            RoundGlassButton(title: "Download", systemImage: "arrow.down") {}
+                .disabled(true)
+        }
     }
 
     @ViewBuilder
@@ -161,9 +168,7 @@ struct AlbumDetailView: View {
             }
             .buttonStyle(.borderless)
             .disabled(album.parentRatingKey == nil && artist == nil)
-            .font(.title3)
             .foregroundStyle(.primary.opacity(0.72))
-            .multilineTextAlignment(.center)
         }
     }
 

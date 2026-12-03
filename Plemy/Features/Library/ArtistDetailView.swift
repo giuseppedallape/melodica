@@ -7,6 +7,7 @@ import Translation
 struct ArtistDetailView: View {
     @Environment(Library.self) private var library
     @Environment(PlayerModel.self) private var player
+    @Environment(\.isWide) private var isWide
 
     let artist: PlexMetadata
 
@@ -44,18 +45,37 @@ struct ArtistDetailView: View {
             VStack(alignment: .leading, spacing: 28) {
                 hero
                 if let page {
-                    if !page.popular.isEmpty {
-                        popularSongs(page.popular)
-                    }
                     // With a single album, the Albums row already says it all.
-                    if page.albums.count > 1, let latest = page.albums.first {
-                        latestRelease(latest)
+                    let latest = page.albums.count > 1 ? page.albums.first : nil
+                    if isWide {
+                        // Side by side, as in Apple Music on the iPad and Mac.
+                        HStack(alignment: .top, spacing: 28) {
+                            if let latest {
+                                latestRelease(latest)
+                                    .frame(width: 320)
+                            }
+                            if !page.popular.isEmpty {
+                                popularSongs(page.popular)
+                            }
+                        }
+                        .padding(.horizontal, margin)
+                    } else {
+                        if !page.popular.isEmpty {
+                            popularSongs(page.popular)
+                                .padding(.horizontal, margin)
+                        }
+                        if let latest {
+                            latestRelease(latest)
+                                .padding(.horizontal, margin)
+                        }
                     }
                     if !page.albums.isEmpty {
                         albums(page.albums)
                     }
                     if let summary = page.summary {
                         about(summary)
+                            .frame(maxWidth: isWide ? 760 : .infinity, alignment: .leading)
+                            .padding(.horizontal, margin)
                     }
                 } else {
                     LoadingSection(error: loadError) { await reload() }
@@ -70,6 +90,7 @@ struct ArtistDetailView: View {
         .sheet(isPresented: $showsAbout) {
             AboutArtistSheet(artistKey: artist.ratingKey, name: artist.title, summary: summary ?? "", details: page?.details, palette: palette ?? .neutral)
         }
+        #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Text(artist.title)
@@ -77,6 +98,7 @@ struct ArtistDetailView: View {
                     .opacity(showsTitle ? 1 : 0)
             }
         }
+        #endif
         .toolbarTitleDisplayMode(.inline)
         .playbackToolbarMenu(for: artist)
         .artworkTinted(palette)
@@ -118,7 +140,7 @@ struct ArtistDetailView: View {
 
     private var hero: some View {
         VStack(spacing: 18) {
-            ArtworkView(path: heroPath, size: 440, cornerRadius: 0, showsBorder: false)
+            ArtworkView(path: heroPath, size: isWide ? 1200 : 440, cornerRadius: 0, showsBorder: false, aspectRatio: heroAspectRatio, cropAlignment: .top)
                 .frame(maxWidth: .infinity)
                 // Pull down: the photo stretches instead of leaving a gap.
                 .visualEffect { content, proxy in
@@ -128,7 +150,7 @@ struct ArtistDetailView: View {
                 .overlay(alignment: .bottom) {
                     LinearGradient(
                         stops: [
-                            .init(color: .clear, location: 0.55),
+                            .init(color: .clear, location: isWide ? 0.4 : 0.55),
                             .init(color: pageColor.opacity(0.7), location: 0.82),
                             .init(color: pageColor, location: 1),
                         ],
@@ -136,22 +158,59 @@ struct ArtistDetailView: View {
                         endPoint: .bottom
                     )
                 }
-                .overlay(alignment: .bottom) {
-                    Text(artist.title)
-                        .font(.system(size: 40, weight: .bold))
-                        .multilineTextAlignment(.center)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.6)
-                        .shadow(color: .black.opacity(0.25), radius: 8)
-                        .padding(.horizontal, 24)
+                .overlay(alignment: isWide ? .bottomLeading : .bottom) {
+                    if isWide { wideHeroTitle } else { compactHeroTitle }
                 }
                 .onGeometryChange(for: Bool.self) { proxy in
                     proxy.frame(in: .scrollView(axis: .vertical)).maxY < 100
                 } action: { scrolledPast in
                     withAnimation(.easeInOut(duration: 0.2)) { showsTitle = scrolledPast }
                 }
-            heroButtons
+            if !isWide {
+                heroButtons
+            }
         }
+    }
+
+    /// Square on the iPhone; a wide banner where there's room, so the page below shows.
+    private var heroAspectRatio: CGFloat {
+        guard isWide else { return 1 }
+        #if os(macOS)
+        return 3.2
+        #else
+        return 2.6
+        #endif
+    }
+
+    private var margin: CGFloat { PageMargin.horizontal(isWide: isWide) }
+
+    private var compactHeroTitle: some View {
+        Text(artist.title)
+            .font(.system(size: 40, weight: .bold))
+            .multilineTextAlignment(.center)
+            .lineLimit(2)
+            .minimumScaleFactor(0.6)
+            .shadow(color: .black.opacity(0.25), radius: 8)
+            .padding(.horizontal, 24)
+    }
+
+    /// The name at the bottom left with Play beside it, Shuffle and About on the right.
+    private var wideHeroTitle: some View {
+        HStack(alignment: .center, spacing: 18) {
+            Text(artist.title)
+                .font(.system(size: 52, weight: .bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+                .shadow(color: .black.opacity(0.25), radius: 8)
+            playButton(diameter: 56)
+            Spacer(minLength: 12)
+            RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
+                playAll(shuffled: true)
+            }
+            aboutButton(diameter: 50)
+        }
+        .padding(.horizontal, margin)
+        .padding(.bottom, 8)
     }
 
     /// The artist's photo, else a cover of theirs.
@@ -163,79 +222,101 @@ struct ArtistDetailView: View {
 
     private var heroButtons: some View {
         HStack(spacing: 28) {
-            RoundGlassButton(title: "About", systemImage: "info", diameter: 54) {
-                showsAbout = true
-            }
-            .disabled(summary == nil)
-            .opacity(summary == nil ? 0.5 : 1)
-
-            Button {
-                playAll(shuffled: false)
-            } label: {
-                Image(systemName: "play.fill")
-                    .font(.system(size: 30, weight: .bold))
-                    .foregroundStyle(pageColor)
-                    .frame(width: 78, height: 78)
-                    .background(Circle().fill((palette ?? .neutral).isLight ? Color.black : .white))
-                    .contentShape(.circle)
-            }
-            .buttonStyle(.pressableCard)
-            .accessibilityLabel(Text("Play"))
-
+            aboutButton(diameter: 54)
+            playButton(diameter: 78)
             RoundGlassButton(title: "Shuffle", systemImage: "shuffle", diameter: 54) {
                 playAll(shuffled: true)
             }
         }
     }
 
+    private func aboutButton(diameter: CGFloat) -> some View {
+        RoundGlassButton(title: "About", systemImage: "info", diameter: diameter) {
+            showsAbout = true
+        }
+        .disabled(summary == nil)
+        .opacity(summary == nil ? 0.5 : 1)
+    }
+
+    private func playButton(diameter: CGFloat) -> some View {
+        Button {
+            playAll(shuffled: false)
+        } label: {
+            Image(systemName: "play.fill")
+                .font(.system(size: diameter * 0.38, weight: .bold))
+                .foregroundStyle(pageColor)
+                .frame(width: diameter, height: diameter)
+                .background(Circle().fill((palette ?? .neutral).isLight ? Color.black : .white))
+                .contentShape(.circle)
+        }
+        .buttonStyle(.pressableCard)
+        .accessibilityLabel(Text("Play"))
+    }
+
     // MARK: Sections
 
     private func popularSongs(_ tracks: [PlexMetadata]) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
+        let shown = Array(tracks.prefix(isWide ? 8 : 5))
+        return VStack(alignment: .leading, spacing: 6) {
             sectionTitle("Top Songs")
-            ForEach(Array(tracks.prefix(5).enumerated()), id: \.element.id) { index, track in
-                HStack(spacing: 4) {
-                    Button {
-                        player.play(Array(tracks), startingAt: index)
-                    } label: {
-                        HStack(spacing: 12) {
-                            ArtworkView(path: track.artworkPath, size: 48, cornerRadius: 6)
-                                .frame(width: 48)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(track.title)
-                                    .lineLimit(1)
-                                    .foregroundStyle(player.current?.id == track.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                                Text(Self.albumLine(track))
-                                    .font(.subheadline)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                            Spacer(minLength: 0)
+            if isWide {
+                // In columns, as in Apple Music where there's room.
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 28, alignment: .top)], alignment: .leading, spacing: 0) {
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { index, track in
+                        VStack(spacing: 0) {
+                            popularRow(track, at: index, in: tracks)
+                            Divider().padding(.leading, 60)
                         }
-                        .contentShape(.rect)
                     }
-                    .buttonStyle(.plain)
-
-                    Menu {
-                        PlaybackMenu(item: track)
-                    } label: {
-                        Image(systemName: "ellipsis")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.secondary)
-                            .frame(width: 32, height: 44)
-                            .contentShape(.rect)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("More"))
                 }
-                .padding(.vertical, 4)
-                .playbackContextMenu(for: track)
-                if index < min(tracks.count, 5) - 1 {
-                    Divider().padding(.leading, 60)
+            } else {
+                ForEach(Array(shown.enumerated()), id: \.element.id) { index, track in
+                    popularRow(track, at: index, in: tracks)
+                    if index < shown.count - 1 {
+                        Divider().padding(.leading, 60)
+                    }
                 }
             }
         }
-        .padding(.horizontal, 20)
+    }
+
+    private func popularRow(_ track: PlexMetadata, at index: Int, in tracks: [PlexMetadata]) -> some View {
+        HStack(spacing: 4) {
+            Button {
+                player.play(Array(tracks), startingAt: index)
+            } label: {
+                HStack(spacing: 12) {
+                    ArtworkView(path: track.artworkPath, size: 48, cornerRadius: 6)
+                        .frame(width: 48)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(track.title)
+                            .lineLimit(1)
+                            .foregroundStyle(player.current?.id == track.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                        Text(Self.albumLine(track))
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+
+            Menu {
+                PlaybackMenu(item: track)
+            } label: {
+                Image(systemName: "ellipsis")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 32, height: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("More"))
+        }
+        .padding(.vertical, 4)
+        .playbackContextMenu(for: track)
     }
 
     private func latestRelease(_ album: PlexMetadata) -> some View {
@@ -271,13 +352,12 @@ struct ArtistDetailView: View {
             .buttonStyle(.plain)
             .playbackContextMenu(for: album)
         }
-        .padding(.horizontal, 20)
     }
 
     private func albums(_ albums: [PlexMetadata]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             sectionTitle("Albums")
-                .padding(.horizontal, 20)
+                .padding(.horizontal, margin)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: 14) {
                     ForEach(albums) { album in
@@ -291,7 +371,7 @@ struct ArtistDetailView: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 20, for: .scrollContent)
+            .contentMargins(.horizontal, margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
@@ -317,7 +397,6 @@ struct ArtistDetailView: View {
             }
             .buttonStyle(.plain)
         }
-        .padding(.horizontal, 20)
     }
 
     /// "Album · 2018"

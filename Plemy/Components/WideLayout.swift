@@ -1,0 +1,118 @@
+import SwiftUI
+
+extension EnvironmentValues {
+    /// Room for the iPad and Mac layouts (cover beside the title, durations in the track
+    /// lists, wider margins) rather than the iPhone's single column.
+    @Entry var isWide = false
+}
+
+extension View {
+    /// Sets `isWide`: always on the Mac, on iOS when the width is regular (an iPad not
+    /// squeezed by multitasking).
+    func detectsWideLayout() -> some View { modifier(WideLayoutReader()) }
+}
+
+private struct WideLayoutReader: ViewModifier {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    func body(content: Content) -> some View {
+        #if os(iOS)
+        content.environment(\.isWide, sizeClass == .regular)
+        #else
+        content.environment(\.isWide, true)
+        #endif
+    }
+}
+
+/// Side margins of the pages: the iPhone's 20, more on wider screens.
+enum PageMargin {
+    static func horizontal(isWide: Bool) -> CGFloat {
+        #if os(macOS)
+        28
+        #else
+        isWide ? 36 : 20
+        #endif
+    }
+}
+
+/// The top of an album or playlist page. On the iPhone: cover, then the titles and
+/// buttons centred under it. On the iPad and the Mac: the cover on the left and,
+/// beside it, the titles and buttons aligned to its bottom, as in Apple Music there.
+struct DetailHeader<Subtitle: View, Info: View, Buttons: View>: View {
+    @Environment(\.isWide) private var isWide
+
+    let artworkPath: String?
+    let title: String
+    @ViewBuilder let subtitle: () -> Subtitle
+    @ViewBuilder let info: () -> Info
+    @ViewBuilder let buttons: () -> Buttons
+
+    var body: some View {
+        if isWide { wide } else { compact }
+    }
+
+    private var compact: some View {
+        VStack(spacing: 16) {
+            cover
+                .frame(maxWidth: 270)
+                .padding(.top, 4)
+
+            VStack(spacing: 3) {
+                Text(title)
+                    .font(.title2.bold())
+                    .multilineTextAlignment(.center)
+                subtitle()
+                    .font(.title3)
+                    .multilineTextAlignment(.center)
+                info()
+                    .padding(.top, 3)
+            }
+
+            HStack(spacing: 18) { buttons() }
+                .padding(.top, 4)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var wide: some View {
+        HStack(alignment: .bottom, spacing: Self.spacing) {
+            cover
+                .frame(width: Self.coverSize, height: Self.coverSize)
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text(title)
+                    .font(Self.titleFont)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.7)
+                subtitle()
+                    .font(Self.subtitleFont)
+                info()
+                    .padding(.top, 2)
+                HStack(spacing: 14) { buttons() }
+                    .padding(.top, 14)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.top, 12)
+    }
+
+    private var cover: some View {
+        ArtworkView(path: artworkPath, size: 600, cornerRadius: 12)
+            .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
+    }
+
+    #if os(macOS)
+    private static var coverSize: CGFloat { 220 }
+    private static var spacing: CGFloat { 24 }
+    private static var titleFont: Font { .largeTitle.bold() }
+    private static var subtitleFont: Font { .title2 }
+    #else
+    private static var coverSize: CGFloat { 280 }
+    private static var spacing: CGFloat { 32 }
+    private static var titleFont: Font { .largeTitle.bold() }
+    private static var subtitleFont: Font { .title2 }
+    #endif
+}

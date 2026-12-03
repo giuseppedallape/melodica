@@ -43,6 +43,8 @@ struct HomeView: View {
             if isLoading && recentlyAdded.isEmpty { ProgressView() }
         }
         .tabTitle("Home")
+        #if os(iOS)
+        // The Mac has them in the app menu (⌘,).
         .toolbar {
             ToolbarItem {
                 Button("Settings", systemImage: "gearshape") { showsSettings = true }
@@ -51,6 +53,7 @@ struct HomeView: View {
         .sheet(isPresented: $showsSettings) {
             NavigationStack { SettingsView() }
         }
+        #endif
         .task { await load() }
         // Stars change elsewhere (the player): refresh them whenever Home comes back.
         .onAppear { Task { await loadFavorites() } }

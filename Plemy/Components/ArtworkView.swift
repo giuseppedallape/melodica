@@ -14,12 +14,18 @@ struct ArtworkView: View {
     /// Hairline edge that keeps white covers from melting into the page. Off for
     /// full-bleed photos.
     var showsBorder = true
+    /// Width over height: 1 for covers, wider for banners (the image fills and crops).
+    var aspectRatio: CGFloat = 1
+    /// Which part of a cropped image stays: the top for photos of people.
+    var cropAlignment: Alignment = .center
 
     /// Last loaded image. Kept while a new URL loads, so switching tracks
     /// swaps covers instead of flashing the placeholder.
     @State private var image: PlatformImage?
 
-    init(path: String?, size: CGFloat = 200, cornerRadius: CGFloat = 8, isCircle: Bool = false, showsBorder: Bool = true) {
+    init(path: String?, size: CGFloat = 200, cornerRadius: CGFloat = 8, isCircle: Bool = false, showsBorder: Bool = true, aspectRatio: CGFloat = 1, cropAlignment: Alignment = .center) {
+        self.aspectRatio = aspectRatio
+        self.cropAlignment = cropAlignment
         self.path = path
         self.size = size
         self.cornerRadius = cornerRadius
@@ -32,12 +38,15 @@ struct ArtworkView: View {
     var body: some View {
         let url = library?.imageURL(path, points: size)
         Color.clear
-            .aspectRatio(1, contentMode: .fit)
+            .aspectRatio(aspectRatio, contentMode: .fit)
             .overlay {
                 if let shown = url.flatMap(ImageCache.shared.cached) ?? image {
-                    Image(platformImage: shown)
-                        .resizable()
-                        .scaledToFill()
+                    GeometryReader { proxy in
+                        Image(platformImage: shown)
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: proxy.size.width, height: proxy.size.height, alignment: cropAlignment)
+                    }
                 } else {
                     placeholder
                 }

@@ -120,11 +120,13 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
                 Button(role: .close) { dismiss() }
             }
         }
+        #endif
         .confirmationDialog("Remove All Downloads", isPresented: $confirmsRemoveAll, titleVisibility: .visible) {
             Button("Remove All Downloads", role: .destructive) { downloads.removeAll() }
         } message: {

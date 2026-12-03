@@ -50,6 +50,7 @@ struct PlaylistDetailView: View {
 
     let playlist: PlexMetadata
 
+    @Environment(\.isWide) private var isWide
     @State private var tracks: [PlexMetadata]?
     @State private var loadError: String?
     @State private var palette: ArtworkPalette?
@@ -63,14 +64,16 @@ struct PlaylistDetailView: View {
         List {
             header
                 .listRowSeparator(.hidden)
-                .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 18, trailing: 20))
+                .listRowInsets(EdgeInsets(top: 0, leading: margin, bottom: isWide ? 28 : 18, trailing: margin))
                 .listRowBackground(Color.clear)
 
             if let tracks {
                 ForEach(tracks) { track in
                     TrackListRow(track: track, tracks: tracks, showsArtwork: true)
+                        .listRowInsets(.horizontal, margin)
                 }
                 footer(tracks)
+                    .listRowInsets(.horizontal, margin)
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
             } else {
@@ -106,43 +109,43 @@ struct PlaylistDetailView: View {
     }
 
     private var header: some View {
-        VStack(spacing: 16) {
-            ArtworkView(path: playlist.artworkPath, size: 600, cornerRadius: 12)
-                .frame(maxWidth: 270)
-                .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
-                .padding(.top, 4)
-
-            VStack(spacing: 3) {
-                Text(playlist.title)
-                    .font(.title2.bold())
-                    .multilineTextAlignment(.center)
-                if let summary = playlist.summary, !summary.isEmpty {
-                    Text(summary)
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .lineLimit(3)
-                }
+        DetailHeader(artworkPath: playlist.artworkPath, title: playlist.title) {
+            if let summary = playlist.summary, !summary.isEmpty {
+                Text(summary)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(3)
             }
-
-            HStack(spacing: 18) {
-                RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
-                    if let tracks { player.play(tracks, shuffled: true) }
-                }
+        } info: {
+            EmptyView()
+        } buttons: {
+            if isWide {
                 PlayCapsuleButton(palette: palette) {
                     if let tracks { player.play(tracks) }
                 }
-                if let tracks {
-                    DownloadToolbarButton(tracks: tracks, diameter: 50)
-                } else {
-                    RoundGlassButton(title: "Download", systemImage: "arrow.down") {}
-                        .disabled(true)
+                shuffleButton
+            } else {
+                shuffleButton
+                PlayCapsuleButton(palette: palette) {
+                    if let tracks { player.play(tracks) }
                 }
             }
-            .padding(.top, 4)
+            if let tracks {
+                DownloadToolbarButton(tracks: tracks, diameter: 50)
+            } else {
+                RoundGlassButton(title: "Download", systemImage: "arrow.down") {}
+                    .disabled(true)
+            }
         }
-        .frame(maxWidth: .infinity)
     }
+
+    private var shuffleButton: some View {
+        RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
+            if let tracks { player.play(tracks, shuffled: true) }
+        }
+    }
+
+    private var margin: CGFloat { PageMargin.horizontal(isWide: isWide) }
 
     private func footer(_ tracks: [PlexMetadata]) -> some View {
         let minutes = Int(tracks.compactMap(\.durationSeconds).reduce(0, +) / 60)

@@ -44,5 +44,17 @@ struct PlemyApp: App {
         #if os(macOS)
         .defaultSize(width: 1100, height: 760)
         #endif
+
+        #if os(macOS)
+        // Plemy ▸ Settings… (⌘,), as every Mac app, rather than a button in the window.
+        Settings {
+            NavigationStack { SettingsView() }
+                .frame(width: 520, height: 620)
+                .environment(app)
+                .environment(settings)
+                .environment(downloads)
+                .environment(watchLink)
+        }
+        #endif
     }
 }

@@ -18,6 +18,7 @@ struct PlexStack<Root: View>: View {
         }
         .environment(\.zoomNamespace, zoomNamespace)
         .environment(\.openPage, OpenPage { path.append($0) })
+        .detectsWideLayout()
     }
 }
 

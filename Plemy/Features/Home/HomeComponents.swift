@@ -23,7 +23,7 @@ struct FeaturedCarousel: View {
                     }
                     .buttonStyle(.pressableCard)
                     .playbackContextMenu(for: item.album)
-                    .containerRelativeFrame(.horizontal) { width, _ in min(width * 0.72, 320) }
+                    .containerRelativeFrame(.horizontal) { width, _ in Self.cardWidth(in: width) }
                 }
             }
             .scrollTargetLayout()
@@ -32,10 +32,23 @@ struct FeaturedCarousel: View {
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
     }
+
+    /// On a phone, one card and a peek of the next; where there's room, as many as fit
+    /// (three at least) filling the width, so no gap is left at the end.
+    private static func cardWidth(in width: CGFloat) -> CGFloat {
+        guard width > 700 else { return min(width * 0.72, 320) }
+        #if os(macOS)
+        let count = max(3, (width / 300).rounded(.down))
+        #else
+        let count = max(3, (width / 400).rounded(.down))
+        #endif
+        return (width - 14 * (count - 1)) / count
+    }
 }
 
 private struct FeaturedCard: View {
     @Environment(Library.self) private var library
+    @Environment(\.isWide) private var isWide
     let item: FeaturedCarousel.Item
 
     @State private var palette: ArtworkPalette?
@@ -48,7 +61,8 @@ private struct FeaturedCard: View {
     var body: some View {
         let shown = palette ?? .neutral
         VStack(alignment: .leading, spacing: 0) {
-            ArtworkView(path: item.album.artworkPath, size: 420, cornerRadius: 0, showsBorder: false)
+            // Wider than tall where there's room, so three cards don't fill the screen.
+            ArtworkView(path: item.album.artworkPath, size: 420, cornerRadius: 0, showsBorder: false, aspectRatio: isWide ? 4 / 3 : 1)
                 .zoomSourceHere()
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.caption)

@@ -202,6 +202,8 @@ struct PlayShuffleButtons: View {
 /// playback actions. Clear background, for pages tinted by their cover.
 struct TrackListRow: View {
     @Environment(PlayerModel.self) private var player
+    /// Wide pages have room for the durations, as in Apple Music on the iPad and Mac.
+    @Environment(\.isWide) private var isWide
 
     let track: PlexMetadata
     let tracks: [PlexMetadata]
@@ -212,7 +214,7 @@ struct TrackListRow: View {
             Button {
                 player.play(tracks, startingAt: tracks.firstIndex(of: track) ?? 0)
             } label: {
-                TrackRow(track: track, showsArtwork: showsArtwork, showsDuration: false)
+                TrackRow(track: track, showsArtwork: showsArtwork, showsDuration: isWide)
             }
             .buttonStyle(.plain)
 
