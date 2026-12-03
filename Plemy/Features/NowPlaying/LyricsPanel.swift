@@ -1,0 +1,109 @@
+import SwiftUI
+import PlexKit
+import Translation
+
+/// The current song's timed lyrics, with an on-device translation under each line on
+/// request. Loads them itself (the library caches them), so the player and the Mac's
+/// side panel show the same thing.
+struct LyricsPanel: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(Library.self) private var library: Library?
+
+    /// Fill of the translate button when it's on: the player's colour.
+    var accent: Color = .accentColor
+
+    /// nil while loading, `.some(nil)` when the song has none.
+    @State private var lyrics: Lyrics??
+    /// The lyrics' language when it isn't the user's (nil: nothing to translate).
+    @State private var language: Locale.Language?
+    @State private var translations: [Int: String] = [:]
+    @State private var translationConfig: TranslationSession.Configuration?
+    /// Remembered between songs and launches.
+    @AppStorage("lyrics.translate") private var translates = false
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            switch lyrics {
+            case .some(.some(let lyrics)):
+                LyricsView(
+                    lyrics: lyrics,
+                    elapsed: player.elapsed,
+                    translations: translates ? translations : nil
+                ) { player.seek(to: $0) }
+            case .some(.none):
+                Text("No lyrics for this song")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .none:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            if language != nil {
+                translateButton
+                    .padding(.bottom, 4)
+            }
+        }
+        .frame(maxHeight: .infinity)
+        .task(id: player.current?.ratingKey) { await load() }
+        .onChange(of: translates) { _, _ in requestTranslationIfNeeded() }
+        .translationTask(translationConfig) { session in
+            let key = player.current?.ratingKey
+            guard case let .some(.some(lyrics)) = lyrics else { return }
+            let pieces = Dictionary(uniqueKeysWithValues: lyrics.lines.map { ($0.id, $0.text) })
+            let translated = await TranslationSupport.translate(pieces, with: session)
+            guard key == player.current?.ratingKey, !translated.isEmpty else { return }
+            if let key { library?.translations[key] = translated }
+            withAnimation(.easeOut(duration: 0.3)) { translations = translated }
+        }
+    }
+
+    /// Shows or hides the translation under each line.
+    private var translateButton: some View {
+        Button {
+            withAnimation(.easeOut(duration: 0.3)) { translates.toggle() }
+        } label: {
+            Image(systemName: "translate")
+                .font(.title3.weight(.semibold))
+                .frame(width: 48, height: 48)
+                .foregroundStyle(translates ? AnyShapeStyle(accent) : AnyShapeStyle(.primary))
+                .background {
+                    Circle().fill(translates ? AnyShapeStyle(.primary.opacity(0.85)) : AnyShapeStyle(.primary.opacity(0.16)))
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Translate Lyrics"))
+        .accessibilityAddTraits(translates ? .isSelected : [])
+        .sensoryFeedback(.selection, trigger: translates)
+    }
+
+    private func load() async {
+        lyrics = nil
+        language = nil
+        translations = [:]
+        guard let track = player.current, let library else {
+            lyrics = .some(nil)
+            return
+        }
+        let loaded = await library.lyrics(for: track)
+        guard track.ratingKey == player.current?.ratingKey else { return }
+        withAnimation(.easeOut(duration: 0.25)) { lyrics = .some(loaded) }
+        if let cached = library.translations[track.ratingKey] { translations = cached }
+        if let loaded {
+            let text = loaded.lines.map(\.text).joined(separator: "\n")
+            language = await TranslationSupport.sourceLanguage(of: text)
+            requestTranslationIfNeeded()
+        }
+    }
+
+    /// Starts a translation when it's wanted, possible, and not done yet for this song.
+    private func requestTranslationIfNeeded() {
+        guard translates, let language, translations.isEmpty else { return }
+        if translationConfig?.source == language {
+            translationConfig?.invalidate()
+        } else {
+            translationConfig = .init(source: language, target: TranslationSupport.target)
+        }
+    }
+}

@@ -1,6 +1,5 @@
 import SwiftUI
 import PlexKit
-import Translation
 
 /// Full-screen player, laid out like Apple Music.
 ///
@@ -29,14 +28,6 @@ struct NowPlayingView: View {
     @State private var showsSignalPath = false
     @State private var palette: ArtworkPalette?
 
-    /// Lyrics of the current track: nil while loading, `.some(nil)` when it has none.
-    @State private var lyrics: Lyrics??
-    /// The lyrics' language when it isn't the user's (nil: nothing to translate).
-    @State private var lyricsLanguage: Locale.Language?
-    @State private var lyricsTranslations: [Int: String] = [:]
-    @State private var translationConfig: TranslationSession.Configuration?
-    /// Remembered between songs and launches.
-    @AppStorage("lyrics.translate") private var translatesLyrics = false
     @Namespace private var namespace
 
     /// The presenter passes the colours it already has, so the player zooms open in colour.
@@ -84,24 +75,11 @@ struct NowPlayingView: View {
             let loaded = if let library { await library.audioQuality(of: track) } else { track.audioQuality }
             withAnimation { quality = loaded }
         }
-        .task(id: player.current?.ratingKey) { await loadLyrics() }
-        .onChange(of: translatesLyrics) { _, _ in requestTranslationIfNeeded() }
-        .translationTask(translationConfig) { session in
-            let key = player.current?.ratingKey
-            guard case let .some(.some(lyrics)) = lyrics else { return }
-            let pieces = Dictionary(uniqueKeysWithValues: lyrics.lines.map { ($0.id, $0.text) })
-            let translated = await TranslationSupport.translate(pieces, with: session)
-            guard key == player.current?.ratingKey, !translated.isEmpty else { return }
-            if let key { library?.translations[key] = translated }
-            withAnimation(.easeOut(duration: 0.3)) { lyricsTranslations = translated }
+        // Fetched now (the library caches them), so the lyrics are there when opened.
+        .task(id: player.current?.ratingKey) {
+            if let track = player.current { _ = await library?.lyrics(for: track) }
         }
-        .onChange(of: panel) { _, newPanel in
-            queueExpanded = false
-            // Opening the lyrics retries a song that had none a moment ago.
-            if newPanel == .lyrics, lyrics == .some(nil) {
-                Task { await loadLyrics() }
-            }
-        }
+        .onChange(of: panel) { _, _ in queueExpanded = false }
     }
 
     // MARK: Layouts
@@ -217,35 +195,6 @@ struct NowPlayingView: View {
 
     // MARK: Lyrics
 
-    private func loadLyrics() async {
-        lyrics = nil
-        lyricsLanguage = nil
-        lyricsTranslations = [:]
-        guard let track = player.current, let library else {
-            lyrics = .some(nil)
-            return
-        }
-        let loaded = await library.lyrics(for: track)
-        guard track.ratingKey == player.current?.ratingKey else { return }
-        withAnimation(.easeOut(duration: 0.25)) { lyrics = .some(loaded) }
-        if let cached = library.translations[track.ratingKey] { lyricsTranslations = cached }
-        if let loaded {
-            let text = loaded.lines.map(\.text).joined(separator: "\n")
-            lyricsLanguage = await TranslationSupport.sourceLanguage(of: text)
-            requestTranslationIfNeeded()
-        }
-    }
-
-    /// Starts a translation when it's wanted, possible, and not done yet for this song.
-    private func requestTranslationIfNeeded() {
-        guard translatesLyrics, let lyricsLanguage, lyricsTranslations.isEmpty else { return }
-        if translationConfig?.source == lyricsLanguage {
-            translationConfig?.invalidate()
-        } else {
-            translationConfig = .init(source: lyricsLanguage, target: TranslationSupport.target)
-        }
-    }
-
     private var lyricsLayout: some View {
         VStack(alignment: .leading, spacing: 8) {
             compactHeader
@@ -255,49 +204,7 @@ struct NowPlayingView: View {
 
     /// The lyrics themselves, with the translate button.
     private var lyricsBody: some View {
-            ZStack(alignment: .bottomLeading) {
-                switch lyrics {
-                case .some(.some(let lyrics)):
-                    LyricsView(
-                        lyrics: lyrics,
-                        elapsed: player.elapsed,
-                        translations: translatesLyrics ? lyricsTranslations : nil
-                    ) { player.seek(to: $0) }
-                case .some(.none):
-                    Text("No lyrics for this song")
-                        .font(.title3.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                case .none:
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                }
-
-                if lyricsLanguage != nil {
-                    translateButton
-                        .padding(.bottom, 4)
-                }
-            }
-            .frame(maxHeight: .infinity)
-    }
-
-    /// Shows or hides the translation under each line.
-    private var translateButton: some View {
-        Button {
-            withAnimation(.easeOut(duration: 0.3)) { translatesLyrics.toggle() }
-        } label: {
-            Image(systemName: "translate")
-                .font(.title3.weight(.semibold))
-                .frame(width: 48, height: 48)
-                .foregroundStyle(translatesLyrics ? AnyShapeStyle(pageColor) : AnyShapeStyle(.primary))
-                .background {
-                    Circle().fill(translatesLyrics ? AnyShapeStyle(.primary.opacity(0.85)) : AnyShapeStyle(.primary.opacity(0.16)))
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text("Translate Lyrics"))
-        .accessibilityAddTraits(translatesLyrics ? .isSelected : [])
-        .sensoryFeedback(.selection, trigger: translatesLyrics)
+        LyricsPanel(accent: pageColor)
     }
 
     private var grabber: some View {

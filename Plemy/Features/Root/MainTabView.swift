@@ -110,6 +110,9 @@ private struct PlayerChrome: ViewModifier {
     @State private var showsNowPlaying = false
     /// The player zooms out of the mini player and back into it.
     @Namespace private var playerZoom
+    #if os(macOS)
+    @State private var side = MacSidePanelState()
+    #endif
 
     func body(content: Content) -> some View {
         content
@@ -124,19 +127,17 @@ private struct PlayerChrome: ViewModifier {
                     .navigationTransition(.zoom(sourceID: "nowPlaying", in: playerZoom))
             }
             #else
-            .safeAreaInset(edge: .bottom) {
-                MiniPlayerView { showsNowPlaying = true }
-                    .frame(height: 56)
-                    .glassEffect(.regular, in: .capsule)
-                    .frame(maxWidth: 560)
-                    .padding(.bottom, 12)
-            }
-            .sheet(isPresented: $showsNowPlaying) {
-                NowPlayingView()
-                    .frame(minWidth: 460, minHeight: 680)
+            // As in Music on the Mac: the player lives in the window's toolbar, lyrics
+            // and Up Next in a side panel; there's no separate player screen.
+            .inspector(isPresented: $side.isShown) {
+                MacSidePanel(content: $side.content)
+                    .inspectorColumnWidth(min: 280, ideal: 340, max: 460)
             }
             #endif
             .overlay { noticeHUD }
+            #if os(macOS)
+            .environment(side)
+            #endif
     }
 
     /// Brief confirmation after Play Next / Add to Queue, then fades away.

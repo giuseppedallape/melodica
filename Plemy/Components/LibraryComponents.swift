@@ -9,12 +9,15 @@ extension View {
         navigationDestination(for: PlexPage.self) { page in
             PlexDetail(item: page.item)
                 .zoomDestination(page.zoomID)
+                .macPlayerToolbar()
         }
         .navigationDestination(for: PlexMetadata.self) { item in
             PlexDetail(item: item)
+                .macPlayerToolbar()
         }
         .navigationDestination(for: ArtistPage.self) { page in
             ArtistDetailView(artist: page.artist, fallbackArtwork: page.fallbackArtwork)
+                .macPlayerToolbar()
         }
     }
 }

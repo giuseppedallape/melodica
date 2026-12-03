@@ -13,6 +13,7 @@ struct PlexStack<Root: View>: View {
     var body: some View {
         NavigationStack(path: $path) {
             root()
+                .macPlayerToolbar()
                 .plexDestinations()
         }
         .environment(\.zoomNamespace, zoomNamespace)
