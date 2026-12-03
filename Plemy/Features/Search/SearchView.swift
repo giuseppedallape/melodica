@@ -8,6 +8,9 @@ struct SearchView: View {
     @State private var query = ""
     @State private var hubs: [PlexHub] = []
     @State private var isSearching = false
+    #if os(macOS)
+    @FocusState private var fieldFocused: Bool
+    #endif
 
     private static let supportedTypes: Set<String> = ["artist", "album", "track", "playlist"]
 
@@ -45,9 +48,43 @@ struct SearchView: View {
             }
         }
         .tabTitle("Search")
+        #if os(macOS)
+        // A real field at the top of the page, ready to type in: the toolbar is the
+        // player's, and there it would shrink to a button.
+        .safeAreaInset(edge: .top) { macSearchField }
+        #else
         .searchable(text: $query, prompt: "Artists, Albums, Songs")
+        #endif
         .task(id: query) { await search() }
     }
+
+    #if os(macOS)
+    private var macSearchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Artists, Albums, Songs", text: $query)
+                .textFieldStyle(.plain)
+                .font(.title3)
+                .focused($fieldFocused)
+            if !query.isEmpty {
+                Button { query = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear"))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: .capsule)
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 12)
+        .onAppear { fieldFocused = true }
+    }
+    #endif
 
     private func search() async {
         let text = query.trimmingCharacters(in: .whitespaces)

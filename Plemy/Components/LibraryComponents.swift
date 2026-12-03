@@ -5,19 +5,22 @@ import PlexKit
 
 extension View {
     /// Routes any `PlexMetadata` navigation value to its detail screen.
-    func plexDestinations() -> some View {
+    func plexDestinations(_ context: PageContext) -> some View {
         navigationDestination(for: PlexPage.self) { page in
             PlexDetail(item: page.item)
                 .zoomDestination(page.zoomID)
-                .macPlayerToolbar()
+                .plexPage(context)
         }
         .navigationDestination(for: PlexMetadata.self) { item in
             PlexDetail(item: item)
-                .macPlayerToolbar()
+                .plexPage(context)
         }
         .navigationDestination(for: ArtistPage.self) { page in
             ArtistDetailView(artist: page.artist, fallbackArtwork: page.fallbackArtwork)
-                .macPlayerToolbar()
+                #if os(macOS)
+                .toolbar(removing: .title)
+                #endif
+                .plexPage(context)
         }
     }
 }
@@ -27,11 +30,17 @@ private struct PlexDetail: View {
     let item: PlexMetadata
 
     var body: some View {
-        switch item.kind {
-        case .artist: ArtistDetailView(artist: item)
-        case .playlist: PlaylistDetailView(playlist: item)
-        default: AlbumDetailView(album: item)
+        Group {
+            switch item.kind {
+            case .artist: ArtistDetailView(artist: item)
+            case .playlist: PlaylistDetailView(playlist: item)
+            default: AlbumDetailView(album: item)
+            }
         }
+        #if os(macOS)
+        // The page shows its own big title; the toolbar has the player instead.
+        .toolbar(removing: .title)
+        #endif
     }
 }
 

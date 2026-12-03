@@ -96,7 +96,12 @@ struct DetailHeader<Subtitle: View, Info: View, Buttons: View>: View {
             .multilineTextAlignment(.leading)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        #if os(macOS)
+        .padding(.top, 24)
+        .padding(.bottom, 16)
+        #else
         .padding(.top, 12)
+        #endif
     }
 
     private var cover: some View {

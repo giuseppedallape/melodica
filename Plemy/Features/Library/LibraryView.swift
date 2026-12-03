@@ -135,29 +135,99 @@ struct ArtistsView: View {
 struct SongsView: View {
     @Environment(Library.self) private var library
     @Environment(PlayerModel.self) private var player
+    @Environment(\.isWide) private var isWide
 
     var body: some View {
         AsyncContent {
             try await library.server.tracks(in: library.section)
         } content: { tracks in
-            List {
-                PlayShuffleButtons {
-                    player.play(tracks)
-                } shuffle: {
-                    player.play(tracks, shuffled: true)
-                }
-                .listRowSeparator(.hidden)
-
-                ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
-                    Button { player.play(tracks, startingAt: index) } label: {
-                        TrackRow(track: track, showsArtwork: true)
+            if isWide {
+                SongsTable(tracks: tracks)
+            } else {
+                List {
+                    PlayShuffleButtons {
+                        player.play(tracks)
+                    } shuffle: {
+                        player.play(tracks, shuffled: true)
                     }
-                    .buttonStyle(.plain)
-                    .playbackContextMenu(for: track)
+                    .listRowSeparator(.hidden)
+
+                    ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
+                        Button { player.play(tracks, startingAt: index) } label: {
+                            TrackRow(track: track, showsArtwork: true)
+                        }
+                        .buttonStyle(.plain)
+                        .playbackContextMenu(for: track)
+                    }
                 }
+                .listStyle(.plain)
             }
-            .listStyle(.plain)
         }
         .navigationTitle("Songs")
     }
+}
+
+/// Every song in columns, as in Music on the Mac and the iPad: title, artist, album,
+/// time, each sortable. Double-click (tap on the iPad) plays from that song.
+private struct SongsTable: View {
+    @Environment(PlayerModel.self) private var player
+    let tracks: [PlexMetadata]
+
+    @State private var selection: Set<PlexMetadata.ID> = []
+    @State private var order: [KeyPathComparator<PlexMetadata>] = []
+
+    private var sorted: [PlexMetadata] {
+        order.isEmpty ? tracks : tracks.sorted(using: order)
+    }
+
+    var body: some View {
+        let rows = sorted
+        Table(rows, selection: $selection, sortOrder: $order) {
+            TableColumn("Title", value: \.title) { track in
+                HStack(spacing: 10) {
+                    ArtworkView(path: track.artworkPath, size: 32, cornerRadius: 3)
+                        .frame(width: 28)
+                    Text(track.title)
+                        .foregroundStyle(player.current?.id == track.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                        .lineLimit(1)
+                }
+            }
+            .width(min: 180, ideal: 320)
+            TableColumn("Artist", value: \.sortArtist) { track in
+                Text(track.artistName ?? "").lineLimit(1)
+            }
+            .width(min: 120, ideal: 200)
+            TableColumn("Album", value: \.sortAlbum) { track in
+                Text(track.parentTitle ?? "").lineLimit(1)
+            }
+            .width(min: 120, ideal: 220)
+            TableColumn("Time", value: \.sortDuration) { track in
+                Text(track.durationSeconds?.minutesSeconds ?? "")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .width(56)
+        }
+        .contextMenu(forSelectionType: PlexMetadata.ID.self) { ids in
+            if let id = ids.first, let track = rows.first(where: { $0.id == id }) {
+                PlaybackMenu(item: track)
+            }
+        } primaryAction: { ids in
+            guard let id = ids.first, let index = rows.firstIndex(where: { $0.id == id }) else { return }
+            player.play(rows, startingAt: index)
+        }
+        .toolbar {
+            // Beside the page title, away from the player in the middle.
+            ToolbarItemGroup(placement: .navigation) {
+                Button("Play", systemImage: "play.fill") { player.play(rows) }
+                Button("Shuffle", systemImage: "shuffle") { player.play(rows, shuffled: true) }
+            }
+        }
+    }
+}
+
+private extension PlexMetadata {
+    var sortArtist: String { artistName ?? "" }
+    var sortAlbum: String { parentTitle ?? "" }
+    var sortDuration: Double { durationSeconds ?? 0 }
 }

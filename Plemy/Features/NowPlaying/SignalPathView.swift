@@ -54,11 +54,15 @@ struct SignalPathView: View {
             }
             .navigationTitle("Signal Path")
             .toolbarTitleDisplayMode(.inline)
+            #if os(iOS)
+            // A Mac popover closes with a click outside (and its toolbar would land in
+            // the window's).
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done", systemImage: "checkmark") { dismiss() }
                 }
             }
+            #endif
         }
         #if os(iOS)
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { _ in

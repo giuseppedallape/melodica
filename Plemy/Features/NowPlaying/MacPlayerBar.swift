@@ -15,6 +15,8 @@ struct MacPlayerBar: View {
             transport
             display
         }
+        // Each control keeps its own label (the toolbar otherwise gave them all the first one).
+        .accessibilityElement(children: .contain)
         .task(id: player.current?.ratingKey) {
             guard let track = player.current else { quality = nil; return }
             quality = if let library { await library.audioQuality(of: track) } else { track.audioQuality }

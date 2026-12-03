@@ -176,7 +176,7 @@ struct ArtistDetailView: View {
     private var heroAspectRatio: CGFloat {
         guard isWide else { return 1 }
         #if os(macOS)
-        return 3.2
+        return 2.4
         #else
         return 2.6
         #endif

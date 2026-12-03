@@ -11,14 +11,31 @@ struct PlexStack<Root: View>: View {
     @ViewBuilder let root: () -> Root
 
     var body: some View {
+        let page = PageContext(zoomNamespace: zoomNamespace, openPage: OpenPage { path.append($0) })
         NavigationStack(path: $path) {
             root()
-                .macPlayerToolbar()
-                .plexDestinations()
+                .plexPage(page)
+                .plexDestinations(page)
         }
         .environment(\.zoomNamespace, zoomNamespace)
-        .environment(\.openPage, OpenPage { path.append($0) })
+        .environment(\.openPage, page.openPage)
         .detectsWideLayout()
+    }
+}
+
+/// What every page of a stack needs from it. Given to each page itself: on the Mac,
+/// pushed pages don't see what's set on the stack.
+struct PageContext {
+    let zoomNamespace: Namespace.ID
+    let openPage: OpenPage
+}
+
+extension View {
+    func plexPage(_ context: PageContext) -> some View {
+        environment(\.zoomNamespace, context.zoomNamespace)
+            .environment(\.openPage, context.openPage)
+            .detectsWideLayout()
+            .macPlayerToolbar()
     }
 }
 
