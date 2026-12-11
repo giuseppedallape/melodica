@@ -98,6 +98,11 @@ struct ArtistsView: View {
             try await library.server.artists(in: library.section)
         } content: { artists in
             List {
+                #if os(macOS)
+                PageTitle("Artists")
+                    .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                    .listRowSeparator(.hidden)
+                #endif
                 ForEach(Self.grouped(artists), id: \.letter) { group in
                     Section(group.letter) {
                         ForEach(group.artists) { artist in
@@ -110,6 +115,9 @@ struct ArtistsView: View {
                                 }
                             }
                             .playbackContextMenu(for: artist)
+                            #if os(macOS)
+                            .listRowInsets(.horizontal, ShelfMetrics.margin)
+                            #endif
                         }
                     }
                     .sectionIndexLabel(group.letter)

@@ -100,7 +100,7 @@ struct MacRootView: View {
             switch window.destination ?? .home {
             case .home: PlexStack { HomeView() }.id(MacDestination.home)
             case .recentlyAdded: PlexStack { MacRecentlyAddedView() }.id(MacDestination.recentlyAdded)
-            case .artists: PlexStack { MacArtistsView() }.id(MacDestination.artists)
+            case .artists: PlexStack { ArtistsView() }.id(MacDestination.artists)
             case .albums: PlexStack { AlbumsView() }.id(MacDestination.albums)
             case .songs: PlexStack { SongsView() }.id(MacDestination.songs)
             case .playlists: PlexStack { PlaylistsView() }.id(MacDestination.playlists)
