@@ -198,16 +198,16 @@ struct ArtistDetailView: View {
     private var wideHeroTitle: some View {
         HStack(alignment: .center, spacing: 18) {
             Text(artist.title)
-                .font(.system(size: 52, weight: .bold))
+                .font(.system(size: Self.wideTitleSize, weight: .bold))
                 .lineLimit(2)
                 .minimumScaleFactor(0.6)
                 .shadow(color: .black.opacity(0.25), radius: 8)
-            playButton(diameter: 56)
+            playButton(diameter: Self.widePlaySize)
             Spacer(minLength: 12)
             RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
                 playAll(shuffled: true)
             }
-            aboutButton(diameter: 50)
+            aboutButton(diameter: RoundGlassButton.defaultDiameter)
         }
         .padding(.horizontal, margin)
         .padding(.bottom, 8)
@@ -229,6 +229,14 @@ struct ArtistDetailView: View {
             }
         }
     }
+
+    #if os(macOS)
+    private static let wideTitleSize: CGFloat = 44
+    private static let widePlaySize: CGFloat = 46
+    #else
+    private static let wideTitleSize: CGFloat = 52
+    private static let widePlaySize: CGFloat = 56
+    #endif
 
     private func aboutButton(diameter: CGFloat) -> some View {
         RoundGlassButton(title: "About", systemImage: "info", diameter: diameter) {

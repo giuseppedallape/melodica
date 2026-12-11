@@ -98,7 +98,16 @@ final class PlayerModel {
     /// Keyed by Plex artwork path, so a whole album downloads its cover once.
     @ObservationIgnored var artworkCache: [String: MPMediaItemArtwork] = [:]
 
+    /// The app's own volume (the Mac's toolbar slider), kept between launches.
+    var volume: Double = UserDefaults.standard.object(forKey: "playerVolume") as? Double ?? 1 {
+        didSet {
+            engine.volume = Float(volume)
+            UserDefaults.standard.set(volume, forKey: "playerVolume")
+        }
+    }
+
     init() {
+        engine.volume = Float(volume)
         Self.registerRemoteCommands(on: .shared(), for: self)
         observeEngine()
         observeAudioSession()

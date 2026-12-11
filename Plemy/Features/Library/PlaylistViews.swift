@@ -9,18 +9,21 @@ struct PlaylistsView: View {
             try await library.server.playlists()
         } content: { playlists in
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 20) {
+                PageTitle("Playlists")
+                    .padding(.top, 20)
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: AlbumGrid.minimumWidth), spacing: AlbumGrid.spacing)], spacing: AlbumGrid.spacing + 6) {
                     ForEach(playlists) { playlist in
                         PlexLink(item: playlist, context: "playlists") {
                             VStack(alignment: .leading, spacing: 6) {
-                                ArtworkView(path: playlist.artworkPath, size: 180)
+                                ArtworkView(path: playlist.artworkPath, size: 360)
                                     .zoomSourceHere()
+                                    .cardHoverControls(for: playlist)
                                 Text(playlist.title)
-                                    .font(.subheadline)
+                                    .font(AlbumCard.font)
                                     .lineLimit(1)
                                 if let count = playlist.leafCount {
                                     Text("\(count) songs")
-                                        .font(.subheadline)
+                                        .font(AlbumCard.font)
                                         .foregroundStyle(.secondary)
                                 }
                             }
@@ -30,7 +33,8 @@ struct PlaylistsView: View {
                         .playbackContextMenu(for: playlist)
                     }
                 }
-                .padding()
+                .padding(.horizontal, ShelfMetrics.margin)
+                .padding(.vertical, 20)
             }
             .overlay {
                 if playlists.isEmpty {
@@ -70,7 +74,7 @@ struct PlaylistDetailView: View {
             if let tracks {
                 ForEach(tracks) { track in
                     TrackListRow(track: track, tracks: tracks, showsArtwork: true)
-                        .listRowInsets(.horizontal, margin)
+                        .listRowInsets(.horizontal, rowMargin)
                 }
                 footer(tracks)
                     .listRowInsets(.horizontal, margin)
@@ -131,11 +135,14 @@ struct PlaylistDetailView: View {
                 }
             }
             if let tracks {
-                DownloadToolbarButton(tracks: tracks, diameter: 50)
+                DownloadToolbarButton(tracks: tracks, diameter: RoundGlassButton.defaultDiameter)
             } else {
                 RoundGlassButton(title: "Download", systemImage: "arrow.down") {}
                     .disabled(true)
             }
+            #if os(macOS)
+            HeaderMoreMenu(item: playlist)
+            #endif
         }
     }
 
@@ -146,6 +153,8 @@ struct PlaylistDetailView: View {
     }
 
     private var margin: CGFloat { PageMargin.horizontal(isWide: isWide) }
+    /// The Mac's rows pad their hover highlight: they start that much further out.
+    private var rowMargin: CGFloat { margin - PageMargin.rowHighlightInset }
 
     private func footer(_ tracks: [PlexMetadata]) -> some View {
         let minutes = Int(tracks.compactMap(\.durationSeconds).reduce(0, +) / 60)

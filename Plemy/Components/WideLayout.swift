@@ -35,6 +35,13 @@ enum PageMargin {
         isWide ? 36 : 20
         #endif
     }
+
+    /// The padding of the Mac's track rows around their hover highlight.
+    #if os(macOS)
+    static let rowHighlightInset: CGFloat = 8
+    #else
+    static let rowHighlightInset: CGFloat = 0
+    #endif
 }
 
 /// The top of an album or playlist page. On the iPhone: cover, then the titles and

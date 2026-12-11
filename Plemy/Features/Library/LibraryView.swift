@@ -79,8 +79,11 @@ struct AlbumsView: View {
             try await library.server.albums(in: library.section)
         } content: { albums in
             ScrollView {
-                AlbumGrid(albums: albums, context: "albums")
-                    .padding(.vertical)
+                VStack(alignment: .leading, spacing: 20) {
+                    PageTitle("Albums")
+                    AlbumGrid(albums: albums, context: "albums")
+                }
+                .padding(.vertical)
             }
         }
         .navigationTitle("Albums")
@@ -182,6 +185,38 @@ private struct SongsTable: View {
 
     var body: some View {
         let rows = sorted
+        VStack(spacing: 0) {
+            #if os(macOS)
+            // Title and buttons above the columns: the toolbar is the player's.
+            HStack(alignment: .firstTextBaseline) {
+                PageTitle("Songs")
+                    .fixedSize()
+                Text("\(rows.count) songs")
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Play", systemImage: "play.fill") { player.play(rows) }
+                    .buttonStyle(.glassProminent)
+                Button("Shuffle", systemImage: "shuffle") { player.play(rows, shuffled: true) }
+                    .buttonStyle(.glass)
+            }
+            .controlSize(.large)
+            .padding(.trailing, ShelfMetrics.margin)
+            .padding(.bottom, 12)
+            #endif
+            table(rows)
+        }
+        #if os(iOS)
+        .toolbar {
+            // Beside the page title, away from the player in the middle.
+            ToolbarItemGroup(placement: .navigation) {
+                Button("Play", systemImage: "play.fill") { player.play(rows) }
+                Button("Shuffle", systemImage: "shuffle") { player.play(rows, shuffled: true) }
+            }
+        }
+        #endif
+    }
+
+    private func table(_ rows: [PlexMetadata]) -> some View {
         Table(rows, selection: $selection, sortOrder: $order) {
             TableColumn("Title", value: \.title) { track in
                 HStack(spacing: 10) {
@@ -215,13 +250,6 @@ private struct SongsTable: View {
         } primaryAction: { ids in
             guard let id = ids.first, let index = rows.firstIndex(where: { $0.id == id }) else { return }
             player.play(rows, startingAt: index)
-        }
-        .toolbar {
-            // Beside the page title, away from the player in the middle.
-            ToolbarItemGroup(placement: .navigation) {
-                Button("Play", systemImage: "play.fill") { player.play(rows) }
-                Button("Shuffle", systemImage: "shuffle") { player.play(rows, shuffled: true) }
-            }
         }
     }
 }

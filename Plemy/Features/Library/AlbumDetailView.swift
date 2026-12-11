@@ -46,7 +46,7 @@ struct AlbumDetailView: View {
                     Section {
                         ForEach(discs[disc] ?? []) { track in
                             TrackListRow(track: track, tracks: page.tracks)
-                                .listRowInsets(.horizontal, margin)
+                                .listRowInsets(.horizontal, rowMargin)
                         }
                     } header: {
                         if discs.count > 1 {
@@ -89,6 +89,8 @@ struct AlbumDetailView: View {
     }
 
     private var margin: CGFloat { PageMargin.horizontal(isWide: isWide) }
+    /// The Mac's rows pad their hover highlight: they start that much further out.
+    private var rowMargin: CGFloat { margin - PageMargin.rowHighlightInset }
 
     private func reload() async {
         loadError = nil
@@ -131,6 +133,9 @@ struct AlbumDetailView: View {
                 }
             }
             downloadButton
+            #if os(macOS)
+            HeaderMoreMenu(item: album)
+            #endif
         }
     }
 
@@ -143,7 +148,7 @@ struct AlbumDetailView: View {
     @ViewBuilder
     private var downloadButton: some View {
         if let page {
-            DownloadToolbarButton(tracks: page.tracks, diameter: 50)
+            DownloadToolbarButton(tracks: page.tracks, diameter: RoundGlassButton.defaultDiameter)
         } else {
             RoundGlassButton(title: "Download", systemImage: "arrow.down") {}
                 .disabled(true)

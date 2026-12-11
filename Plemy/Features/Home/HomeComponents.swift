@@ -15,7 +15,7 @@ struct FeaturedCarousel: View {
     let items: [Item]
 
     var body: some View {
-        ScrollView(.horizontal) {
+        ShelfScrollView {
             LazyHStack(spacing: 14) {
                 ForEach(items) { item in
                     PlexLink(item: item.album, context: "featured") {
@@ -28,7 +28,7 @@ struct FeaturedCarousel: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, 20, for: .scrollContent)
+        .contentMargins(.horizontal, ShelfMetrics.featuredMargin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
     }
@@ -118,9 +118,9 @@ struct FavoriteSongsShelf: View {
                 }
                 .tint(.accentColor)
             }
-            .padding(.horizontal)
+            .padding(.horizontal, ShelfMetrics.margin)
 
-            ScrollView(.horizontal) {
+            ShelfScrollView {
                 LazyHGrid(rows: Array(repeating: GridItem(.fixed(56), spacing: 4), count: min(tracks.count, 4)), spacing: 16) {
                     ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
                         Button {
@@ -135,7 +135,7 @@ struct FavoriteSongsShelf: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .contentMargins(.horizontal, ShelfMetrics.margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
@@ -153,8 +153,8 @@ struct ArtistShelf: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.title2.bold())
-                .padding(.horizontal)
-            ScrollView(.horizontal) {
+                .padding(.horizontal, ShelfMetrics.margin)
+            ShelfScrollView {
                 LazyHStack(alignment: .top, spacing: 16) {
                     ForEach(artists) { artist in
                         PlexLink(item: artist, context: "topArtists") {
@@ -176,7 +176,7 @@ struct ArtistShelf: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .contentMargins(.horizontal, ShelfMetrics.margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }

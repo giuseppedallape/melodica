@@ -28,6 +28,16 @@
         }
       }
     },
+    "%@, %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@"
+          }
+        }
+      }
+    },
     "%lld kbps" : {
       "localizations" : {
         "it" : {
@@ -318,6 +328,16 @@
         }
       }
     },
+    "All Playlists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutte le playlist"
+          }
+        }
+      }
+    },
     "Apple Watch" : {
       "localizations" : {
         "it" : {
@@ -468,6 +488,16 @@
         }
       }
     },
+    "Close Now Playing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiudi In riproduzione"
+          }
+        }
+      }
+    },
     "Connecting to %@…" : {
       "localizations" : {
         "it" : {
@@ -574,6 +604,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Decodificato lossless"
+          }
+        }
+      }
+    },
+    "Decrease Volume" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbassa volume"
           }
         }
       }
@@ -718,6 +758,36 @@
         }
       }
     },
+    "Go to Album" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai all'album"
+          }
+        }
+      }
+    },
+    "Go to Artist" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai all'artista"
+          }
+        }
+      }
+    },
+    "Go to Current Song" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai al brano attuale"
+          }
+        }
+      }
+    },
     "HDMI" : {
       "localizations" : {
         "it" : {
@@ -738,6 +808,36 @@
         }
       }
     },
+    "Hide Lyrics" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi testi"
+          }
+        }
+      }
+    },
+    "Hide Now Playing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi In riproduzione"
+          }
+        }
+      }
+    },
+    "Hide Up Next" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi Successivi"
+          }
+        }
+      }
+    },
     "High · 320 kbps" : {
       "localizations" : {
         "it" : {
@@ -754,6 +854,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Home"
+          }
+        }
+      }
+    },
+    "Increase Volume" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alza volume"
           }
         }
       }
@@ -848,6 +958,16 @@
         }
       }
     },
+    "MiniPlayer" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MiniPlayer"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "it" : {
@@ -864,6 +984,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MP3 · %lld kbps"
+          }
+        }
+      }
+    },
+    "Mute" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattiva audio"
           }
         }
       }
@@ -894,6 +1024,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Successivo"
+          }
+        }
+      }
+    },
+    "Next Page" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina successiva"
+          }
+        }
+      }
+    },
+    "No Artist Selected" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun artista selezionato"
           }
         }
       }
@@ -1058,6 +1208,16 @@
         }
       }
     },
+    "Open Plemy" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri Plemy"
+          }
+        }
+      }
+    },
     "Open plex.tv Again" : {
       "localizations" : {
         "it" : {
@@ -1208,12 +1368,32 @@
         }
       }
     },
+    "Position" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posizione"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Precedente"
+          }
+        }
+      }
+    },
+    "Previous Page" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pagina precedente"
           }
         }
       }
@@ -1378,6 +1558,16 @@
         }
       }
     },
+    "Results for “%@”" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Risultati per “%@”"
+          }
+        }
+      }
+    },
     "Retry" : {
       "localizations" : {
         "it" : {
@@ -1394,6 +1584,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cerca"
+          }
+        }
+      }
+    },
+    "Search Library" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cerca nella libreria"
           }
         }
       }
@@ -1438,12 +1638,42 @@
         }
       }
     },
+    "Show Lyrics" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra testi"
+          }
+        }
+      }
+    },
+    "Show Now Playing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra In riproduzione"
+          }
+        }
+      }
+    },
     "Show Original" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostra originale"
+          }
+        }
+      }
+    },
+    "Show Up Next" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra Successivi"
           }
         }
       }
@@ -1698,6 +1928,26 @@
         }
       }
     },
+    "Time" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durata"
+          }
+        }
+      }
+    },
+    "Title" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Titolo"
+          }
+        }
+      }
+    },
     "Top Songs" : {
       "localizations" : {
         "it" : {
@@ -1724,6 +1974,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Traduci testi"
+          }
+        }
+      }
+    },
+    "Unmute" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riattiva audio"
           }
         }
       }
@@ -1844,26 +2104,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I tuoi artisti più ascoltati"
-          }
-        }
-      }
-    },
-    "Title" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Titolo"
-          }
-        }
-      }
-    },
-    "Time" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Durata"
           }
         }
       }

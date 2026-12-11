@@ -1,0 +1,195 @@
+#if os(macOS)
+import SwiftUI
+import PlexKit
+
+/// Now Playing over the whole window, like Music's full-screen player: the cover large
+/// over a slowly drifting blur of itself, the controls under it, and the lyrics (or
+/// Up Next) beside it. Escape or the cover in the toolbar closes it.
+struct MacNowPlayingView: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(Library.self) private var library: Library?
+    @Environment(MacWindowModel.self) private var window
+
+    @State private var palette: ArtworkPalette?
+    @State private var quality: AudioQuality?
+    @State private var panel = MacSidePanel.Content.lyrics
+
+    var body: some View {
+        ZStack {
+            MacArtworkBackdrop(path: player.current?.artworkPath, palette: palette)
+                .ignoresSafeArea()
+
+            if let track = player.current {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 64) {
+                        playerColumn(track)
+                            .frame(width: 440)
+                            .frame(maxHeight: .infinity)
+                        sidePanel
+                            .frame(minWidth: 360, maxWidth: 560)
+                    }
+                    playerColumn(track)
+                        .frame(maxWidth: 440)
+                        .frame(maxHeight: .infinity)
+                }
+                .padding(.horizontal, 56)
+                .padding(.vertical, 32)
+            } else {
+                ContentUnavailableView("Not Playing", systemImage: "music.note")
+            }
+        }
+        .overlay(alignment: .topLeading) { closeButton }
+        .environment(\.colorScheme, .dark)
+        .task(id: player.current?.ratingKey) {
+            guard let track = player.current else { return }
+            palette = PaletteCache.shared.immediate(track.artworkPath)
+            if palette == nil {
+                palette = await PaletteCache.shared.palette(for: track.artworkPath, library: library)
+            }
+            quality = if let library { await library.audioQuality(of: track) } else { track.audioQuality }
+        }
+        .onChange(of: player.current == nil) { _, isEmpty in
+            if isEmpty { window.showsNowPlaying = false }
+        }
+    }
+
+    private var closeButton: some View {
+        Button { window.showsNowPlaying = false } label: {
+            Image(systemName: "chevron.down")
+                .font(.system(size: 14, weight: .bold))
+                .frame(width: 32, height: 32)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .keyboardShortcut(.cancelAction)
+        .help(Text("Close Now Playing"))
+        .accessibilityLabel(Text("Close Now Playing"))
+        .padding(20)
+    }
+
+    private func playerColumn(_ track: PlexMetadata) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ArtworkView(path: track.artworkPath, size: 900, cornerRadius: 12, showsBorder: false)
+                .shadow(color: .black.opacity(0.45), radius: 30, y: 18)
+                .scaleEffect(player.isPlaying ? 1 : 0.92)
+                .animation(.spring(duration: 0.5, bounce: 0.3), value: player.isPlaying)
+                .id(track.ratingKey)
+                .transition(.opacity)
+                .padding(.bottom, 28)
+
+            Text(track.title)
+                .font(.title2.bold())
+                .lineLimit(2)
+            Text([track.artistName, track.parentTitle].compactMap(\.self).joined(separator: " — "))
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .padding(.bottom, 18)
+
+            PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
+                if let quality { AudioQualityBadge(quality: quality) }
+            } onSeek: { player.seek(to: $0) }
+            .padding(.bottom, 14)
+
+            transport
+                .padding(.bottom, 18)
+
+            MacVolumeControl()
+                .frame(maxWidth: .infinity)
+        }
+        .animation(.smooth, value: track.ratingKey)
+    }
+
+    private var transport: some View {
+        HStack {
+            Button { player.toggleShuffle() } label: {
+                Image(systemName: "shuffle")
+                    .foregroundStyle(player.isShuffled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+            }
+            .accessibilityLabel(Text("Shuffle"))
+            Spacer()
+            Button { player.previous() } label: {
+                Image(systemName: "backward.fill").font(.system(size: 26))
+            }
+            .accessibilityLabel(Text("Previous"))
+            Spacer()
+            Button { player.togglePlayPause() } label: {
+                PlayPauseGlyph(size: 38)
+            }
+            .accessibilityLabel(player.isPlaying ? Text("Pause") : Text("Play"))
+            Spacer()
+            Button { player.next() } label: {
+                Image(systemName: "forward.fill").font(.system(size: 26))
+            }
+            .disabled(!player.hasNext)
+            .accessibilityLabel(Text("Next"))
+            Spacer()
+            Button { player.cycleRepeatMode() } label: {
+                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                    .foregroundStyle(player.repeatMode == .off ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+            }
+            .accessibilityLabel(Text("Repeat"))
+        }
+        .font(.system(size: 17, weight: .semibold))
+        .buttonStyle(.plain)
+        .padding(.horizontal, 4)
+    }
+
+    private var sidePanel: some View {
+        VStack(spacing: 18) {
+            Picker("", selection: $panel) {
+                Text("Lyrics").tag(MacSidePanel.Content.lyrics)
+                Text("Up Next").tag(MacSidePanel.Content.queue)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+
+            switch panel {
+            case .lyrics: LyricsPanel(accent: .white)
+            case .queue: QueuePanel(isExpanded: .constant(false))
+            }
+        }
+        .frame(maxHeight: .infinity)
+    }
+}
+
+/// The cover, huge and blurred, turning slowly: the colours of the song filling the window.
+struct MacArtworkBackdrop: View {
+    let path: String?
+    let palette: ArtworkPalette?
+
+    @State private var turned = false
+
+    var body: some View {
+        GeometryReader { proxy in
+            let side = max(proxy.size.width, proxy.size.height) * 1.5
+            ZStack {
+                (palette ?? .neutral).backgroundColor
+                ArtworkView(path: path, size: 200, cornerRadius: 0, showsBorder: false)
+                    .frame(width: side, height: side)
+                    .rotationEffect(.degrees(turned ? 360 : 0))
+                    .blur(radius: 90)
+                    .saturation(1.4)
+                    .opacity(0.9)
+                ArtworkView(path: path, size: 200, cornerRadius: 0, showsBorder: false)
+                    .frame(width: side * 0.7, height: side * 0.7)
+                    .rotationEffect(.degrees(turned ? -360 : 0))
+                    .offset(x: proxy.size.width * 0.2, y: proxy.size.height * 0.15)
+                    .blur(radius: 70)
+                    .blendMode(.plusLighter)
+                    .opacity(0.35)
+                Color.black.opacity(0.32)
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+            .clipped()
+            .drawingGroup()
+        }
+        .onAppear {
+            withAnimation(.linear(duration: 90).repeatForever(autoreverses: false)) { turned = true }
+        }
+        .accessibilityHidden(true)
+    }
+}
+#endif

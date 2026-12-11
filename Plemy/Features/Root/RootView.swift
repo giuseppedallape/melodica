@@ -25,9 +25,15 @@ struct RootView: View {
                 }
                 .foregroundStyle(.secondary)
             case .ready(let library):
+                #if os(macOS)
+                MacRootView()
+                    .environment(library)
+                    .id(library.server.machineIdentifier)
+                #else
                 MainTabView()
                     .environment(library)
                     .id(library.server.machineIdentifier)
+                #endif
             case .offline:
                 OfflineRootView()
             case .failed(let message):

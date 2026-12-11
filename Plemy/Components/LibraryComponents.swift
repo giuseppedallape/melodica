@@ -52,26 +52,34 @@ struct AlbumCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ArtworkView(path: album.artworkPath, size: 180)
+            ArtworkView(path: album.artworkPath, size: 360)
                 .zoomSourceHere()
+                .cardHoverControls(for: album)
             VStack(alignment: .leading, spacing: 1) {
                 Text(album.title)
-                    .font(.subheadline)
+                    .font(Self.font)
                     .lineLimit(1)
                 if showsArtist, let artist = album.artistName {
                     Text(artist)
-                        .font(.subheadline)
+                        .font(Self.font)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 } else if let year = album.year {
                     Text(String(year))
-                        .font(.subheadline)
+                        .font(Self.font)
                         .foregroundStyle(.secondary)
                 }
             }
         }
         .contentShape(.rect)
     }
+
+    /// The Mac's body size (13 pt), as Music's grids; the iPhone's subheadline elsewhere.
+    #if os(macOS)
+    static let font = Font.body
+    #else
+    static let font = Font.subheadline
+    #endif
 }
 
 /// A titled horizontal row of albums, like Apple Music's Home shelves.
@@ -85,13 +93,13 @@ struct AlbumShelf: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title)
                 .font(.title2.bold())
-                .padding(.horizontal)
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 14) {
+                .padding(.horizontal, ShelfMetrics.margin)
+            ShelfScrollView {
+                LazyHStack(alignment: .top, spacing: Self.spacing) {
                     ForEach(albums) { album in
                         PlexLink(item: album, context: context) {
                             AlbumCard(album: album)
-                                .frame(width: 160)
+                                .frame(width: Self.cardWidth)
                         }
                         .buttonStyle(.pressableCard)
                         .playbackContextMenu(for: album)
@@ -99,11 +107,19 @@ struct AlbumShelf: View {
                 }
                 .scrollTargetLayout()
             }
-            .contentMargins(.horizontal, 16, for: .scrollContent)
+            .contentMargins(.horizontal, ShelfMetrics.margin, for: .scrollContent)
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
         }
     }
+
+    #if os(macOS)
+    private static let cardWidth: CGFloat = 176
+    private static let spacing: CGFloat = 20
+    #else
+    private static let cardWidth: CGFloat = 160
+    private static let spacing: CGFloat = 14
+    #endif
 }
 
 struct AlbumGrid: View {
@@ -112,7 +128,7 @@ struct AlbumGrid: View {
     var context = "grid"
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 20) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.minimumWidth), spacing: Self.spacing)], spacing: Self.spacing + 6) {
             ForEach(albums) { album in
                 PlexLink(item: album, context: context) {
                     AlbumCard(album: album, showsArtist: showsArtist)
@@ -121,8 +137,16 @@ struct AlbumGrid: View {
                 .playbackContextMenu(for: album)
             }
         }
-        .padding(.horizontal)
+        .padding(.horizontal, ShelfMetrics.margin)
     }
+
+    #if os(macOS)
+    static let minimumWidth: CGFloat = 170
+    static let spacing: CGFloat = 22
+    #else
+    static let minimumWidth: CGFloat = 150
+    static let spacing: CGFloat = 16
+    #endif
 }
 
 // MARK: Tracks
@@ -135,17 +159,39 @@ struct TrackRow: View {
     var showsArtwork = false
     /// Album pages leave it out, like Apple Music (the total is in the footer).
     var showsDuration = true
+    /// On the Mac, under the pointer: the number (or the cover) becomes a play button.
+    var onPlay: (() -> Void)?
 
     private var isCurrent: Bool { player.current?.id == track.id }
 
     var body: some View {
         HStack(spacing: 12) {
             if showsArtwork {
-                ArtworkView(path: track.artworkPath, size: 44, cornerRadius: 4)
-                    .frame(width: 44)
+                ArtworkView(path: track.artworkPath, size: Self.artworkSize * 2, cornerRadius: 4)
+                    .frame(width: Self.artworkSize)
+                    .overlay {
+                        if let onPlay {
+                            Button(action: onPlay) {
+                                Image(systemName: "play.fill")
+                                    .font(.system(size: 12, weight: .bold))
+                                    .foregroundStyle(.white)
+                                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                    .background(.black.opacity(0.4), in: .rect(cornerRadius: 4))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("Play"))
+                        }
+                    }
             } else {
                 Group {
-                    if isCurrent {
+                    if let onPlay {
+                        Button(action: onPlay) {
+                            Image(systemName: "play.fill")
+                                .foregroundStyle(.primary)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(Text("Play"))
+                    } else if isCurrent {
                         Image(systemName: "waveform")
                             .symbolEffect(.variableColor.iterative, isActive: player.isPlaying)
                             .foregroundStyle(.tint)
@@ -182,6 +228,12 @@ struct TrackRow: View {
         }
         .contentShape(.rect)
     }
+
+    #if os(macOS)
+    private static let artworkSize: CGFloat = 34
+    #else
+    private static let artworkSize: CGFloat = 44
+    #endif
 }
 
 /// Play / Shuffle pair under an album, playlist or artist header.
@@ -218,11 +270,58 @@ struct TrackListRow: View {
     let tracks: [PlexMetadata]
     var showsArtwork = false
 
+    #if os(macOS)
+    @State private var isHovered = false
+
+    /// As in Music on the Mac: a highlight under the pointer, where the number turns into
+    /// a play button and "…" appears; double-click plays from the song.
+    var body: some View {
+        content
+            .padding(.horizontal, 8)
+            .padding(.vertical, showsArtwork ? 3 : 5)
+            .background(highlight)
+            .contentShape(.rect)
+            .onHover { isHovered = $0 }
+            .onTapGesture(count: 2) { play() }
+            .playbackContextMenu(for: track)
+            .accessibilityAction(named: Text("Play")) { play() }
+            .listRowBackground(Color.clear)
+            .listRowSeparator(.hidden)
+    }
+
+    private var content: some View {
+        let onPlay: (() -> Void)? = isHovered ? { play() } : nil
+        return HStack(spacing: 4) {
+            TrackRow(track: track, showsArtwork: showsArtwork, showsDuration: true, onPlay: onPlay)
+            moreMenu
+        }
+    }
+
+    private var moreMenu: some View {
+        Menu {
+            PlaybackMenu(item: track)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(.secondary)
+                .frame(width: 24, height: 24)
+                .contentShape(.rect)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .opacity(isHovered ? 1 : 0)
+        .accessibilityLabel(Text("More"))
+    }
+
+    private var highlight: some View {
+        RoundedRectangle(cornerRadius: 6).fill(.primary.opacity(isHovered ? 0.07 : 0))
+    }
+    #else
     var body: some View {
         HStack(spacing: 4) {
-            Button {
-                player.play(tracks, startingAt: tracks.firstIndex(of: track) ?? 0)
-            } label: {
+            Button(action: play) {
                 TrackRow(track: track, showsArtwork: showsArtwork, showsDuration: isWide)
             }
             .buttonStyle(.plain)
@@ -243,19 +342,31 @@ struct TrackListRow: View {
         .listRowBackground(Color.clear)
         .listRowSeparatorTint(.primary.opacity(0.15))
     }
+    #endif
+
+    private func play() {
+        player.play(tracks, startingAt: tracks.firstIndex(of: track) ?? 0)
+    }
 }
 
 /// Apple Music's page header buttons: a round glass button…
 struct RoundGlassButton: View {
     let title: LocalizedStringKey
     let systemImage: String
-    var diameter: CGFloat = 50
+    var diameter: CGFloat = Self.defaultDiameter
     let action: () -> Void
+
+    /// The page header's round buttons: smaller for the Mac's pointer.
+    #if os(macOS)
+    static let defaultDiameter: CGFloat = 34
+    #else
+    static let defaultDiameter: CGFloat = 50
+    #endif
 
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.title3.weight(.semibold))
+                .font(diameter < 40 ? .body.weight(.semibold) : .title3.weight(.semibold))
                 .frame(width: diameter, height: diameter)
                 .contentShape(.circle)
         }
@@ -276,15 +387,23 @@ struct PlayCapsuleButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.headline)
+                .font(Self.font)
                 .foregroundStyle((palette ?? .neutral).backgroundColor)
-                .frame(minWidth: 150, minHeight: 50)
+                .frame(minWidth: Self.minWidth, minHeight: RoundGlassButton.defaultDiameter)
                 .padding(.horizontal, 12)
                 .background(Capsule().fill((palette ?? .neutral).isLight ? Color.black : .white))
                 .contentShape(.capsule)
         }
         .buttonStyle(.pressableCard)
     }
+
+    #if os(macOS)
+    private static let font = Font.body.weight(.semibold)
+    private static let minWidth: CGFloat = 110
+    #else
+    private static let font = Font.headline
+    private static let minWidth: CGFloat = 150
+    #endif
 }
 
 extension TimeInterval {

@@ -35,7 +35,30 @@ extension View {
         environment(\.zoomNamespace, context.zoomNamespace)
             .environment(\.openPage, context.openPage)
             .detectsWideLayout()
+            #if os(macOS)
+            // The toolbar is the player's; pages show their title large in the content.
+            .toolbar(removing: .title)
+            #endif
             .macPlayerToolbar()
+    }
+}
+
+/// A page's large title at the top of its content, as in Music on the Mac (where the
+/// toolbar has the player instead). Nothing elsewhere: iOS shows it in the bar.
+struct PageTitle: View {
+    let title: LocalizedStringKey
+
+    init(_ title: LocalizedStringKey) { self.title = title }
+
+    var body: some View {
+        #if os(macOS)
+        Text(title)
+            .font(.largeTitle.bold())
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, ShelfMetrics.margin)
+            .padding(.top, 8)
+            .accessibilityAddTraits(.isHeader)
+        #endif
     }
 }
 

@@ -170,6 +170,12 @@ public final class AudioEnginePlayer {
         restartCurrent(at: time)
     }
 
+    /// The player's own volume, 0…1, on top of the system's (the Mac's volume slider).
+    public var volume: Float {
+        get { engine.mainMixerNode.outputVolume }
+        set { engine.mainMixerNode.outputVolume = min(max(newValue, 0), 1) }
+    }
+
     public func stop() {
         reset()
         heldTime = 0

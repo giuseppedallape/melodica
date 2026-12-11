@@ -113,7 +113,13 @@ struct QueueNoticeHUD: View {
 
 extension View {
     /// "…" toolbar button with the playback actions for `item` (album, playlist, artist pages).
+    /// On the Mac the toolbar is the player's: the header has the menu instead
+    /// (`HeaderMoreMenu`).
+    @ViewBuilder
     func playbackToolbarMenu(for item: PlexMetadata) -> some View {
+        #if os(macOS)
+        self
+        #else
         toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
@@ -123,5 +129,28 @@ extension View {
                 }
             }
         }
+        #endif
+    }
+}
+
+/// "…" with the playback actions, round like the header's other buttons (Mac).
+struct HeaderMoreMenu: View {
+    let item: PlexMetadata
+
+    var body: some View {
+        Menu {
+            PlaybackMenu(item: item)
+        } label: {
+            Image(systemName: "ellipsis")
+                .font(.body.weight(.semibold))
+                .frame(width: RoundGlassButton.defaultDiameter, height: RoundGlassButton.defaultDiameter)
+                .contentShape(.circle)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .glassEffect(.regular.interactive(), in: .circle)
+        .accessibilityLabel(Text("More"))
     }
 }

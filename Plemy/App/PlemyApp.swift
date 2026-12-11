@@ -21,31 +21,33 @@ struct PlemyApp: App {
     }
 
     var body: some Scene {
-        WindowGroup {
-            RootView()
+        #if os(macOS)
+        // One library window, as Music: Window ▸ Plemy brings it back once closed.
+        Window("Plemy", id: "main") {
+            root
+        }
+        .commands { MacCommands(player: player, app: app) }
+        .defaultSize(width: 1180, height: 780)
+        .windowToolbarStyle(.unified)
+
+        Window("MiniPlayer", id: MacScenes.miniPlayer) {
+            MacMiniPlayer()
                 .environment(app)
                 .environment(player)
                 .environment(settings)
-                .environment(network)
                 .environment(downloads)
                 .environment(watchLink)
-                .task {
-                    app.watchLink = watchLink
-                    watchLink.activate()
-                    await app.start()
-                }
         }
-        .commands { PlaybackCommands(player: player) }
-        #if os(iOS)
-        // Relaunched in the background to finish downloads: the manager reconnects to the
-        // session when it's created, which happens before this runs.
-        .backgroundTask(.urlSession(DownloadManager.appSessionIdentifier)) { }
-        #endif
-        #if os(macOS)
-        .defaultSize(width: 1100, height: 760)
-        #endif
+        .windowStyle(.plain)
+        .windowResizability(.contentSize)
+        .windowLevel(.floating)
+        .windowBackgroundDragBehavior(.enabled)
+        .defaultWindowPlacement { _, context in
+            let screen = context.defaultDisplay.visibleRect
+            return WindowPlacement(CGPoint(x: screen.maxX - 320, y: screen.maxY - 320))
+        }
+        .restorationBehavior(.disabled)
 
-        #if os(macOS)
         // Plemy ▸ Settings… (⌘,), as every Mac app, rather than a button in the window.
         Settings {
             NavigationStack { SettingsView() }
@@ -55,6 +57,29 @@ struct PlemyApp: App {
                 .environment(downloads)
                 .environment(watchLink)
         }
+        #else
+        WindowGroup {
+            root
+        }
+        .commands { PlaybackCommands(player: player) }
+        // Relaunched in the background to finish downloads: the manager reconnects to the
+        // session when it's created, which happens before this runs.
+        .backgroundTask(.urlSession(DownloadManager.appSessionIdentifier)) { }
         #endif
+    }
+
+    private var root: some View {
+        RootView()
+            .environment(app)
+            .environment(player)
+            .environment(settings)
+            .environment(network)
+            .environment(downloads)
+            .environment(watchLink)
+            .task {
+                app.watchLink = watchLink
+                watchLink.activate()
+                await app.start()
+            }
     }
 }

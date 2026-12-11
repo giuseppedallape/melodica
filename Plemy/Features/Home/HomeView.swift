@@ -17,6 +17,8 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 34) {
+                PageTitle("Home")
+                    .padding(.bottom, -14)
                 if !featured.isEmpty {
                     FeaturedCarousel(items: featured)
                 }

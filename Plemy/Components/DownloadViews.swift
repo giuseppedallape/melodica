@@ -84,7 +84,7 @@ struct DownloadToolbarButton: View {
     private func icon(_ title: LocalizedStringKey, systemImage: String) -> some View {
         if let diameter {
             Image(systemName: systemImage)
-                .font(.title3.weight(.semibold))
+                .font(diameter < 40 ? .body.weight(.semibold) : .title3.weight(.semibold))
                 .frame(width: diameter, height: diameter)
                 .contentShape(.circle)
                 .accessibilityLabel(Text(title))
