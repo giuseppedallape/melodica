@@ -5,6 +5,7 @@ import PlexKit
 /// of albums, your favourite songs, your most played artists and albums to rediscover.
 struct HomeView: View {
     @Environment(Library.self) private var library
+    @Environment(AppSettings.self) private var settings
 
     @State private var recentlyPlayed: [PlexMetadata] = []
     @State private var recentlyAdded: [PlexMetadata] = []
@@ -19,23 +20,8 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: 34) {
                 PageTitle("Home")
                     .padding(.bottom, -14)
-                if !featured.isEmpty {
-                    FeaturedCarousel(items: featured)
-                }
-                if !recentlyPlayed.isEmpty {
-                    AlbumShelf(title: "Recently Played", context: "recentlyPlayed", albums: recentlyPlayed)
-                }
-                if !favorites.isEmpty {
-                    FavoriteSongsShelf(tracks: favorites)
-                }
-                if !recentlyAdded.isEmpty {
-                    AlbumShelf(title: "Recently Added", context: "recentlyAdded", albums: recentlyAdded)
-                }
-                if !topArtists.isEmpty {
-                    ArtistShelf(title: "Your Top Artists", artists: topArtists)
-                }
-                if !rediscover.isEmpty {
-                    AlbumShelf(title: "Rediscover", context: "rediscover", albums: rediscover)
+                ForEach(settings.look.home.visible) { section in
+                    shelf(section)
                 }
             }
             .padding(.vertical)
@@ -60,6 +46,25 @@ struct HomeView: View {
         // Stars change elsewhere (the player): refresh them whenever Home comes back.
         .onAppear { Task { await loadFavorites() } }
         .refreshable { await load() }
+    }
+
+    /// One of Home's shelves, in the order and with the ones chosen in Settings.
+    @ViewBuilder
+    private func shelf(_ section: HomeSection) -> some View {
+        switch section {
+        case .featured:
+            if !featured.isEmpty { FeaturedCarousel(items: featured) }
+        case .recentlyPlayed:
+            if !recentlyPlayed.isEmpty { AlbumShelf(title: "Recently Played", context: "recentlyPlayed", albums: recentlyPlayed) }
+        case .favorites:
+            if !favorites.isEmpty { FavoriteSongsShelf(tracks: favorites) }
+        case .recentlyAdded:
+            if !recentlyAdded.isEmpty { AlbumShelf(title: "Recently Added", context: "recentlyAdded", albums: recentlyAdded) }
+        case .topArtists:
+            if !topArtists.isEmpty { ArtistShelf(title: "Your Top Artists", artists: topArtists) }
+        case .rediscover:
+            if !rediscover.isEmpty { AlbumShelf(title: "Rediscover", context: "rediscover", albums: rediscover) }
+        }
     }
 
     /// One card per kind: what you were listening to, what's new, what to rediscover.

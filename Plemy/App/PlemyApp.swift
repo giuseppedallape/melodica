@@ -70,6 +70,8 @@ struct PlemyApp: App {
 
     private var root: some View {
         RootView()
+            // Settings ▸ Personalization: Plemy's own colour unless another was picked.
+            .tint(settings.look.accent.color)
             .environment(app)
             .environment(player)
             .environment(settings)

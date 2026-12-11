@@ -53,6 +53,8 @@ final class PlayerModel {
     private(set) var isBuffering = false
 
     @ObservationIgnored let engine = AudioEnginePlayer()
+    /// The music as frequency bands, for the visualizers.
+    @ObservationIgnored let spectrum = SpectrumMonitor()
     /// Reload attempts per queue entry after a failed load.
     @ObservationIgnored private var loadRetries: [UUID: Int] = [:]
 
@@ -108,6 +110,7 @@ final class PlayerModel {
 
     init() {
         engine.volume = Float(volume)
+        spectrum.attach(engine)
         Self.registerRemoteCommands(on: .shared(), for: self)
         observeEngine()
         observeAudioSession()

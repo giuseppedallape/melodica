@@ -29,6 +29,18 @@ struct SettingsView: View {
                 }
             }
 
+            #if os(iOS)
+            Section {
+                NavigationLink {
+                    PersonalizationView()
+                } label: {
+                    Label("Personalization", systemImage: "paintpalette")
+                }
+            } footer: {
+                Text("Themes, the player's background, cover, seek bar and visualizer, lyrics, colours and Home.")
+            }
+            #endif
+
             Section {
                 Picker(selection: $settings.wifiQuality) {
                     qualityOptions

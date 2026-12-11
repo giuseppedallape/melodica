@@ -176,6 +176,9 @@ public final class AudioEnginePlayer {
         set { engine.mainMixerNode.outputVolume = min(max(newValue, 0), 1) }
     }
 
+    /// Where visualizers listen: the mix, after the volume.
+    var mixerForTaps: AVAudioMixerNode { engine.mainMixerNode }
+
     public func stop() {
         reset()
         heldTime = 0

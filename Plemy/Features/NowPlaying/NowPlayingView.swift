@@ -14,6 +14,7 @@ struct NowPlayingView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(Library.self) private var library: Library?
     @Environment(\.dismiss) private var dismiss
+    @Environment(AppSettings.self) private var settings
 
     private enum Panel {
         case artwork, lyrics, queue
@@ -27,6 +28,8 @@ struct NowPlayingView: View {
     @State private var quality: AudioQuality?
     @State private var showsSignalPath = false
     @State private var palette: ArtworkPalette?
+    /// The song's loudness, for the waveform seek bar.
+    @State private var levels: [Float]?
 
     @Namespace private var namespace
 
@@ -48,6 +51,7 @@ struct NowPlayingView: View {
             }
         }
         .ignoresSafeArea()
+        .fontDesign(look.typeface.design)
         .background { background }
         // Also the presentation's own background, so the zoom never shows white.
         .presentationBackground { background }
@@ -79,6 +83,16 @@ struct NowPlayingView: View {
         .task(id: player.current?.ratingKey) {
             if let track = player.current { _ = await library?.lyrics(for: track) }
         }
+        // The waveform, when that's the seek bar's style.
+        .task(id: WaveformRequest(track: player.current?.ratingKey, wanted: look.seekBar == .waveform)) {
+            guard look.seekBar == .waveform, let track = player.current else { return }
+            levels = WaveformCache.shared.cached(track)
+            if levels == nil {
+                let loaded = await WaveformCache.shared.levels(for: track, library: library)
+                guard track.ratingKey == player.current?.ratingKey else { return }
+                levels = loaded
+            }
+        }
         .onChange(of: panel) { _, _ in queueExpanded = false }
     }
 
@@ -95,19 +109,12 @@ struct NowPlayingView: View {
 
             switch panel {
             case .artwork:
-                ArtworkView(path: player.current?.artworkPath, size: 600, cornerRadius: 12)
+                artwork(pausedScale: 0.76)
                     .matchedGeometryEffect(id: "artwork", in: namespace)
                     .frame(width: cover, height: cover)
-                    .shadow(color: .black.opacity(player.isPlaying ? 0.35 : 0.2), radius: player.isPlaying ? 26 : 12, y: 12)
-                    .scaleEffect(player.isPlaying ? 1 : 0.76)
-                    .animation(.spring(duration: 0.55, bounce: 0.3), value: player.isPlaying)
                     .position(x: size.width / 2, y: size.height * 0.095 + cover / 2)
 
-                HStack(spacing: 4) {
-                    trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3)
-                    Spacer(minLength: 8)
-                    trackActions
-                }
+                titleRow
                 .frame(width: column)
                 .position(x: size.width / 2, y: size.height * 0.575)
 
@@ -141,18 +148,10 @@ struct NowPlayingView: View {
         return HStack(spacing: 0) {
             VStack(spacing: 0) {
                 Spacer(minLength: 56)
-                ArtworkView(path: player.current?.artworkPath, size: 600, cornerRadius: 12)
-                    .frame(width: cover, height: cover)
-                    .shadow(color: .black.opacity(player.isPlaying ? 0.35 : 0.2), radius: player.isPlaying ? 26 : 12, y: 12)
-                    .scaleEffect(player.isPlaying ? 1 : 0.82)
-                    .animation(.spring(duration: 0.55, bounce: 0.3), value: player.isPlaying)
+                artwork(pausedScale: 0.82)
                     .frame(width: cover, height: cover)
                     .padding(.bottom, size.height * 0.045)
-                HStack(spacing: 4) {
-                    trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3)
-                    Spacer(minLength: 8)
-                    trackActions
-                }
+                titleRow
                 scrubber
                     .padding(.top, 22)
                 controls
@@ -225,9 +224,10 @@ struct NowPlayingView: View {
                 .matchedGeometryEffect(id: "artwork", in: namespace)
                 .frame(width: 72)
                 .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
-            trackTitles(titleFont: .headline, subtitleFont: .subheadline)
+            trackTitles(titleFont: .headline, subtitleFont: .subheadline, alignment: .leading)
             Spacer(minLength: 4)
-            trackActions
+            favoriteButton
+            moreMenu
         }
     }
 
@@ -271,7 +271,7 @@ struct NowPlayingView: View {
 
     /// Progress bar with the quality badge, which opens the signal path.
     private var scrubber: some View {
-        PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
+        PlaybackScrubber(elapsed: player.elapsed, duration: player.duration, style: look.seekBar, levels: levels) {
             Button { showsSignalPath = true } label: {
                 if let delivered = player.currentDeliveredQuality, delivered != .original {
                     StreamQualityBadge(quality: delivered)
@@ -287,8 +287,8 @@ struct NowPlayingView: View {
         }
     }
 
-    private func trackTitles(titleFont: Font, subtitleFont: Font) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+    private func trackTitles(titleFont: Font, subtitleFont: Font, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
             Text(player.current?.title ?? "")
                 .font(titleFont)
                 .lineLimit(1)
@@ -297,13 +297,57 @@ struct NowPlayingView: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
         }
+        .multilineTextAlignment(alignment == .center ? .center : .leading)
         .contentTransition(.opacity)
         .animation(.easeInOut(duration: 0.25), value: player.currentID)
     }
 
-    /// Star (favourite in Plex) and the track's "…" menu, beside the title.
+    /// Title and artist with the star and "…": beside them on the left, or on either
+    /// side when they're centred.
     @ViewBuilder
-    private var trackActions: some View {
+    private var titleRow: some View {
+        switch look.titleAlignment {
+        case .leading:
+            HStack(spacing: 4) {
+                trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3, alignment: .leading)
+                Spacer(minLength: 8)
+                favoriteButton
+                moreMenu
+            }
+        case .center:
+            HStack(spacing: 4) {
+                favoriteButton
+                    .frame(width: 44)
+                trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3, alignment: .center)
+                    .frame(maxWidth: .infinity)
+                moreMenu
+                    .frame(width: 44)
+            }
+        }
+    }
+
+    /// The cover in the chosen style; it relaxes when paused (a record stops turning
+    /// instead).
+    private func artwork(pausedScale: CGFloat) -> some View {
+        let playing = player.isPlaying
+        let relaxes = look.artwork != .vinyl
+        return PlayerArtwork(
+            path: player.current?.artworkPath,
+            style: look.artwork,
+            isPlaying: playing,
+            halo: look.visualizer == .halo,
+            haloColor: (palette?.backgroundColor ?? .white).mix(with: .white, by: 0.3)
+        )
+        .shadow(color: .black.opacity(playing ? 0.35 : 0.2), radius: playing ? 26 : 12, y: 12)
+        .scaleEffect(playing || !relaxes ? 1 : pausedScale)
+        .animation(.spring(duration: 0.55, bounce: 0.3), value: playing)
+    }
+
+    private var look: Look { settings.look }
+
+    /// Star: favourite in Plex.
+    @ViewBuilder
+    private var favoriteButton: some View {
         if let track = player.current {
             if let library {
                 let favorite = library.isFavorite(track)
@@ -320,6 +364,13 @@ struct NowPlayingView: View {
                 .sensoryFeedback(.impact(weight: .light), trigger: favorite)
                 .accessibilityLabel(favorite ? Text("Remove from Favorites") : Text("Add to Favorites"))
             }
+        }
+    }
+
+    /// The track's "…" menu.
+    @ViewBuilder
+    private var moreMenu: some View {
+        if let track = player.current {
             Menu {
                 PlaybackMenu(item: track)
             } label: {
@@ -335,23 +386,20 @@ struct NowPlayingView: View {
 
     // MARK: Transport
 
+    /// Previous, play/pause, next in the chosen style.
     private var controls: some View {
-        HStack(spacing: 0) {
+        let style = look.controls
+        return HStack(spacing: style == .glass ? 26 : 0) {
             Button {
                 previousTaps += 1
                 player.previous()
             } label: {
-                Image(systemName: "backward.fill")
-                    .symbolEffect(.bounce.down, value: previousTaps)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .contentShape(.rect)
+                transportSymbol("backward.fill", style: style, bounce: previousTaps)
             }
             .accessibilityLabel(Text("Previous"))
 
             Button { player.togglePlayPause() } label: {
-                PlayPauseGlyph(size: 54)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .contentShape(.rect)
+                playPauseLabel(style: style)
             }
             .accessibilityLabel(player.isPlaying ? Text("Pause") : Text("Play"))
             .sensoryFeedback(.impact(weight: .light), trigger: player.isPlaying)
@@ -360,17 +408,56 @@ struct NowPlayingView: View {
                 nextTaps += 1
                 player.next()
             } label: {
-                Image(systemName: "forward.fill")
-                    .symbolEffect(.bounce.down, value: nextTaps)
-                    .frame(maxWidth: .infinity, minHeight: 60)
-                    .contentShape(.rect)
+                transportSymbol("forward.fill", style: style, bounce: nextTaps)
             }
             .disabled(!player.hasNext)
             .accessibilityLabel(Text("Next"))
         }
-        .font(.system(size: 34))
         .buttonStyle(.plain)
         .foregroundStyle(.primary)
+        .frame(maxWidth: .infinity)
+    }
+
+    @ViewBuilder
+    private func transportSymbol(_ name: String, style: ControlsStyle, bounce: Int) -> some View {
+        let symbol = Image(systemName: name).symbolEffect(.bounce.down, value: bounce)
+        switch style {
+        case .classic:
+            symbol
+                .font(.system(size: 34))
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .contentShape(.rect)
+        case .glass:
+            symbol
+                .font(.system(size: 22))
+                .frame(width: 58, height: 58)
+                .glassEffect(.regular.interactive(), in: .circle)
+        case .minimal:
+            symbol
+                .font(.system(size: 22, weight: .light))
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .contentShape(.rect)
+        }
+    }
+
+    @ViewBuilder
+    private func playPauseLabel(style: ControlsStyle) -> some View {
+        switch style {
+        case .classic:
+            PlayPauseGlyph(size: 54)
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .contentShape(.rect)
+        case .glass:
+            PlayPauseGlyph(size: 34)
+                .foregroundStyle(pageColor)
+                .frame(width: 78, height: 78)
+                .background(Circle().fill(.primary))
+                .contentShape(.circle)
+        case .minimal:
+            PlayPauseGlyph(size: 36)
+                .frame(maxWidth: .infinity, minHeight: 60)
+                .contentShape(.rect)
+        }
     }
 
     /// Lyrics, AirPlay, Up Next.
@@ -413,37 +500,20 @@ struct NowPlayingView: View {
 
     private var pageColor: Color { (palette ?? .neutral).backgroundColor }
 
-    /// The cover's colours in a mesh whose points wander slowly (tens of seconds per
-    /// cycle), so the colours drift and blend like Apple Music. Still while paused.
+    /// The chosen backdrop (Settings ▸ Personalization), with its visualizer.
     private var background: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !player.isPlaying)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let drift = { (period: Double, phase: Double) in Float(sin(t * 2 * .pi / period + phase) * 0.22) }
-            MeshGradient(
-                width: 3,
-                height: 3,
-                points: [
-                    [0, 0], [0.5 + drift(37, 0), 0], [1, 0],
-                    [0, 0.5 + drift(43, 1)], [0.5 + drift(29, 2), 0.5 + drift(31, 3)], [1, 0.5 + drift(41, 4)],
-                    [0, 1], [0.5 + drift(47, 5), 1], [1, 1],
-                ],
-                colors: meshColors
-            )
-        }
-        .overlay(Color.black.opacity(0.12))
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.8), value: palette)
+        PlayerBackdrop(
+            style: look.background,
+            palette: palette,
+            artworkPath: player.current?.artworkPath,
+            isPlaying: player.isPlaying,
+            visualizer: look.visualizer
+        )
     }
+}
 
-    /// Corners from the cover's quadrants, edges blended, the dominant colour in the middle.
-    private var meshColors: [Color] {
-        guard let palette else { return Array(repeating: Color(white: 0.18), count: 9) }
-        let c = palette.cornerColors
-        let center = palette.backgroundColor.mix(with: .black, by: 0.25)
-        return [
-            c[0], c[0].mix(with: c[1], by: 0.5), c[1],
-            c[0].mix(with: c[2], by: 0.5), center, c[1].mix(with: c[3], by: 0.5),
-            c[2], c[2].mix(with: c[3], by: 0.5), c[3],
-        ]
-    }
+/// Reloads the waveform when the song changes or the style is switched on.
+private struct WaveformRequest: Equatable {
+    let track: String?
+    let wanted: Bool
 }

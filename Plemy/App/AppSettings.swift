@@ -27,6 +27,14 @@ final class AppSettings {
         didSet { save(crossfade, Keys.crossfade) }
     }
 
+    /// The player's styles, the accent colour, Home's shelves: see `Look`.
+    var look: Look {
+        didSet {
+            guard look != oldValue, let data = try? JSONEncoder().encode(look) else { return }
+            defaults.set(data, forKey: Keys.look)
+        }
+    }
+
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Keys {
@@ -36,6 +44,7 @@ final class AppSettings {
         static let downloadOverCellular = "settings.downloads.cellular"
         static let normalizesVolume = "settings.playback.normalize"
         static let crossfade = "settings.playback.crossfade"
+        static let look = "settings.look"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -49,6 +58,7 @@ final class AppSettings {
         downloadOverCellular = defaults.object(forKey: Keys.downloadOverCellular) as? Bool ?? false
         normalizesVolume = defaults.object(forKey: Keys.normalizesVolume) as? Bool ?? true
         crossfade = defaults.object(forKey: Keys.crossfade) as? Double ?? 0
+        look = defaults.data(forKey: Keys.look).flatMap { try? JSONDecoder().decode(Look.self, from: $0) } ?? Look()
     }
 
     private func save(_ value: Any, _ key: String) {

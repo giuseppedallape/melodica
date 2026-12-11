@@ -14,6 +14,9 @@ struct LyricsView: View {
     let translations: [Int: String]?
     let onSeek: (TimeInterval) -> Void
 
+    /// Optional: the lyrics' size comes from Settings ▸ Personalization when there.
+    @Environment(AppSettings.self) private var settings: AppSettings?
+
     @State private var userScrolling = false
     @State private var resumeTask: Task<Void, Never>?
 
@@ -86,22 +89,23 @@ struct LyricsView: View {
         let isCurrent = line.id == current
         let distance = abs(line.id - (current ?? -1))
         let sharp = !timed || isCurrent || userScrolling
+        let scale = settings?.look.lyricsSize.scale ?? 1
 
         VStack(alignment: .leading, spacing: 6) {
             if line.text.isEmpty {
                 // Instrumental pause.
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 28, weight: .heavy))
+                    .font(.system(size: 28 * scale, weight: .heavy))
                     .symbolEffect(.variableColor.iterative, isActive: isCurrent)
                     .padding(.vertical, 4)
             } else {
                 Text(line.text)
-                    .font(.system(size: timed ? 30 : 22, weight: .bold))
+                    .font(.system(size: (timed ? 30 : 22) * scale, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let translation = translations?[line.id] {
                 Text(translation)
-                    .font(.system(size: timed ? 19 : 17, weight: .semibold))
+                    .font(.system(size: (timed ? 19 : 17) * max(scale, 0.85), weight: .semibold))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)

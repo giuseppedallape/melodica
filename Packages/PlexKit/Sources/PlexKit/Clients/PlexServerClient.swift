@@ -6,7 +6,7 @@ public struct PlexServerClient: Sendable {
     public let machineIdentifier: String
     public let baseURL: URL
     public let client: PlexClientInfo
-    private let token: String
+    let token: String
     let http: HTTPClient
 
     public init(
@@ -38,7 +38,7 @@ public struct PlexServerClient: Sendable {
 
     // MARK: Requests
 
-    private func url(_ path: String, query: [URLQueryItem] = []) throws -> URL {
+    func url(_ path: String, query: [URLQueryItem] = []) throws -> URL {
         guard var components = URLComponents(url: baseURL, resolvingAgainstBaseURL: false) else {
             throw PlexError.invalidURL
         }

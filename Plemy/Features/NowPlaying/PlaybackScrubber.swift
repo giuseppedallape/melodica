@@ -5,6 +5,10 @@ import SwiftUI
 struct PlaybackScrubber<Center: View>: View {
     let elapsed: TimeInterval
     let duration: TimeInterval
+    /// The bar's look (Settings ▸ Personalization).
+    var style: SeekBarStyle = .bar
+    /// The song's loudness, for the waveform style.
+    var levels: [Float]? = nil
     /// Shown between the time labels (the audio quality badge).
     @ViewBuilder var center: () -> Center
     let onSeek: (TimeInterval) -> Void
@@ -23,9 +27,10 @@ struct PlaybackScrubber<Center: View>: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            ElasticBar(value: playbackProgress, dragValue: $dragProgress, onCommit: { progress in
+            SeekBar(style: style, value: playbackProgress, dragValue: $dragProgress, levels: levels) { progress in
                 onSeek(progress * duration)
-            })
+            }
+            .animation(.easeInOut(duration: 0.4), value: levels == nil)
 
             ZStack {
                 HStack {
