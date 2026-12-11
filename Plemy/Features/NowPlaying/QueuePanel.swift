@@ -11,7 +11,11 @@ struct QueuePanel: View {
     var body: some View {
         let upNext = player.upNext
         VStack(alignment: .leading, spacing: 14) {
+            // On the Mac, Shuffle and Repeat are always beside the transport (toolbar or
+            // Now Playing): here they'd only repeat them.
+            #if os(iOS)
             toggles
+            #endif
             header(isEmpty: upNext.isEmpty)
 
             List {

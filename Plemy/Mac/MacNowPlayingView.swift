@@ -38,13 +38,19 @@ struct MacNowPlayingView: View {
                 ContentUnavailableView("Not Playing", systemImage: "music.note")
             }
         }
-        .overlay(alignment: .topLeading) { closeButton }
+        .overlay(alignment: .topTrailing) { closeButton }
         .environment(\.colorScheme, .dark)
         .task(id: player.current?.ratingKey) {
             guard let track = player.current else { return }
             palette = PaletteCache.shared.immediate(track.artworkPath)
             if palette == nil {
                 palette = await PaletteCache.shared.palette(for: track.artworkPath, library: library)
+            }
+            // A song without lyrics opens on Up Next rather than on an empty page.
+            if let library {
+                let hasLyrics = await library.lyrics(for: track) != nil
+                guard track.ratingKey == player.current?.ratingKey else { return }
+                withAnimation(.smooth) { panel = hasLyrics ? .lyrics : .queue }
             }
             quality = if let library { await library.audioQuality(of: track) } else { track.audioQuality }
         }
@@ -65,7 +71,7 @@ struct MacNowPlayingView: View {
         .keyboardShortcut(.cancelAction)
         .help(Text("Close Now Playing"))
         .accessibilityLabel(Text("Close Now Playing"))
-        .padding(20)
+        .padding(16)
     }
 
     private func playerColumn(_ track: PlexMetadata) -> some View {

@@ -101,7 +101,9 @@ struct ArtistDetailView: View {
         #endif
         .toolbarTitleDisplayMode(.inline)
         .playbackToolbarMenu(for: artist)
+        #if os(iOS)
         .artworkTinted(palette)
+        #endif
         .task {
             if page == nil { await reload() }
         }
@@ -138,7 +140,16 @@ struct ArtistDetailView: View {
 
     // MARK: Hero
 
+    @ViewBuilder
     private var hero: some View {
+        #if os(macOS)
+        macHero
+        #else
+        photoHero
+        #endif
+    }
+
+    private var photoHero: some View {
         VStack(spacing: 18) {
             ArtworkView(path: heroPath, size: isWide ? 1200 : 440, cornerRadius: 0, showsBorder: false, aspectRatio: heroAspectRatio, cropAlignment: .top)
                 .frame(maxWidth: .infinity)
@@ -260,6 +271,131 @@ struct ArtistDetailView: View {
         .buttonStyle(.pressableCard)
         .accessibilityLabel(Text("Play"))
     }
+
+    #if os(macOS)
+    // MARK: Mac hero
+
+    /// As on an artist's profile: their backdrop as a wide banner, the photo in a circle
+    /// overlapping its lower edge with the name beside it, and the buttons on the right.
+    /// The page itself stays the window's colour, like the list beside it.
+    private var macHero: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            banner
+            HStack(alignment: .top, spacing: 24) {
+                ArtworkView(path: artist.thumb ?? heroPath, size: 180, isCircle: true, showsBorder: false)
+                    .frame(width: Self.portraitSize, height: Self.portraitSize)
+                    .padding(5)
+                    .background(Circle().fill(.background))
+                    .shadow(color: .black.opacity(0.22), radius: 18, y: 8)
+                    // Half over the banner; the text beside it always starts below.
+                    .padding(.top, -Self.portraitSize / 2 - 5)
+                    .accessibilityHidden(true)
+                // The buttons go under the name rather than squeezing it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: 16) {
+                        macTitle.fixedSize()
+                        Spacer(minLength: 0)
+                        macButtons
+                    }
+                    VStack(alignment: .leading, spacing: 14) {
+                        macTitle
+                        macButtons
+                    }
+                }
+                .padding(.top, 18)
+            }
+            .padding(.horizontal, margin)
+        }
+    }
+
+    private var macTitle: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(artist.title)
+                .font(.system(size: 36, weight: .bold))
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+                .accessibilityAddTraits(.isHeader)
+            if let genres = genreLine {
+                Text(genres)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+    }
+
+    private var macButtons: some View {
+        HStack(spacing: 12) {
+            Button {
+                playAll(shuffled: false)
+            } label: {
+                Label("Play", systemImage: "play.fill")
+                    .fontWeight(.semibold)
+                    .padding(.horizontal, 8)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.extraLarge)
+            RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
+                playAll(shuffled: true)
+            }
+            aboutButton(diameter: RoundGlassButton.defaultDiameter)
+        }
+        .fixedSize()
+    }
+
+    private static let portraitSize: CGFloat = 150
+
+    /// The artist's backdrop from Plex. Without one, their photo blurred into a wash of
+    /// its colours: never a portrait stretched to a banner.
+    private var banner: some View {
+        Color.clear
+            .frame(height: 300)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                if let art = artist.art ?? page?.details?.art {
+                    ArtworkView(path: art, size: 1200, cornerRadius: 0, showsBorder: false, aspectRatio: 16 / 9)
+                        .scaledToFill()
+                } else {
+                    ArtworkView(path: heroPath, size: 300, cornerRadius: 0, showsBorder: false)
+                        .scaledToFill()
+                        .blur(radius: 50, opaque: true)
+                        .saturation(1.3)
+                        .overlay(Color.black.opacity(0.12))
+                }
+            }
+            .overlay {
+                // A soft shade at the top for the toolbar and at the bottom for depth.
+                LinearGradient(
+                    stops: [
+                        .init(color: .black.opacity(0.25), location: 0),
+                        .init(color: .clear, location: 0.3),
+                        .init(color: .clear, location: 0.7),
+                        .init(color: .black.opacity(0.18), location: 1),
+                    ],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+            }
+            .clipped()
+            // Pull down: the banner stretches instead of leaving a gap.
+            .visualEffect { content, proxy in
+                let overscroll = max(proxy.frame(in: .scrollView(axis: .vertical)).minY, 0)
+                return content.scaleEffect(1 + overscroll / max(proxy.size.height, 1), anchor: .bottom)
+            }
+            .onGeometryChange(for: Bool.self) { proxy in
+                proxy.frame(in: .scrollView(axis: .vertical)).maxY < 60
+            } action: { scrolledPast in
+                withAnimation(.easeInOut(duration: 0.2)) { showsTitle = scrolledPast }
+            }
+            .accessibilityHidden(true)
+    }
+
+    /// "Progressive Rock · Art Rock"
+    private var genreLine: String? {
+        let genres = (page?.details?.genres ?? artist.genres)?.prefix(2).map(\.tag) ?? []
+        return genres.isEmpty ? nil : genres.joined(separator: " · ")
+    }
+    #endif
 
     // MARK: Sections
 

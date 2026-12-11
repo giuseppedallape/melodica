@@ -69,6 +69,8 @@ struct MacRootView: View {
             .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
             // Under Now Playing, the library is out of reach for VoiceOver too.
             .accessibilityHidden(window.showsNowPlaying)
+            // Now Playing has the controls itself: the toolbar's player would repeat them.
+            .toolbarVisibility(window.showsNowPlaying ? .hidden : .automatic, for: .windowToolbar)
 
             if window.showsNowPlaying {
                 MacNowPlayingView()
