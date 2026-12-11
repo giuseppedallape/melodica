@@ -2238,16 +2238,6 @@
         }
       }
     },
-    "Drag to change the order. Hidden sections stay here to bring back." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Trascina per cambiare l'ordine. Le sezioni nascoste restano qui per poterle riattivare."
-          }
-        }
-      }
-    },
     "Editorial" : {
       "localizations" : {
         "it" : {
@@ -2334,16 +2324,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nascondi"
-          }
-        }
-      }
-    },
-    "Home Sections" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sezioni della Home"
           }
         }
       }
@@ -3084,6 +3064,746 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Arrotondato"
+          }
+        }
+      }
+    },
+    "Most Played" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più ascoltati"
+          }
+        }
+      }
+    },
+    "Album of the Day" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album del giorno"
+          }
+        }
+      }
+    },
+    "On This Day" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In questo giorno"
+          }
+        }
+      }
+    },
+    "Genre" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genere"
+          }
+        }
+      }
+    },
+    "Decade" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decennio"
+          }
+        }
+      }
+    },
+    "Never Played" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mai ascoltati"
+          }
+        }
+      }
+    },
+    "Your Playlists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue playlist"
+          }
+        }
+      }
+    },
+    "Big cards: what you were listening to, what's new, what to rediscover." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schede grandi: cosa stavi ascoltando, le novità, cosa riscoprire."
+          }
+        }
+      }
+    },
+    "Albums you played lately." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli album che hai ascoltato di recente."
+          }
+        }
+      }
+    },
+    "The newest albums in your library." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli ultimi album arrivati nella tua libreria."
+          }
+        }
+      }
+    },
+    "Your top albums, artists or songs of the week, month, year or ever." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi album, artisti o brani più ascoltati della settimana, del mese, dell'anno o di sempre."
+          }
+        }
+      }
+    },
+    "Your five-star songs." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I tuoi brani da cinque stelle."
+          }
+        }
+      }
+    },
+    "The artists you play the most." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli artisti che ascolti di più."
+          }
+        }
+      }
+    },
+    "One album from your library, a new one every day." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un album della tua libreria, ogni giorno uno nuovo."
+          }
+        }
+      }
+    },
+    "What you were listening to on this date in years past." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa ascoltavi in questa data negli anni passati."
+          }
+        }
+      }
+    },
+    "Albums of one genre: yours to pick, or a different one each day." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album di un genere: lo scegli tu, o ne cambia uno ogni giorno."
+          }
+        }
+      }
+    },
+    "Albums of one decade: yours to pick, or a different one each day." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album di un decennio: lo scegli tu, o ne cambia uno ogni giorno."
+          }
+        }
+      }
+    },
+    "Albums you played once and haven't for the longest time." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album che hai ascoltato e che non senti da più tempo."
+          }
+        }
+      }
+    },
+    "Albums you've never played, a new pick each time." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album che non hai mai ascoltato, una scelta nuova ogni volta."
+          }
+        }
+      }
+    },
+    "Your playlists." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue playlist."
+          }
+        }
+      }
+    },
+    "Carousel" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carosello"
+          }
+        }
+      }
+    },
+    "Cover Flow" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cover Flow"
+          }
+        }
+      }
+    },
+    "Grid" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Griglia"
+          }
+        }
+      }
+    },
+    "Mosaic" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mosaico"
+          }
+        }
+      }
+    },
+    "List" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classifica"
+          }
+        }
+      }
+    },
+    "Spotlight" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vetrina"
+          }
+        }
+      }
+    },
+    "Week" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Settimana"
+          }
+        }
+      }
+    },
+    "Month" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mese"
+          }
+        }
+      }
+    },
+    "Year" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anno"
+          }
+        }
+      }
+    },
+    "All Time" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre"
+          }
+        }
+      }
+    },
+    "Nothing to show yet" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora niente da mostrare"
+          }
+        }
+      }
+    },
+    "It fills up as you listen." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si riempie man mano che ascolti."
+          }
+        }
+      }
+    },
+    "Genre of the Day" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Genere del giorno"
+          }
+        }
+      }
+    },
+    "Decade of the Day" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decennio del giorno"
+          }
+        }
+      }
+    },
+    "This Week's Artists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli artisti della settimana"
+          }
+        }
+      }
+    },
+    "This Month's Artists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli artisti del mese"
+          }
+        }
+      }
+    },
+    "This Year's Artists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli artisti dell'anno"
+          }
+        }
+      }
+    },
+    "All-Time Artists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli artisti di sempre"
+          }
+        }
+      }
+    },
+    "This Week's Songs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I brani della settimana"
+          }
+        }
+      }
+    },
+    "This Month's Songs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I brani del mese"
+          }
+        }
+      }
+    },
+    "This Year's Songs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I brani dell'anno"
+          }
+        }
+      }
+    },
+    "All-Time Songs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I brani di sempre"
+          }
+        }
+      }
+    },
+    "This Week's Albums" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli album della settimana"
+          }
+        }
+      }
+    },
+    "This Month's Albums" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli album del mese"
+          }
+        }
+      }
+    },
+    "This Year's Albums" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli album dell'anno"
+          }
+        }
+      }
+    },
+    "All-Time Albums" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli album di sempre"
+          }
+        }
+      }
+    },
+    "The %@s" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anni %@"
+          }
+        }
+      }
+    },
+    "Duplicate" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duplica"
+          }
+        }
+      }
+    },
+    "Remove" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi"
+          }
+        }
+      }
+    },
+    "Reset Home" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina la Home"
+          }
+        }
+      }
+    },
+    "Add Section" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi sezione"
+          }
+        }
+      }
+    },
+    "Hidden" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascosta"
+          }
+        }
+      }
+    },
+    "Hold and drag to change the order. Swipe right to hide one, left to remove it. The same section can be added more than once: two genres, this month's albums and this year's artists." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni premuto e trascina per cambiare l'ordine. Scorri a destra per nascondere una sezione, a sinistra per rimuoverla. La stessa sezione si può aggiungere più volte: due generi, gli album del mese e gli artisti dell'anno."
+          }
+        }
+      }
+    },
+    "Home goes back to the sections and styles Plemy comes with." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La Home torna alle sezioni e agli stili di serie di Plemy."
+          }
+        }
+      }
+    },
+    "Show As" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra come"
+          }
+        }
+      }
+    },
+    "Period" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Periodo"
+          }
+        }
+      }
+    },
+    "Ranking" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classifica"
+          }
+        }
+      }
+    },
+    "From your listening history on this server." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalla tua cronologia di ascolto su questo server."
+          }
+        }
+      }
+    },
+    "Of the Day" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Del giorno"
+          }
+        }
+      }
+    },
+    "“Of the Day” picks a different one every day." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Del giorno» ne sceglie uno diverso ogni giorno."
+          }
+        }
+      }
+    },
+    "Layout" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disposizione"
+          }
+        }
+      }
+    },
+    "Size" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dimensione"
+          }
+        }
+      }
+    },
+    "Items" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi"
+          }
+        }
+      }
+    },
+    "Leave it empty for the automatic one." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lascialo vuoto per usare quello automatico."
+          }
+        }
+      }
+    },
+    "Show on Home" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra nella Home"
+          }
+        }
+      }
+    },
+    "Remove from Home" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi dalla Home"
+          }
+        }
+      }
+    },
+    "%lld plays" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ascolto"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ascolti"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld play"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld plays"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld sections" : {
+      "localizations" : {
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezione"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sezioni"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld section"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld sections"
+                }
+              }
+            }
           }
         }
       }

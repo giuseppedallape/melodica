@@ -13,12 +13,14 @@ struct FeaturedCarousel: View {
     }
 
     let items: [Item]
+    /// Unique on the screen: where pages zoom out of.
+    var context = "featured"
 
     var body: some View {
         ShelfScrollView {
             LazyHStack(spacing: 14) {
                 ForEach(items) { item in
-                    PlexLink(item: item.album, context: "featured") {
+                    PlexLink(item: item.album, context: context) {
                         FeaturedCard(item: item)
                     }
                     .buttonStyle(.pressableCard)
@@ -91,53 +93,6 @@ private struct FeaturedCard: View {
         .task {
             guard palette == nil else { return }
             palette = await PaletteCache.shared.palette(for: item.album.artworkPath, library: library)
-        }
-    }
-}
-
-// MARK: - Favourite songs
-
-/// Five-star songs in a paged grid of four rows, like Apple Music's song shelves.
-/// Tapping one plays the favourites from there.
-struct FavoriteSongsShelf: View {
-    @Environment(PlayerModel.self) private var player
-    let tracks: [PlexMetadata]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Favorites")
-                    .font(.title2.bold())
-                Spacer()
-                Button {
-                    player.play(tracks, shuffled: true)
-                } label: {
-                    Label("Shuffle", systemImage: "shuffle")
-                        .labelStyle(.iconOnly)
-                        .font(.headline)
-                }
-                .tint(.accentColor)
-            }
-            .padding(.horizontal, ShelfMetrics.margin)
-
-            ShelfScrollView {
-                LazyHGrid(rows: Array(repeating: GridItem(.fixed(56), spacing: 4), count: min(tracks.count, 4)), spacing: 16) {
-                    ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
-                        Button {
-                            player.play(tracks, startingAt: index)
-                        } label: {
-                            TrackRow(track: track, showsArtwork: true, showsDuration: false)
-                        }
-                        .buttonStyle(.plain)
-                        .playbackContextMenu(for: track)
-                        .containerRelativeFrame(.horizontal) { width, _ in min(width - 56, 360) }
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, ShelfMetrics.margin, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
         }
     }
 }

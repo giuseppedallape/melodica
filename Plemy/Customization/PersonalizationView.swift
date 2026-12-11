@@ -48,10 +48,10 @@ struct PersonalizationView: View {
                     }
                 }
                 NavigationLink {
-                    HomeSectionsEditor(layout: $settings.look.home)
+                    HomeEditor()
                 } label: {
-                    SettingsRow("Home Sections", systemImage: "rectangle.grid.1x2.fill", color: .red) {
-                        Text("\(look.home.visible.count) of \(HomeSection.allCases.count)")
+                    SettingsRow("Home", systemImage: "rectangle.grid.1x2.fill", color: .red) {
+                        Text("\(look.homeComponents.filter { !$0.isHidden }.count) sections")
                     }
                 }
                 #if os(iOS)
@@ -638,48 +638,3 @@ private struct TabBarSettings: View {
     }
 }
 #endif
-
-/// Home's shelves: drag to reorder, tap the eye to hide or show.
-private struct HomeSectionsEditor: View {
-    @Binding var layout: HomeLayout
-
-    var body: some View {
-        List {
-            Section {
-                ForEach(layout.all) { section in
-                    let isShown = !layout.hidden.contains(section)
-                    HStack(spacing: 14) {
-                        Image(systemName: section.systemImage)
-                            .foregroundStyle(.tint)
-                            .frame(width: 26)
-                        Text(section.title)
-                            .foregroundStyle(isShown ? .primary : .secondary)
-                        Spacer()
-                        Button {
-                            withAnimation {
-                                if isShown { layout.hidden.insert(section) } else { layout.hidden.remove(section) }
-                            }
-                        } label: {
-                            Image(systemName: isShown ? "eye" : "eye.slash")
-                                .foregroundStyle(isShown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                                .contentTransition(.symbolEffect(.replace))
-                        }
-                        .buttonStyle(.borderless)
-                        .accessibilityLabel(isShown ? Text("Hide") : Text("Show"))
-                    }
-                }
-                .onMove { from, to in
-                    var order = layout.all
-                    order.move(fromOffsets: from, toOffset: to)
-                    layout.order = order
-                }
-            } footer: {
-                Text("Drag to change the order. Hidden sections stay here to bring back.")
-            }
-        }
-        .navigationTitle("Home Sections")
-        #if os(iOS)
-        .environment(\.editMode, .constant(.active))
-        #endif
-    }
-}

@@ -16,7 +16,7 @@ nonisolated struct Look: Codable, Equatable {
     var titleAlignment = TitleAlignment.leading
     var lyricsSize = LyricsSize.large
     var accent = AccentChoice.system
-    var home = HomeLayout()
+    var homeComponents = HomeComponent.defaults
     var tabBar = TabBarLayout()
     var tabTint = TabTint.accent
     var tabSymbols = TabSymbols.filled
@@ -40,12 +40,41 @@ nonisolated struct Look: Codable, Equatable {
         titleAlignment = value(.titleAlignment, base.titleAlignment)
         lyricsSize = value(.lyricsSize, base.lyricsSize)
         accent = value(.accent, base.accent)
-        home = value(.home, base.home)
+        homeComponents = (try? c.decodeIfPresent([HomeComponent].self, forKey: .homeComponents))
+            ?? Self.migrated(from: decoder)
+            ?? base.homeComponents
         tabBar = value(.tabBar, base.tabBar)
         tabTint = value(.tabTint, base.tabTint)
         tabSymbols = value(.tabSymbols, base.tabSymbols)
         tabLabels = value(.tabLabels, base.tabLabels)
         tabCollapse = value(.tabCollapse, base.tabCollapse)
+    }
+
+    /// Home before components (shelves in an order, some hidden): a Home left as it
+    /// came gets the new one; a customised one keeps its shelves and order.
+    private static func migrated(from decoder: any Decoder) -> [HomeComponent]? {
+        enum Legacy: String, CodingKey { case home }
+        guard let c = try? decoder.container(keyedBy: Legacy.self),
+              let layout = try? c.decodeIfPresent(HomeLayout.self, forKey: .home),
+              layout != HomeLayout()
+        else { return nil }
+        let shown = layout.all.map { section -> HomeComponent in
+            let hidden = layout.hidden.contains(section)
+            switch section {
+            case .featured: return HomeComponent(.featured, isHidden: hidden)
+            case .recentlyPlayed: return HomeComponent(.recentlyPlayed, isHidden: hidden)
+            case .favorites: return HomeComponent(.favorites, style: .list, count: 12, isHidden: hidden)
+            case .recentlyAdded: return HomeComponent(.recentlyAdded, isHidden: hidden)
+            case .topArtists: return HomeComponent(.topArtists, isHidden: hidden)
+            case .rediscover: return HomeComponent(.rediscover, isHidden: hidden)
+            }
+        }
+        let old = Set(shown.map(\.kind))
+        return shown + HomeComponent.defaults.filter { !old.contains($0.kind) }.map {
+            var new = $0
+            new.isHidden = true
+            return new
+        }
     }
 
     /// The player's look only (what a theme sets), leaving Home and the accent alone.
@@ -368,7 +397,8 @@ nonisolated enum HomeSection: String, CaseIterable, Codable, Identifiable {
     }
 }
 
-/// Home's shelves in the user's order, some perhaps hidden.
+/// Home's shelves in the user's order, some perhaps hidden. Before components: only
+/// read, to carry an old Home over.
 nonisolated struct HomeLayout: Codable, Equatable {
     var order: [HomeSection] = HomeSection.allCases
     var hidden: Set<HomeSection> = []

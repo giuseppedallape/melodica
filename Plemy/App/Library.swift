@@ -7,6 +7,8 @@ final class Library {
     let server: PlexServerClient
     let section: PlexLibrarySection
     let connection: PlexConnection
+    /// What Home's components show, shared with their previews in Settings.
+    let home: HomeFeed
 
     @ObservationIgnored var qualityCache: [String: AudioQuality] = [:]
     @ObservationIgnored var lyricsCache: [String: Lyrics] = [:]
@@ -20,6 +22,7 @@ final class Library {
         self.server = server
         self.section = section
         self.connection = connection
+        self.home = HomeFeed(server: server, section: section)
     }
 
     var connectionKind: LocalizedStringKey {

@@ -1,0 +1,290 @@
+import SwiftUI
+import PlexKit
+
+/// What a component asks the server for. Two components with the same query (or Home
+/// and its preview in Settings) share one request and one result.
+nonisolated struct HomeQuery: Hashable, Sendable {
+    let kind: HomeKind
+    let count: Int
+    let period: HomePeriod
+    let content: HomeContent
+    let genre: String?
+    let decade: Int?
+}
+
+extension HomeComponent {
+    /// Only what changes the items: style, size and title don't.
+    nonisolated var query: HomeQuery {
+        HomeQuery(
+            kind: kind,
+            count: kind == .featured || kind == .albumOfTheDay ? 1 : count,
+            period: kind == .mostPlayed ? period : .month,
+            content: kind == .mostPlayed ? content : .albums,
+            genre: kind == .genre ? genre : nil,
+            decade: kind == .decade ? decade : nil
+        )
+    }
+}
+
+/// What a component found, ready to lay out.
+struct HomeShelf {
+    var items: [PlexMetadata] = []
+    /// The genre or decade it settled on ("Rock", "1980"), for the title.
+    var resolved: String?
+    /// Plays in the period, by rating key (Most Played).
+    var plays: [String: Int] = [:]
+    /// When each item was played around this date (On This Day), by rating key.
+    var dates: [String: Date] = [:]
+    /// The dates are months ago, not years: shown with their month.
+    var datesAreMonths = false
+    /// What each featured card is, alongside `items`.
+    var captions: [LocalizedStringKey] = []
+}
+
+/// Loads and keeps what Home's components show.
+@Observable
+final class HomeFeed {
+    private(set) var shelves: [HomeQuery: HomeShelf] = [:]
+    private(set) var loading: Set<HomeQuery> = []
+
+    @ObservationIgnored private let server: PlexServerClient
+    @ObservationIgnored private let section: PlexLibrarySection
+    @ObservationIgnored private var genreValues: [PlexFilterValue]?
+    @ObservationIgnored private var decadeValues: [PlexFilterValue]?
+
+    init(server: PlexServerClient, section: PlexLibrarySection) {
+        self.server = server
+        self.section = section
+    }
+
+    func shelf(for component: HomeComponent) -> HomeShelf? {
+        shelves[component.query]
+    }
+
+    /// True until something has arrived for any of them.
+    func isWaiting(for components: [HomeComponent]) -> Bool {
+        !components.contains { shelves[$0.query]?.items.isEmpty == false }
+            && components.contains { shelves[$0.query] == nil }
+    }
+
+    /// Loads what isn't loaded yet (or everything, with `force`), all at once.
+    func load(_ components: [HomeComponent], force: Bool = false) async {
+        let queries = Set(components.map(\.query))
+        await withTaskGroup(of: Void.self) { group in
+            for query in queries {
+                group.addTask { await self.load(query, force: force) }
+            }
+        }
+    }
+
+    private func load(_ query: HomeQuery, force: Bool) async {
+        guard !loading.contains(query), force || shelves[query] == nil else { return }
+        loading.insert(query)
+        defer { loading.remove(query) }
+        do {
+            let shelf = try await fetch(query)
+            withAnimation(.smooth) { shelves[query] = shelf }
+        } catch {
+            // Left (scrolled away, Settings closed): try again next time.
+            guard !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
+            if shelves[query] == nil { shelves[query] = HomeShelf() }
+        }
+    }
+
+    // MARK: Choices for Settings
+
+    func genres() async -> [String] {
+        await values(\.genreValues, "genre").map(\.title)
+    }
+
+    func decades() async -> [Int] {
+        await values(\.decadeValues, "decade").compactMap { Int($0.key) }.sorted(by: >)
+    }
+
+    private func values(_ cache: ReferenceWritableKeyPath<HomeFeed, [PlexFilterValue]?>, _ field: String) async -> [PlexFilterValue] {
+        if let cached = self[keyPath: cache] { return cached }
+        guard let values = try? await server.filterValues(field, in: section) else { return [] }
+        self[keyPath: cache] = values
+        return values
+    }
+
+    // MARK: Queries
+
+    private func fetch(_ query: HomeQuery) async throws -> HomeShelf {
+        let count = query.count
+        switch query.kind {
+        case .featured:
+            return try await featured()
+        case .recentlyPlayed:
+            return HomeShelf(items: try await server.recentlyPlayedAlbums(in: section, limit: count))
+        case .recentlyAdded:
+            return HomeShelf(items: try await server.recentlyAddedAlbums(in: section, limit: count))
+        case .rediscover:
+            return HomeShelf(items: try await rediscover(count))
+        case .neverPlayed:
+            return HomeShelf(items: try await server.items(.album, in: section, filters: [
+                URLQueryItem(name: "viewCount<<", value: "1"),
+            ], sort: "random", limit: count))
+        case .favorites:
+            return HomeShelf(items: try await server.favoriteTracks(in: section, limit: count))
+        case .topArtists:
+            return HomeShelf(items: try await server.topArtists(in: section, limit: count))
+        case .playlists:
+            return HomeShelf(items: Array(try await server.playlists().prefix(count)))
+        case .albumOfTheDay:
+            return HomeShelf(items: try await albumOfTheDay())
+        case .mostPlayed:
+            return try await mostPlayed(query)
+        case .onThisDay:
+            return try await onThisDay(count)
+        case .genre:
+            return try await filtered("genre", cache: \.genreValues, pick: query.genre, salt: 7, count: count) { $0.title }
+        case .decade:
+            return try await filtered("decade", cache: \.decadeValues, pick: query.decade.map(String.init), salt: 13, count: count) { $0.key }
+        }
+    }
+
+    /// One card each: what you were listening to, what's new, what to rediscover.
+    private func featured() async throws -> HomeShelf {
+        async let played = server.recentlyPlayedAlbums(in: section, limit: 1)
+        async let added = server.recentlyAddedAlbums(in: section, limit: 1)
+        async let old = rediscover(1)
+        var shelf = HomeShelf()
+        let cards: [(LocalizedStringKey, PlexMetadata?)] = [
+            ("Continue Listening", (try? await played)?.first),
+            ("New in Your Library", (try? await added)?.first),
+            ("Rediscover", (try? await old)?.first),
+        ]
+        for (caption, album) in cards {
+            guard let album, !shelf.items.contains(album) else { continue }
+            shelf.items.append(album)
+            shelf.captions.append(caption)
+        }
+        return shelf
+    }
+
+    /// Played once and not for the longest time; a young library gets a random pick.
+    private func rediscover(_ count: Int) async throws -> [PlexMetadata] {
+        let old = try await server.rediscoverAlbums(in: section, limit: count)
+        if !old.isEmpty { return old }
+        return try await server.albums(in: section, sort: "random", limit: count)
+    }
+
+    /// The same album all day, a different one tomorrow.
+    private func albumOfTheDay() async throws -> [PlexMetadata] {
+        let total = try await server.count(.album, in: section)
+        guard total > 0 else { return [] }
+        let index = Self.daily(salt: 3) % total
+        return try await server.items(.album, in: section, sort: "titleSort", start: index, limit: 1)
+    }
+
+    /// From the listening history for a period; for ever, from the play counts.
+    private func mostPlayed(_ query: HomeQuery) async throws -> HomeShelf {
+        let kind: PlexMetadataKind = switch query.content {
+        case .artists: .artist
+        case .songs: .track
+        default: .album
+        }
+        guard let days = query.period.days else {
+            let items = try await server.items(kind, in: section, filters: [
+                URLQueryItem(name: "viewCount>>", value: "0"),
+            ], sort: "viewCount:desc", limit: query.count)
+            return HomeShelf(items: items, plays: Dictionary(items.map { ($0.ratingKey, $0.viewCount ?? 0) }, uniquingKeysWith: max))
+        }
+        let since = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
+        let plays = try await server.plays(in: section, since: since, limit: 5000)
+        var counts: [String: Int] = [:]
+        for play in plays where play.type == nil || play.type == "track" {
+            let key = switch kind {
+            case .artist: play.artistKey
+            case .track: play.ratingKey
+            default: play.albumKey
+            }
+            if let key { counts[key, default: 0] += 1 }
+        }
+        // Most plays first; ties go to the latest played (history is newest first).
+        let latest = Dictionary(plays.enumerated().compactMap { index, play in
+            (kind == .artist ? play.artistKey : kind == .track ? play.ratingKey : play.albumKey).map { ($0, index) }
+        }, uniquingKeysWith: min)
+        let top = counts.keys
+            .sorted { (counts[$0]!, -(latest[$0] ?? .max)) > (counts[$1]!, -(latest[$1] ?? .max)) }
+            .prefix(query.count)
+        let found = try await server.metadata(ratingKeys: Array(top))
+        let byKey = Dictionary(found.map { ($0.ratingKey, $0) }, uniquingKeysWith: { first, _ in first })
+        return HomeShelf(items: top.compactMap { byKey[$0] }, plays: counts)
+    }
+
+    /// Albums played around today's date in years past, the latest year first. A
+    /// history younger than a year looks back month by month instead.
+    private func onThisDay(_ count: Int) async throws -> HomeShelf {
+        let years = try await playsAround(back: 1...10, unit: .year)
+        let found = years.isEmpty ? try await playsAround(back: 1...11, unit: .month) : years
+        var keys: [String] = []
+        var when: [String: Date] = [:]
+        for (date, plays) in found {
+            for play in plays {
+                guard let key = play.albumKey, when[key] == nil else { continue }
+                when[key] = date
+                keys.append(key)
+            }
+        }
+        let wanted = Array(keys.prefix(count))
+        let items = try await server.metadata(ratingKeys: wanted)
+        let byKey = Dictionary(items.map { ($0.ratingKey, $0) }, uniquingKeysWith: { first, _ in first })
+        return HomeShelf(items: wanted.compactMap { byKey[$0] }, dates: when, datesAreMonths: years.isEmpty)
+    }
+
+    /// Plays within three days of today's date, `back` years (or months) ago, the most
+    /// recent first; only the ones with plays.
+    private func playsAround(back: ClosedRange<Int>, unit: Calendar.Component) async throws -> [(Date, [PlexPlay])] {
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: .now)
+        return try await withThrowingTaskGroup(of: (Date, [PlexPlay]).self) { group in
+            for step in back {
+                guard let day = calendar.date(byAdding: unit, value: -step, to: today),
+                      let start = calendar.date(byAdding: .day, value: -3, to: day),
+                      let end = calendar.date(byAdding: .day, value: 4, to: day)
+                else { continue }
+                group.addTask { [server, section] in
+                    (day, try await server.plays(in: section, since: start, until: end, limit: 300))
+                }
+            }
+            var all: [(Date, [PlexPlay])] = []
+            for try await result in group where !result.1.isEmpty { all.append(result) }
+            return all.sorted { $0.0 > $1.0 }
+        }
+    }
+
+    /// Albums with one value of a filter (a genre, a decade): the chosen one, or one a day.
+    private func filtered(
+        _ field: String,
+        cache: ReferenceWritableKeyPath<HomeFeed, [PlexFilterValue]?>,
+        pick: String?,
+        salt: Int,
+        count: Int,
+        name: (PlexFilterValue) -> String
+    ) async throws -> HomeShelf {
+        var values = self[keyPath: cache] ?? []
+        if values.isEmpty {
+            values = try await server.filterValues(field, in: section)
+            self[keyPath: cache] = values
+        }
+        guard !values.isEmpty else { return HomeShelf() }
+        let value = pick.flatMap { pick in values.first { name($0) == pick } }
+            ?? values[Self.daily(salt: salt) % values.count]
+        let items = try await server.items(.album, in: section, filters: [
+            URLQueryItem(name: field, value: value.key),
+        ], sort: "random", limit: count)
+        return HomeShelf(items: items, resolved: name(value))
+    }
+
+    /// A number that stays the same all day and changes tomorrow (not `Hasher`, which
+    /// changes with every launch).
+    private static func daily(salt: Int) -> Int {
+        let day = Calendar.current.ordinality(of: .day, in: .era, for: .now) ?? 0
+        var x = UInt64(truncatingIfNeeded: day &* 31 &+ salt)
+        x = (x ^ (x >> 30)) &* 0xbf58476d1ce4e5b9
+        x = (x ^ (x >> 27)) &* 0x94d049bb133111eb
+        return Int(truncatingIfNeeded: (x ^ (x >> 31)) >> 1)
+    }
+}
