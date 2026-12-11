@@ -11,6 +11,25 @@ enum AppTab: Hashable {
 /// The Apple Music–style shell: tabs on iPhone; on iPad and Mac a sidebar with the
 /// library's sections and every playlist. Mini player always at hand.
 struct MainTabView: View {
+    var body: some View {
+        Group {
+            #if os(iOS)
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                PhoneTabView()
+            } else {
+                AdaptiveTabView()
+            }
+            #else
+            AdaptiveTabView()
+            #endif
+        }
+        .playerChrome()
+        .connectsPlayback()
+    }
+}
+
+/// iPad and Mac: tabs that turn into a sidebar listing the library and every playlist.
+private struct AdaptiveTabView: View {
     @Environment(Library.self) private var library
 
     @State private var selection: AppTab = .home
@@ -68,13 +87,142 @@ struct MainTabView: View {
             }
         }
         .tabViewStyle(.sidebarAdaptable)
-        .playerChrome()
-        .connectsPlayback()
         .task {
             playlists = (try? await library.server.playlists()) ?? []
         }
     }
 }
+
+#if os(iOS)
+/// iPhone: the tabs the user chose, in their order, then Search; coloured, filled or
+/// outlined, named or not, as set in Personalization.
+private struct PhoneTabView: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(PlayerModel.self) private var player
+    @Environment(Library.self) private var library
+
+    @State private var selection: AppTab = .home
+    @State private var coverPalette: ArtworkPalette?
+
+    var body: some View {
+        let look = settings.look
+        let tabs = look.tabBar.shown
+        TabView(selection: $selection) {
+            ForEach(tabs) { tab in
+                Tab(value: tab.appTab) {
+                    page(tab)
+                } label: {
+                    label(tab.title, systemImage: tab.systemImage)
+                }
+            }
+            Tab(value: AppTab.search, role: .search) {
+                PlexStack { SearchView() }
+                    .tint(pageTint)
+            } label: {
+                label("Search", systemImage: "magnifyingglass")
+            }
+        }
+        .tint(barTint)
+        .onChange(of: tabs) { _, tabs in
+            // The tab being looked at was taken out of the bar.
+            if selection != .search, !tabs.contains(where: { $0.appTab == selection }) {
+                selection = tabs[0].appTab
+            }
+        }
+        .task(id: look.tabTint == .artwork ? player.current?.artworkPath : nil) {
+            guard look.tabTint == .artwork else { return }
+            let palette = await PaletteCache.shared.palette(for: player.current?.artworkPath, library: library)
+            withAnimation(.smooth) { coverPalette = palette }
+        }
+    }
+
+    @ViewBuilder
+    private func page(_ tab: BarTab) -> some View {
+        Group {
+            switch tab {
+            case .home: PlexStack { HomeView() }
+            case .library: PlexStack { LibraryView() }
+            case .playlists: PlexStack { PlaylistsView() }
+            case .artists: PlexStack { ArtistsView() }
+            case .albums: PlexStack { AlbumsView() }
+            case .songs: PlexStack { SongsView() }
+            case .downloaded: PlexStack { DownloadedView() }
+            }
+        }
+        // The bar's colour is the bar's only: pages keep the app's.
+        .tint(pageTint)
+    }
+
+    /// The bar fills SF Symbols and always shows names on its own, so the options are
+    /// honoured by what's handed to it: an outline is a ready-made image it can't fill,
+    /// and "icons only" a label with the name kept for VoiceOver alone.
+    @ViewBuilder
+    private func label(_ title: LocalizedStringKey, systemImage: String) -> some View {
+        let icon = icon(systemImage)
+        if settings.look.tabLabels == .shown {
+            Label { Text(title) } icon: { icon }
+        } else {
+            icon.accessibilityLabel(Text(title))
+        }
+    }
+
+    private func icon(_ name: String) -> Image {
+        if settings.look.tabSymbols == .outline, let image = UIImage(systemName: name) {
+            return Image(uiImage: image)
+        }
+        return Image(systemName: name)
+    }
+
+    private var accent: Color { settings.look.accent.color ?? .accentColor }
+
+    /// What the pages had before the bar was tinted: the chosen colour, or none at all
+    /// (Plemy's own, with toolbar buttons left plain).
+    private var pageTint: Color? {
+        settings.look.tabTint == .accent ? nil : settings.look.accent.color
+    }
+
+    private var barTint: Color {
+        switch settings.look.tabTint {
+        case .accent: accent
+        case .neutral: .primary
+        case .artwork: coverPalette?.vividColor ?? accent
+        }
+    }
+}
+
+extension BarTab {
+    var appTab: AppTab {
+        switch self {
+        case .home: .home
+        case .library: .library
+        case .playlists: .playlists
+        case .artists: .artists
+        case .albums: .albums
+        case .songs: .songs
+        case .downloaded: .downloaded
+        }
+    }
+}
+
+// Nonisolated: UIKit resolves the dynamic colour off the main thread while rendering.
+nonisolated extension ArtworkPalette {
+    /// The cover's liveliest colour, made light enough to read on the bar in dark mode
+    /// and deep enough in light mode. `nil` for a cover with no real colour.
+    var vividColor: Color? {
+        let candidates = [background] + corners
+        func hsb(_ rgb: RGB) -> (h: CGFloat, s: CGFloat, b: CGFloat) {
+            var h: CGFloat = 0, s: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            UIColor(red: rgb.red, green: rgb.green, blue: rgb.blue, alpha: 1).getHue(&h, saturation: &s, brightness: &b, alpha: &a)
+            return (h, s, b)
+        }
+        guard let best = candidates.map(hsb).max(by: { $0.s * $0.b < $1.s * $1.b }), best.s > 0.18 else { return nil }
+        let saturation = max(best.s, 0.55)
+        return Color(UIColor { traits in
+            UIColor(hue: best.h, saturation: saturation, brightness: traits.userInterfaceStyle == .dark ? 0.95 : 0.62, alpha: 1)
+        })
+    }
+}
+#endif
 
 extension View {
     /// Points the player and the downloads at the library's server, restores the queue
@@ -122,6 +270,7 @@ extension View {
 
 private struct PlayerChrome: ViewModifier {
     @Environment(PlayerModel.self) private var player
+    @Environment(AppSettings.self) private var settings
     @State private var showsNowPlaying = false
     /// The player zooms out of the mini player and back into it.
     @Namespace private var playerZoom
@@ -129,7 +278,7 @@ private struct PlayerChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(iOS)
-            .tabBarMinimizeBehavior(.onScrollDown)
+            .tabBarMinimizeBehavior(settings.look.tabCollapse == .never ? .never : .onScrollDown)
             .tabViewBottomAccessory {
                 MiniPlayerView { showsNowPlaying = true }
                     .matchedTransitionSource(id: "nowPlaying", in: playerZoom)

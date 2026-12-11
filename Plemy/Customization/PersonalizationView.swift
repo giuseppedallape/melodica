@@ -74,6 +74,7 @@ struct PersonalizationView: View {
                 AccentPicker(accent: $settings.look.accent)
             }
 
+
             Section {
                 NavigationLink {
                     HomeSectionsEditor(layout: $settings.look.home)
@@ -84,8 +85,21 @@ struct PersonalizationView: View {
                         Label("Home Sections", systemImage: "rectangle.grid.1x2")
                     }
                 }
+                #if os(iOS)
+                if UIDevice.current.userInterfaceIdiom == .phone {
+                    NavigationLink {
+                        TabBarSettings()
+                    } label: {
+                        LabeledContent {
+                            Text("\(settings.look.tabBar.shown.count) + Search")
+                        } label: {
+                            Label("Tab Bar", systemImage: "dock.rectangle")
+                        }
+                    }
+                }
+                #endif
             } header: {
-                Text("Home")
+                Text("Navigation")
             }
 
             Section {
@@ -314,6 +328,151 @@ private struct AccentPicker: View {
         .padding(.vertical, 6)
     }
 }
+
+#if os(iOS)
+/// The tab bar as it will look: the chosen tabs in their colour and style, then Search.
+private struct TabBarPreview: View {
+    let look: Look
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        let tint = tint
+        HStack(spacing: 10) {
+            HStack(spacing: 0) {
+                ForEach(Array(look.tabBar.shown.enumerated()), id: \.element) { index, tab in
+                    VStack(spacing: 3) {
+                        Image(systemName: tab.systemImage)
+                            .symbolVariant(look.tabSymbols == .filled ? .fill : .none)
+                            .font(.system(size: look.tabLabels == .shown ? 18 : 21))
+                            .frame(height: 24)
+                        if look.tabLabels == .shown {
+                            Text(tab.title)
+                                .font(.system(size: 10, weight: .medium))
+                                .lineLimit(1)
+                        }
+                    }
+                    .foregroundStyle(index == 0 ? AnyShapeStyle(tint) : AnyShapeStyle(.primary))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 7)
+                    .background {
+                        if index == 0 { Capsule().fill(.fill.tertiary) }
+                    }
+                }
+            }
+            .padding(4)
+            .glassEffect()
+            Image(systemName: "magnifyingglass")
+                .font(.system(size: 19))
+                .frame(width: 54, height: 54)
+                .glassEffect()
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 22)
+        .animation(.smooth, value: look)
+        .accessibilityHidden(true)
+    }
+
+    private var tint: Color {
+        let accent = look.accent.color ?? .accentColor
+        switch look.tabTint {
+        case .accent: return accent
+        case .neutral: return .primary
+        case .artwork: return PaletteCache.shared.immediate(player.current?.artworkPath)?.vividColor ?? accent
+        }
+    }
+}
+
+/// Settings ▸ Personalization ▸ Tab Bar: the bar as it will look on top, then its
+/// tabs (drag to reorder, remove, add, as Control Center's editor) and its style.
+private struct TabBarSettings: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        let layout = settings.look.tabBar
+        let shown = layout.shown
+        let isFull = shown.count >= TabBarLayout.maxTabs
+        VStack(spacing: 0) {
+            TabBarPreview(look: settings.look)
+            Divider()
+            List {
+                Section {
+                    ForEach(shown) { tab in
+                        tabRow(tab)
+                            .deleteDisabled(shown.count == 1)
+                    }
+                    .onMove { from, to in
+                        var tabs = shown
+                        tabs.move(fromOffsets: from, toOffset: to)
+                        settings.look.tabBar.tabs = tabs
+                    }
+                    .onDelete { offsets in
+                        var tabs = shown
+                        tabs.remove(atOffsets: offsets)
+                        withAnimation { settings.look.tabBar.tabs = tabs }
+                    }
+                    Label("Search", systemImage: "magnifyingglass")
+                        .foregroundStyle(.secondary)
+                        .moveDisabled(true)
+                        .deleteDisabled(true)
+                } header: {
+                    Text("In the Tab Bar")
+                } footer: {
+                    Text("Up to four tabs; Search always stays at the end.")
+                }
+
+                if !layout.others.isEmpty {
+                    Section("More Tabs") {
+                        ForEach(layout.others) { tab in
+                            HStack(spacing: 14) {
+                                Button {
+                                    withAnimation { settings.look.tabBar.tabs = shown + [tab] }
+                                } label: {
+                                    Image(systemName: "plus.circle.fill")
+                                        .font(.title3)
+                                        .symbolRenderingMode(.palette)
+                                        .foregroundStyle(.white, isFull ? Color.secondary : .green)
+                                }
+                                .buttonStyle(.borderless)
+                                .disabled(isFull)
+                                .accessibilityLabel(Text("Add"))
+                                tabRow(tab)
+                            }
+                            .moveDisabled(true)
+                            .deleteDisabled(true)
+                        }
+                    }
+                }
+
+                Section {
+                    OptionRow(title: "Color", selection: $settings.look.tabTint)
+                    OptionRow(title: "Icons", selection: $settings.look.tabSymbols)
+                    OptionRow(title: "Names", selection: $settings.look.tabLabels)
+                    OptionRow(title: "Shrink", selection: $settings.look.tabCollapse)
+                } header: {
+                    Text("Style")
+                } footer: {
+                    Text("Cover takes its colour from the song playing. Shrink makes the bar smaller while you scroll down.")
+                }
+            }
+            .environment(\.editMode, .constant(.active))
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Tab Bar")
+        .toolbarTitleDisplayMode(.inline)
+        .animation(.smooth, value: settings.look)
+    }
+
+    private func tabRow(_ tab: BarTab) -> some View {
+        Label {
+            Text(tab.title)
+        } icon: {
+            Image(systemName: tab.systemImage)
+                .foregroundStyle(.tint)
+        }
+    }
+}
+#endif
 
 /// Home's shelves: drag to reorder, tap the eye to hide or show.
 private struct HomeSectionsEditor: View {

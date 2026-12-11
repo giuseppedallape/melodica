@@ -17,6 +17,11 @@ nonisolated struct Look: Codable, Equatable {
     var lyricsSize = LyricsSize.large
     var accent = AccentChoice.system
     var home = HomeLayout()
+    var tabBar = TabBarLayout()
+    var tabTint = TabTint.accent
+    var tabSymbols = TabSymbols.filled
+    var tabLabels = TabLabels.shown
+    var tabCollapse = TabCollapse.onScroll
 
     init() {}
 
@@ -36,6 +41,11 @@ nonisolated struct Look: Codable, Equatable {
         lyricsSize = value(.lyricsSize, base.lyricsSize)
         accent = value(.accent, base.accent)
         home = value(.home, base.home)
+        tabBar = value(.tabBar, base.tabBar)
+        tabTint = value(.tabTint, base.tabTint)
+        tabSymbols = value(.tabSymbols, base.tabSymbols)
+        tabLabels = value(.tabLabels, base.tabLabels)
+        tabCollapse = value(.tabCollapse, base.tabCollapse)
     }
 
     /// The player's look only (what a theme sets), leaving Home and the accent alone.
@@ -373,6 +383,140 @@ nonisolated struct HomeLayout: Codable, Equatable {
     /// Every section, in order, hidden ones included (for the editor).
     var all: [HomeSection] {
         order + HomeSection.allCases.filter { !order.contains($0) }
+    }
+}
+
+// MARK: Tab bar
+
+/// What can sit in the iPhone's tab bar, Search aside (always there, at the end).
+nonisolated enum BarTab: String, CaseIterable, Codable, Identifiable {
+    case home, library, playlists, artists, albums, songs, downloaded
+
+    var id: String { rawValue }
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .home: "Home"
+        case .library: "Library"
+        case .playlists: "Playlists"
+        case .artists: "Artists"
+        case .albums: "Albums"
+        case .songs: "Songs"
+        case .downloaded: "Downloaded"
+        }
+    }
+
+    /// The outline symbol; the bar fills it when asked to.
+    var systemImage: String {
+        switch self {
+        case .home: "house"
+        case .library: "square.stack"
+        case .playlists: "music.note.list"
+        case .artists: "music.microphone"
+        case .albums: "square.stack.3d.up"
+        case .songs: "music.note"
+        case .downloaded: "arrow.down.circle"
+        }
+    }
+}
+
+/// The tabs in the bar, in order: at least one, at most four, so there's never a More.
+nonisolated struct TabBarLayout: Codable, Equatable {
+    static let maxTabs = 4
+
+    var tabs: [BarTab] = [.home, .library, .playlists]
+
+    /// What the bar shows, cleaned up: known tabs, once each, within the limit.
+    var shown: [BarTab] {
+        var seen: Set<BarTab> = []
+        let unique = tabs.filter { seen.insert($0).inserted }
+        let result = Array(unique.prefix(Self.maxTabs))
+        return result.isEmpty ? [.home] : result
+    }
+
+    /// The tabs that could still be added.
+    var others: [BarTab] { BarTab.allCases.filter { !shown.contains($0) } }
+}
+
+nonisolated enum TabTint: String, LookOption {
+    /// The app's accent colour.
+    case accent
+    /// The colour of the cover playing, changing with each song.
+    case artwork
+    /// Black or white, no colour.
+    case neutral
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .accent: "Accent"
+        case .artwork: "Cover"
+        case .neutral: "Neutral"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .accent: "paintbrush.fill"
+        case .artwork: "photo.fill"
+        case .neutral: "circle.lefthalf.filled"
+        }
+    }
+}
+
+nonisolated enum TabSymbols: String, LookOption {
+    case filled, outline
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .filled: "Filled"
+        case .outline: "Outline"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .filled: "house.fill"
+        case .outline: "house"
+        }
+    }
+}
+
+nonisolated enum TabLabels: String, LookOption {
+    case shown, hidden
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .shown: "Icons and Names"
+        case .hidden: "Icons Only"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .shown: "textformat"
+        case .hidden: "square.grid.2x2"
+        }
+    }
+}
+
+nonisolated enum TabCollapse: String, LookOption {
+    /// Shrinks while scrolling down, as Apple Music.
+    case onScroll
+    /// Always full size.
+    case never
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .onScroll: "On Scroll"
+        case .never: "Never"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .onScroll: "arrow.down.right.and.arrow.up.left"
+        case .never: "rectangle.bottomthird.inset.filled"
+        }
     }
 }
 
