@@ -23,7 +23,8 @@ final class SpectrumMonitor {
     func begin() {
         viewers += 1
         guard viewers == 1 else { return }
-        engine?.observeSpectrum(bands: Self.bandCount) { [weak self] bands in
+        // Called on the audio thread: hop to the main actor with the bands.
+        engine?.observeSpectrum(bands: Self.bandCount) { @Sendable [weak self] bands in
             Task { @MainActor in self?.receive(bands) }
         }
     }

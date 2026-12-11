@@ -78,7 +78,13 @@ extension AudioEnginePlayer {
         guard let handler else { return }
         let analyzer = SpectrumAnalyzer(bandCount: bands)
         let size = AVAudioFrameCount(analyzer.size)
-        mixer.installTap(onBus: 0, bufferSize: size, format: nil) { buffer, _ in
+        mixer.installTap(onBus: 0, bufferSize: size, format: nil, block: Self.spectrumTap(analyzer, handler))
+    }
+
+    /// The tap runs on Core Audio's realtime thread: built outside the main actor so
+    /// the closure doesn't inherit its isolation (Swift would trap checking it there).
+    nonisolated private static func spectrumTap(_ analyzer: SpectrumAnalyzer, _ handler: @escaping @Sendable ([Float]) -> Void) -> AVAudioNodeTapBlock {
+        { buffer, _ in
             guard let channels = buffer.floatChannelData, buffer.frameLength > 0 else { return }
             let frames = Int(buffer.frameLength)
             let channelCount = Int(buffer.format.channelCount)
