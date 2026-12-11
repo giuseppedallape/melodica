@@ -2628,26 +2628,6 @@
         }
       }
     },
-    "The player, lyrics, accent colour and Home go back to how Plemy comes." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Player, testi, colore principale e Home tornano come sono di serie."
-          }
-        }
-      }
-    },
-    "The waveform is drawn from your Plex server's loudness analysis; songs it hasn't analysed yet show the bar. Visualizers listen to what Plemy plays, after the volume." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La forma d'onda viene dall'analisi del volume fatta dal tuo server Plex; i brani non ancora analizzati mostrano la barra. I visualizzatori ascoltano ciò che Plemy riproduce, dopo il volume."
-          }
-        }
-      }
-    },
     "Themes" : {
       "localizations" : {
         "it" : {
@@ -2954,6 +2934,156 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mai"
+          }
+        }
+      }
+    },
+    "Themes and Style" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi e stile"
+          }
+        }
+      }
+    },
+    "Custom" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizzato"
+          }
+        }
+      }
+    },
+    "The full-screen player: background, cover, seek bar, visualizer, controls and type, and the lyrics' size." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il player a schermo intero: sfondo, copertina, barra di avanzamento, visualizzatore, controlli e carattere, e la dimensione dei testi."
+          }
+        }
+      }
+    },
+    "App" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "App"
+          }
+        }
+      }
+    },
+    "Everything here goes back to how Plemy comes." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutto torna come è di serie in Plemy."
+          }
+        }
+      }
+    },
+    "The player, lyrics, accent colour, Home and the tab bar go back to how Plemy comes." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player, testi, colore principale, Home e barra delle schede tornano come sono di serie."
+          }
+        }
+      }
+    },
+    "Look" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto"
+          }
+        }
+      }
+    },
+    "The waveform is drawn from your Plex server's loudness analysis; songs it hasn't analysed yet show the bar." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forma d'onda viene dall'analisi del volume fatta dal tuo server Plex; i brani non ancora analizzati mostrano la barra."
+          }
+        }
+      }
+    },
+    "Visualizers listen to what Plemy plays, after the volume, and only while the player is on screen." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I visualizzatori ascoltano ciò che Plemy riproduce, dopo il volume, e solo mentre il player è sullo schermo."
+          }
+        }
+      }
+    },
+    "For synced lyrics and plain ones alike." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vale sia per i testi sincronizzati sia per quelli semplici."
+          }
+        }
+      }
+    },
+    "Plemy's red, or one of the system's colours, for buttons, links and selections across the app." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il rosso di Plemy o uno dei colori di sistema, per pulsanti, link e selezioni in tutta l'app."
+          }
+        }
+      }
+    },
+    "And the night goes on" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "E la notte va avanti"
+          }
+        }
+      }
+    },
+    "We keep on singing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuiamo a cantare"
+          }
+        }
+      }
+    },
+    "Until the morning comes" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finché arriva il mattino"
+          }
+        }
+      }
+    },
+    "Round" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrotondato"
           }
         }
       }

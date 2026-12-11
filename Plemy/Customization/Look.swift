@@ -226,7 +226,7 @@ nonisolated enum Typeface: String, LookOption {
     var title: LocalizedStringKey {
         switch self {
         case .standard: "Default"
-        case .rounded: "Rounded"
+        case .rounded: "Round"
         case .serif: "Serif"
         case .mono: "Mono"
         }

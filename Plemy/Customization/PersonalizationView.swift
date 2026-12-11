@@ -1,17 +1,136 @@
 import SwiftUI
 import PlexKit
 
-/// Settings ▸ Personalization: themes in one tap, then every piece of the player on its
-/// own, the lyrics, the accent colour and Home's shelves. The real player, live and
-/// shrunk, sits at the top: every change shows there at once.
+/// Settings ▸ Personalization: an index of what can be changed, as Settings does, each
+/// on its own page. The player (themes and every piece of it, then the lyrics), then
+/// the app around it (accent colour, Home's shelves, the tab bar).
 struct PersonalizationView: View {
     @Environment(AppSettings.self) private var settings
-    @Environment(PlayerModel.self) private var player
 
     @State private var confirmsReset = false
 
     var body: some View {
-        // The preview stays put above the options, so every change shows while choosing.
+        @Bindable var settings = settings
+        let look = settings.look
+        Form {
+            Section {
+                NavigationLink {
+                    PlayerLookSettings()
+                } label: {
+                    SettingsRow("Themes and Style", systemImage: "play.rectangle.fill", color: .pink) {
+                        Text(LookTheme.allCases.first { $0.player == look.player }?.title ?? "Custom")
+                    }
+                }
+                NavigationLink {
+                    LyricsSettings()
+                } label: {
+                    SettingsRow("Lyrics", systemImage: "quote.bubble.fill", color: .purple) {
+                        Text(look.lyricsSize.title)
+                    }
+                }
+            } header: {
+                Text("Player")
+            } footer: {
+                Text("The full-screen player: background, cover, seek bar, visualizer, controls and type, and the lyrics' size.")
+            }
+
+            Section {
+                NavigationLink {
+                    AccentSettings()
+                } label: {
+                    SettingsRow("Accent Color", systemImage: "paintpalette.fill", color: .orange) {
+                        HStack(spacing: 6) {
+                            Circle()
+                                .fill(look.accent.color ?? Color.accentColor)
+                                .frame(width: 12, height: 12)
+                            Text(look.accent.title)
+                        }
+                    }
+                }
+                NavigationLink {
+                    HomeSectionsEditor(layout: $settings.look.home)
+                } label: {
+                    SettingsRow("Home Sections", systemImage: "rectangle.grid.1x2.fill", color: .red) {
+                        Text("\(look.home.visible.count) of \(HomeSection.allCases.count)")
+                    }
+                }
+                #if os(iOS)
+                if UIDevice.current.userInterfaceIdiom == .phone {
+                    NavigationLink {
+                        TabBarSettings()
+                    } label: {
+                        SettingsRow("Tab Bar", systemImage: "dock.rectangle", color: .blue) {
+                            Text("\(look.tabBar.shown.count) + Search")
+                        }
+                    }
+                }
+                #endif
+            } header: {
+                Text("App")
+            }
+
+            Section {
+                Button("Reset to Default", role: .destructive) {
+                    confirmsReset = true
+                }
+                .disabled(look == Look())
+            } footer: {
+                Text("Everything here goes back to how Plemy comes.")
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Personalization")
+        .confirmationDialog("Reset to Default", isPresented: $confirmsReset, titleVisibility: .visible) {
+            Button("Reset to Default", role: .destructive) {
+                withAnimation(.smooth) { settings.look = Look() }
+            }
+        } message: {
+            Text("The player, lyrics, accent colour, Home and the tab bar go back to how Plemy comes.")
+        }
+    }
+}
+
+/// A row as in Settings: a white symbol on a coloured tile, the name, the current value.
+private struct SettingsRow<Value: View>: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    let color: Color
+    @ViewBuilder let value: Value
+
+    init(_ title: LocalizedStringKey, systemImage: String, color: Color, @ViewBuilder value: () -> Value) {
+        self.title = title
+        self.systemImage = systemImage
+        self.color = color
+        self.value = value()
+    }
+
+    var body: some View {
+        LabeledContent {
+            value
+        } label: {
+            Label {
+                Text(title)
+            } icon: {
+                Image(systemName: systemImage)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(.white)
+                    .frame(width: 30, height: 30)
+                    .background(color.gradient, in: .rect(cornerRadius: 8, style: .continuous))
+            }
+        }
+    }
+}
+
+// MARK: Player
+
+/// Themes and every piece of the player, under the real player, live and shrunk: it
+/// stays put above the options so every change shows while choosing.
+private struct PlayerLookSettings: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
+        @Bindable var settings = settings
         VStack(spacing: 0) {
             LivePreview()
                 .padding(.top, 8)
@@ -27,89 +146,135 @@ struct PersonalizationView: View {
                     }
                 }
             Divider()
-            options
+            Form {
+                Section("Themes") {
+                    ThemePicker(look: $settings.look)
+                        .listRowInsets(EdgeInsets())
+                }
+
+                Section("Look") {
+                    OptionRow(title: "Background", selection: $settings.look.background)
+                    OptionRow(title: "Cover", selection: $settings.look.artwork)
+                    OptionRow(title: "Typeface", selection: $settings.look.typeface)
+                    OptionRow(title: "Titles", selection: $settings.look.titleAlignment)
+                }
+
+                Section {
+                    OptionRow(title: "Seek Bar", selection: $settings.look.seekBar)
+                    OptionRow(title: "Controls", selection: $settings.look.controls)
+                } header: {
+                    Text("Playback")
+                } footer: {
+                    Text("The waveform is drawn from your Plex server's loudness analysis; songs it hasn't analysed yet show the bar.")
+                }
+
+                Section {
+                    OptionRow(title: "Visualizer", selection: $settings.look.visualizer)
+                } header: {
+                    Text("Visualizer")
+                } footer: {
+                    Text("Visualizers listen to what Plemy plays, after the volume, and only while the player is on screen.")
+                }
+            }
+            .formStyle(.grouped)
         }
         #if os(iOS)
         .background(Color(.systemGroupedBackground))
         #endif
-        .navigationTitle("Personalization")
+        .navigationTitle("Themes and Style")
         .toolbarTitleDisplayMode(.inline)
         .animation(.smooth, value: settings.look)
-        .confirmationDialog("Reset to Default", isPresented: $confirmsReset, titleVisibility: .visible) {
-            Button("Reset to Default", role: .destructive) {
-                withAnimation(.smooth) { settings.look = Look() }
-            }
-        } message: {
-            Text("The player, lyrics, accent colour and Home go back to how Plemy comes.")
-        }
     }
+}
 
-    private var options: some View {
+// MARK: Lyrics
+
+/// The lyrics' size, with a few lines at that size over the cover's colour.
+private struct LyricsSettings: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(PlayerModel.self) private var player
+
+    var body: some View {
         @Bindable var settings = settings
-        return Form {
-            Section("Themes") {
-                ThemePicker(look: $settings.look)
-                    .listRowInsets(EdgeInsets())
+        let scale = settings.look.lyricsSize.scale
+        let palette = PaletteCache.shared.immediate(player.current?.artworkPath)
+        Form {
+            Section {
+                VStack(alignment: .leading, spacing: 14 * scale) {
+                    Text("And the night goes on")
+                        .foregroundStyle(.white.opacity(0.4))
+                    Text("We keep on singing")
+                        .foregroundStyle(.white)
+                    Text("Until the morning comes")
+                        .foregroundStyle(.white.opacity(0.4))
+                }
+                .font(.system(size: 30 * scale, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(24)
+                .frame(height: 200)
+                .background((palette?.backgroundColor ?? Color(white: 0.2)).gradient)
+                .clipShape(.rect(cornerRadius: 20, style: .continuous))
+                .listRowInsets(EdgeInsets())
+                .listRowBackground(Color.clear)
+                .accessibilityHidden(true)
             }
 
             Section {
-                OptionRow(title: "Background", selection: $settings.look.background)
-                OptionRow(title: "Cover", selection: $settings.look.artwork)
-                OptionRow(title: "Seek Bar", selection: $settings.look.seekBar)
-                OptionRow(title: "Visualizer", selection: $settings.look.visualizer)
-                OptionRow(title: "Controls", selection: $settings.look.controls)
-                OptionRow(title: "Typeface", selection: $settings.look.typeface)
-                OptionRow(title: "Titles", selection: $settings.look.titleAlignment)
-            } header: {
-                Text("Player")
-            } footer: {
-                Text("The waveform is drawn from your Plex server's loudness analysis; songs it hasn't analysed yet show the bar. Visualizers listen to what Plemy plays, after the volume.")
-            }
-
-            Section("Lyrics") {
                 OptionRow(title: "Text Size", selection: $settings.look.lyricsSize)
-            }
-
-            Section("Accent Color") {
-                AccentPicker(accent: $settings.look.accent)
-            }
-
-
-            Section {
-                NavigationLink {
-                    HomeSectionsEditor(layout: $settings.look.home)
-                } label: {
-                    LabeledContent {
-                        Text("\(settings.look.home.visible.count) of \(HomeSection.allCases.count)")
-                    } label: {
-                        Label("Home Sections", systemImage: "rectangle.grid.1x2")
-                    }
-                }
-                #if os(iOS)
-                if UIDevice.current.userInterfaceIdiom == .phone {
-                    NavigationLink {
-                        TabBarSettings()
-                    } label: {
-                        LabeledContent {
-                            Text("\(settings.look.tabBar.shown.count) + Search")
-                        } label: {
-                            Label("Tab Bar", systemImage: "dock.rectangle")
-                        }
-                    }
-                }
-                #endif
-            } header: {
-                Text("Navigation")
-            }
-
-            Section {
-                Button("Reset to Default", role: .destructive) {
-                    confirmsReset = true
-                }
-                .disabled(settings.look == Look())
+            } footer: {
+                Text("For synced lyrics and plain ones alike.")
             }
         }
         .formStyle(.grouped)
+        .navigationTitle("Lyrics")
+        .animation(.smooth, value: settings.look.lyricsSize)
+    }
+}
+
+// MARK: Accent colour
+
+/// The app's colour: buttons, links, the selected tab, the progress in lists.
+private struct AccentSettings: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        let tint = settings.look.accent.color ?? Color.accentColor
+        Form {
+            Section {
+                HStack(spacing: 18) {
+                    Image(systemName: "play.fill")
+                        .font(.title3)
+                        .foregroundStyle(.white)
+                        .frame(width: 52, height: 52)
+                        .background(tint, in: .circle)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Capsule().fill(tint).frame(width: 120, height: 6)
+                        HStack(spacing: 14) {
+                            Image(systemName: "star.fill")
+                            Image(systemName: "arrow.down.circle.fill")
+                            Image(systemName: "shuffle")
+                        }
+                        .font(.title3)
+                        .foregroundStyle(tint)
+                    }
+                    Spacer()
+                }
+                .padding(.vertical, 8)
+                .accessibilityHidden(true)
+            }
+
+            Section {
+                AccentPicker(accent: $settings.look.accent)
+            } footer: {
+                Text("Plemy's red, or one of the system's colours, for buttons, links and selections across the app.")
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Accent Color")
+        .animation(.smooth, value: settings.look.accent)
     }
 }
 
