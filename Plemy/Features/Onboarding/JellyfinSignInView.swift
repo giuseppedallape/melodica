@@ -15,7 +15,8 @@ struct JellyfinSignInView: View {
     }
 
     @State private var step = Step.address
-    @State private var address = ""
+    /// The last address that answered, offered again next time.
+    @AppStorage("jellyfin.lastAddress") private var address = ""
     @State private var user = ""
     @State private var password = ""
     @State private var working = false
@@ -152,6 +153,7 @@ struct JellyfinSignInView: View {
         let client = JellyfinClient(baseURL: url, deviceID: app.clientInfo.identifier)
         do {
             info = try await client.publicInfo()
+            address = url.absoluteString
             self.client = client
             error = nil
             startQuickConnect(client)

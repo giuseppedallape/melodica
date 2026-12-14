@@ -76,11 +76,12 @@ public struct JellyfinMusicServer: MusicServer {
     }
 
     public func children(of id: String) async throws -> [PlexMetadata] {
-        // An album's tracks, or else an artist's albums (artists aren't folders).
-        let tracks = try await list(.track, ["ParentId": id, "SortBy": "ParentIndexNumber,IndexNumber,SortName"], inLibrary: false)
-        if !tracks.isEmpty { return tracks }
-        return try await list(.album, ["AlbumArtistIds": id, "SortBy": "PremiereDate,ProductionYear,SortName",
-                                       "SortOrder": "Descending"])
+        // An artist's albums, or else an album's tracks. (Asked the other way round,
+        // Jellyfin answers an artist's id with all its tracks.)
+        let albums = try await list(.album, ["AlbumArtistIds": id, "SortBy": "PremiereDate,ProductionYear,SortName",
+                                             "SortOrder": "Descending"])
+        if !albums.isEmpty { return albums }
+        return try await list(.track, ["ParentId": id, "SortBy": "ParentIndexNumber,IndexNumber,SortName"], inLibrary: false)
     }
 
     public func allTracks(of artistID: String) async throws -> [PlexMetadata] {
