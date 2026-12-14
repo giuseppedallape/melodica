@@ -4147,6 +4147,106 @@
           }
         }
       }
+    },
+    "Play or Pause" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci o metti in pausa"
+          }
+        }
+      }
+    },
+    "Playing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In riproduzione"
+          }
+        }
+      }
+    },
+    "Next Song" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brano successivo"
+          }
+        }
+      }
+    },
+    "Skips to the next song in Plemy." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Passa al brano successivo in Plemy."
+          }
+        }
+      }
+    },
+    "Previous Song" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brano precedente"
+          }
+        }
+      }
+    },
+    "Goes back to the previous song in Plemy." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torna al brano precedente in Plemy."
+          }
+        }
+      }
+    },
+    "Play Album" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci album"
+          }
+        }
+      }
+    },
+    "Shuffle Favorite Songs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci in ordine casuale i brani preferiti"
+          }
+        }
+      }
+    },
+    "Plays your five-star songs in Plemy, shuffled." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduce in ordine casuale i tuoi brani a cinque stelle in Plemy."
+          }
+        }
+      }
+    },
+    "Plays or pauses what's playing in Plemy." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduce o mette in pausa l'ascolto in Plemy."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

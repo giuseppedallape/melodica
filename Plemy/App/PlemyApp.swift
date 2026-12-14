@@ -3,21 +3,34 @@ import PlexKit
 
 @main
 struct PlemyApp: App {
-    @State private var app = AppModel()
-    @State private var player = PlayerModel()
+    @State private var app: AppModel
+    @State private var player: PlayerModel
     @State private var settings: AppSettings
-    @State private var network = NetworkMonitor()
+    @State private var network: NetworkMonitor
     @State private var downloads: DownloadManager
     @State private var watchLink = WatchLink()
+    private let services: AppServices
 
     init() {
+        let app = AppModel()
+        let player = PlayerModel()
         let settings = AppSettings()
-        _settings = State(initialValue: settings)
-        _downloads = State(initialValue: DownloadManager(
+        let network = NetworkMonitor()
+        let downloads = DownloadManager(
             sessionIdentifier: DownloadManager.appSessionIdentifier,
             quality: { settings.downloadQuality },
             allowsCellular: { settings.downloadOverCellular }
-        ))
+        )
+        _app = State(initialValue: app)
+        _player = State(initialValue: player)
+        _settings = State(initialValue: settings)
+        _network = State(initialValue: network)
+        _downloads = State(initialValue: downloads)
+        // Widgets, Control Center and Shortcuts: ready before any window, since an
+        // audio intent can launch the app in the background.
+        let services = AppServices(app: app, player: player, settings: settings, downloads: downloads, network: network)
+        self.services = services
+        PlaybackBridge.shared.handler = { command in await services.handle(command) }
     }
 
     var body: some Scene {

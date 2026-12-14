@@ -29,6 +29,7 @@ final class AppModel {
     @ObservationIgnored private var accountToken: String?
     @ObservationIgnored private var servers: [PlexResource] = []
     @ObservationIgnored private var signInTask: Task<Void, Never>?
+    @ObservationIgnored private var isStarting = false
     /// Receives the account whenever it's ready or gone, for the Apple Watch.
     @ObservationIgnored var watchLink: WatchLink?
     @ObservationIgnored private let webAuth = WebAuthSession()
@@ -51,7 +52,9 @@ final class AppModel {
     // MARK: Launch
 
     func start() async {
-        guard case .launching = phase else { return }
+        // Once: the window and a widget's button may both ask at launch.
+        guard case .launching = phase, !isStarting else { return }
+        isStarting = true
         guard let token = keychain.string(for: Keys.accountToken) else {
             phase = .signedOut
             return

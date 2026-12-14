@@ -10,6 +10,7 @@
 		A1000000000000000000B001 /* PlexKit in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D001 /* PlexKit */; };
 		A1000000000000000000B002 /* PlexKit in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D003 /* PlexKit */; };
 		A1000000000000000000B003 /* Plemy Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F002 /* Plemy Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1000000000000000000B004 /* PlemyWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F003 /* PlemyWidgets.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -19,6 +20,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000001002;
 			remoteInfo = "Plemy Watch App";
+		};
+		A10000000000000000006002 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000001003;
+			remoteInfo = PlemyWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -34,11 +42,23 @@
 			name = "Embed Watch Content";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E00B /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1000000000000000000B004 /* PlemyWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A1000000000000000000F001 /* Plemy.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Plemy.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F002 /* Plemy Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Plemy Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000F003 /* PlemyWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlemyWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -55,6 +75,16 @@
 		A1000000000000000000C003 /* PlemyWatch */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = PlemyWatch;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000C004 /* PlemyWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PlemyWidgets;
+			sourceTree = "<group>";
+		};
+		A1000000000000000000C005 /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -76,6 +106,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E009 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -85,6 +122,8 @@
 				A1000000000000000000C001 /* Plemy */,
 				A1000000000000000000C002 /* Config */,
 				A1000000000000000000C003 /* PlemyWatch */,
+				A1000000000000000000C004 /* PlemyWidgets */,
+				A1000000000000000000C005 /* Shared */,
 				A1000000000000000000A003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -94,6 +133,7 @@
 			children = (
 				A1000000000000000000F001 /* Plemy.app */,
 				A1000000000000000000F002 /* Plemy Watch App.app */,
+				A1000000000000000000F003 /* PlemyWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -109,14 +149,17 @@
 				A1000000000000000000E002 /* Frameworks */,
 				A1000000000000000000E003 /* Resources */,
 				A1000000000000000000E007 /* Embed Watch Content */,
+				A1000000000000000000E00B /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
 				A10000000000000000005001 /* PBXTargetDependency */,
+				A10000000000000000005002 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000C001 /* Plemy */,
+				A1000000000000000000C005 /* Shared */,
 			);
 			name = Plemy;
 			packageProductDependencies = (
@@ -149,6 +192,29 @@
 			productReference = A1000000000000000000F002 /* Plemy Watch App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		A10000000000000000001003 /* PlemyWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000002004 /* Build configuration list for PBXNativeTarget "PlemyWidgets" */;
+			buildPhases = (
+				A1000000000000000000E008 /* Sources */,
+				A1000000000000000000E009 /* Frameworks */,
+				A1000000000000000000E00A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000C004 /* PlemyWidgets */,
+				A1000000000000000000C005 /* Shared */,
+			);
+			name = PlemyWidgets;
+			packageProductDependencies = (
+			);
+			productName = PlemyWidgets;
+			productReference = A1000000000000000000F003 /* PlemyWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -163,6 +229,9 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					A10000000000000000001002 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A10000000000000000001003 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -187,6 +256,7 @@
 			targets = (
 				A10000000000000000001001 /* Plemy */,
 				A10000000000000000001002 /* Plemy Watch App */,
+				A10000000000000000001003 /* PlemyWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -200,6 +270,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1000000000000000000E006 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000E00A /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -223,6 +300,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E008 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -231,6 +315,12 @@
 			platformFilter = ios;
 			target = A10000000000000000001002 /* Plemy Watch App */;
 			targetProxy = A10000000000000000006001 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000005002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			platformFilter = ios;
+			target = A10000000000000000001003 /* PlemyWidgets */;
+			targetProxy = A10000000000000000006002 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -354,6 +444,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Config/Plemy-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Config/Plemy-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -405,6 +497,8 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]" = "Config/Plemy-iOS.entitlements";
+				"CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]" = "Config/Plemy-iOS.entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_APP_SANDBOX = YES;
@@ -519,6 +613,72 @@
 			};
 			name = Release;
 		};
+		A10000000000000000004005 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Plemy;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.plemy.Plemy.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A10000000000000000004006 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Plemy;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.plemy.Plemy.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -545,6 +705,15 @@
 			buildConfigurations = (
 				A10000000000000000004003 /* Debug */,
 				A10000000000000000004004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000002004 /* Build configuration list for PBXNativeTarget "PlemyWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000004005 /* Debug */,
+				A10000000000000000004006 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

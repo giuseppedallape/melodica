@@ -244,23 +244,41 @@ private struct PlaybackConnection: ViewModifier {
     func body(content: Content) -> some View {
         content
             .task {
-                downloads.attach(to: library.server)
-                player.attach(to: library.server)
-                player.sourceResolver = { [downloads, settings, network, server = library.server] track in
-                    // Downloaded beats streaming; otherwise the quality for the current network.
-                    if let local = downloads.localFile(for: track) {
-                        return .init(open: server.audioSource(for: track, quality: local.quality, localFile: local.url), quality: local.quality)
-                    }
-                    let quality = network.isExpensive ? settings.cellularQuality : settings.wifiQuality
-                    return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality)
-                }
-                player.options = { [settings] in (settings.normalizesVolume, settings.crossfade) }
-                await player.restoreQueue(for: library.server.machineIdentifier)
+                await PlaybackWiring.wire(player: player, library: library, downloads: downloads, settings: settings, network: network)
             }
+            // The widgets follow the song, and get the library's shelves when the app opens.
+            .onChange(of: player.currentID) { WidgetSync.shared.playerChanged(player, library: library) }
+            .onChange(of: player.isPlaying) { WidgetSync.shared.playerChanged(player, library: library) }
+            .task { await WidgetSync.shared.refreshLibrary(library) }
             .onChange(of: scenePhase) { _, phase in
-                if phase != .active { player.saveNow() }
+                if phase != .active {
+                    player.saveNow()
+                    WidgetSync.shared.playerChanged(player, library: library)
+                } else {
+                    Task { await WidgetSync.shared.refreshLibrary(library) }
+                }
             }
             .onDisappear { player.stop() }
+    }
+}
+
+/// Points the player and the downloads at the library's server and restores the queue.
+/// From the tabs as they appear, or from a widget's button before any window exists.
+@MainActor
+enum PlaybackWiring {
+    static func wire(player: PlayerModel, library: Library, downloads: DownloadManager, settings: AppSettings, network: NetworkMonitor) async {
+        downloads.attach(to: library.server)
+        player.attach(to: library.server)
+        player.sourceResolver = { [downloads, settings, network, server = library.server] track in
+            // Downloaded beats streaming; otherwise the quality for the current network.
+            if let local = downloads.localFile(for: track) {
+                return .init(open: server.audioSource(for: track, quality: local.quality, localFile: local.url), quality: local.quality)
+            }
+            let quality = network.isExpensive ? settings.cellularQuality : settings.wifiQuality
+            return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality)
+        }
+        player.options = { [settings] in (settings.normalizesVolume, settings.crossfade) }
+        await player.restoreQueue(for: library.server.machineIdentifier)
     }
 }
 
@@ -274,6 +292,8 @@ extension View {
 private struct PlayerChrome: ViewModifier {
     @Environment(PlayerModel.self) private var player
     @Environment(AppSettings.self) private var settings
+    @Environment(Library.self) private var library
+    @Environment(PageRouter.self) private var router: PageRouter?
     @State private var showsNowPlaying = false
     /// The player zooms out of the mini player and back into it.
     @Namespace private var playerZoom
@@ -293,6 +313,28 @@ private struct PlayerChrome: ViewModifier {
             #endif
             // On the Mac the player is in the toolbar (`MacRootView`); only the HUD is shared.
             .overlay { noticeHUD }
+            // Widgets: an album, an artist, or the player.
+            .onOpenURL { url in
+                guard let link = DeepLink(url) else { return }
+                open(link)
+            }
+    }
+
+    private func open(_ link: DeepLink) {
+        switch link {
+        case .nowPlaying:
+            #if os(iOS)
+            if player.current != nil { showsNowPlaying = true }
+            #endif
+        case .album(let key), .artist(let key):
+            #if os(iOS)
+            showsNowPlaying = false
+            #endif
+            Task {
+                guard let item = try? await library.server.metadata(key) else { return }
+                router?.open(item.kind == .artist ? .artist(ArtistPage(artist: item, fallbackArtwork: nil)) : .item(item))
+            }
+        }
     }
 
     /// Brief confirmation after Play Next / Add to Queue, then fades away.
