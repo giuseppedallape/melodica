@@ -381,7 +381,8 @@ private struct TopAlbumsView: View {
         } else {
             let most = max(albums.compactMap(\.plays).max() ?? 1, 1)
             VStack(alignment: .leading, spacing: family == .systemLarge ? 8 : 6) {
-                WidgetHeader(title: "Top This Month", systemImage: "chart.bar.fill")
+                WidgetHeader(title: entry.snapshot.topIsAllTime == true ? "Most Played" : "Top This Month",
+                             systemImage: "chart.bar.fill")
                 VStack(spacing: 0) {
                     ForEach(Array(albums.enumerated()), id: \.element.id) { rank, album in
                         ChartRow(rank: rank + 1, album: album, share: Double(album.plays ?? 0) / Double(most),

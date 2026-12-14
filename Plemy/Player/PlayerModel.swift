@@ -117,7 +117,11 @@ final class PlayerModel {
     }
 
     func attach(to server: any MusicServer) {
-        if self.server?.id != server.id { stop() }
+        if self.server?.id != server.id {
+            // Another server: this one's queue is kept for when it's back.
+            saveNow()
+            stop()
+        }
         self.server = server
     }
 
@@ -454,8 +458,8 @@ final class PlayerModel {
     /// Brings back the last queue, paused at the saved position. Only if nothing is
     /// playing yet and the queue belongs to this server.
     func restoreQueue(for serverID: String) async {
-        guard currentID == nil, let snapshot = await QueueStore.read(),
-              snapshot.serverID == serverID, !snapshot.entries.isEmpty, currentID == nil else { return }
+        guard currentID == nil, let snapshot = await QueueStore.read(serverID: serverID),
+              !snapshot.entries.isEmpty, currentID == nil else { return }
         queue = snapshot.entries
         originalOrder = snapshot.originalOrder
         isShuffled = snapshot.isShuffled

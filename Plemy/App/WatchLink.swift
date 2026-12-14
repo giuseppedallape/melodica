@@ -37,9 +37,11 @@ final class WatchLink {
         WCSession.default.activate()
     }
 
-    /// `nil` token tells the Watch the iPhone signed out.
-    func sendCredentials(token: String?, serverID: String?) {
-        credentials = [WatchSync.token: token ?? "", WatchSync.serverID: serverID ?? ""]
+    /// The server the iPhone has open: Plex (its account token and server), or a Jellyfin
+    /// or Subsonic `session`. No token and no session tells the Watch the iPhone signed out.
+    func sendCredentials(token: String?, serverID: String?, session: RemoteServerSession? = nil) {
+        let json = session.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) }
+        credentials = [WatchSync.token: token ?? "", WatchSync.serverID: serverID ?? "", WatchSync.session: json ?? ""]
         pushCredentials()
     }
 
@@ -78,7 +80,7 @@ final class WatchLink {
     #else
     // No Watch on the Mac.
     func activate() {}
-    func sendCredentials(token: String?, serverID: String?) {}
+    func sendCredentials(token: String?, serverID: String?, session: RemoteServerSession? = nil) {}
     func download(_ keys: [String]) {}
     func remove(_ keys: [String]) {}
     #endif

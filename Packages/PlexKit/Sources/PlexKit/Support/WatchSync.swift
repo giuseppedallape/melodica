@@ -8,6 +8,8 @@ public enum WatchSync {
     public static let token = "token"
     /// The server the iPhone uses (`PlexResource.clientIdentifier`).
     public static let serverID = "serverID"
+    /// JSON of a `RemoteServerSession` when the iPhone has Jellyfin or Subsonic open, "" on Plex.
+    public static let session = "session"
 
     // iPhone → Watch, user info (queued, delivered in order).
     /// `[String]` rating keys to download on the Watch.

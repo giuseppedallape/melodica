@@ -141,6 +141,16 @@
         }
       }
     },
+    "Most Played" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I più ascoltati"
+          }
+        }
+      }
+    },
     "Next" : {
       "localizations" : {
         "it" : {

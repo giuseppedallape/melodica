@@ -295,6 +295,11 @@ public struct JellyfinMusicServer: MusicServer {
         return transcodeURL(track, bitrate: bitrate, offset: 0)
     }
 
+    public func streamURL(for track: PlexMetadata, quality: PlaybackQuality) async -> URL? {
+        guard let bitrate = quality.bitrate else { return originalURL(track) }
+        return transcodeURL(track, bitrate: bitrate, offset: 0)
+    }
+
     #if !os(watchOS)
     public func audioSource(for track: PlexMetadata, quality: PlaybackQuality, localFile: URL?)
         -> @Sendable () async throws -> any AudioTrackSource {

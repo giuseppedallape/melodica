@@ -20,9 +20,9 @@ struct WatchArtistsView: View {
         }
         .navigationTitle("Artists")
         .task {
-            guard let section = model.section else { return }
-            for await artists in model.list("artists-\(section.key)", maxAge: CachePolicy.library, fetch: {
-                try await $0.artists(in: section)
+            guard let library = model.server?.libraryID else { return }
+            for await artists in model.list("artists-\(library)", maxAge: CachePolicy.library, fetch: {
+                try await $0.artists(limit: nil)
             }) {
                 sections = LetterSection.group(artists)
             }
@@ -116,9 +116,9 @@ struct WatchAlbumsView: View {
         }
         .navigationTitle("Albums")
         .task {
-            guard let section = model.section else { return }
-            for await albums in model.list("albums-\(section.key)", maxAge: CachePolicy.library, fetch: {
-                try await $0.albums(in: section)
+            guard let library = model.server?.libraryID else { return }
+            for await albums in model.list("albums-\(library)", maxAge: CachePolicy.library, fetch: {
+                try await $0.albums(start: 0, limit: nil)
             }) {
                 sections = LetterSection.group(albums)
             }
@@ -366,7 +366,7 @@ struct WatchTrackListView: View {
         /// Already on the Watch (downloads).
         case local([PlexMetadata])
         /// From the server, through the list cache.
-        case remote(key: String, maxAge: TimeInterval, fetch: (PlexServerClient) async throws -> [PlexMetadata])
+        case remote(key: String, maxAge: TimeInterval, fetch: (any MusicServer) async throws -> [PlexMetadata])
     }
 
     let title: String

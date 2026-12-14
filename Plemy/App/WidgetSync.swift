@@ -19,6 +19,7 @@ final class WidgetSync {
     // MARK: Now playing
 
     func playerChanged(_ player: PlayerModel, library: Library) {
+        follow(library)
         guard let track = player.current else { return } // the last song stays, to resume
         let path = track.artworkPath
         let albumKey = track.parentRatingKey
@@ -57,6 +58,7 @@ final class WidgetSync {
         guard !refreshing else { return }
         refreshing = true
         defer { refreshing = false }
+        follow(library)
 
         let ofTheDay = HomeComponent(.albumOfTheDay)
         let recent = HomeComponent(.recentlyPlayed, count: 12)
@@ -80,6 +82,7 @@ final class WidgetSync {
             }
             albums += shelf.items
         }
+        snapshot.topIsAllTime = !library.server.capabilities.contains(.playHistory)
         if let favorites = try? await library.server.favoriteTracks(limit: 500) {
             snapshot.favoritesCount = favorites.count
         }
@@ -90,6 +93,18 @@ final class WidgetSync {
             await saveCover(album.artworkPath, key: album.ratingKey, library: library)
         }
         save(reloading: [WidgetKinds.albumOfTheDay, WidgetKinds.recent, WidgetKinds.top])
+    }
+
+    /// Another server than the snapshot's: its albums and song mean nothing here (their
+    /// links would open the wrong thing), so the widgets start over, empty until refreshed.
+    private func follow(_ library: Library) {
+        let id = library.server.id
+        guard snapshot.serverID != id else { return }
+        snapshot = WidgetSnapshot()
+        snapshot.serverID = id
+        save(reloading: [WidgetKinds.nowPlaying, WidgetKinds.albumOfTheDay, WidgetKinds.recent,
+                         WidgetKinds.top, WidgetKinds.favorites])
+        reloadControls()
     }
 
     private func widgetAlbum(_ album: PlexMetadata, library: Library) async -> WidgetAlbum {

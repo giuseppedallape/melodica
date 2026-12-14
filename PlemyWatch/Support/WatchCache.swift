@@ -85,7 +85,7 @@ final class ArtworkCache {
         return memory.object(forKey: Self.key(path, pixels) as NSString)
     }
 
-    func image(for path: String, pixels: Int, server: PlexServerClient?) async -> UIImage? {
+    func image(for path: String, pixels: Int, server: (any MusicServer)?) async -> UIImage? {
         let key = Self.key(path, pixels)
         if let image = memory.object(forKey: key as NSString) { return image }
         if let task = inFlight[key] { return await task.value }

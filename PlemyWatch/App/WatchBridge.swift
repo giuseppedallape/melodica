@@ -7,7 +7,7 @@ import WatchConnectivity
 /// Receives the account and download requests from the iPhone, and reports back what is
 /// downloaded on the Watch so the iPhone can show it.
 final class WatchBridge {
-    var onCredentials: ((String?, String?) -> Void)?
+    var onCredentials: ((String?, String?, RemoteServerSession?) -> Void)?
     var onDownloadRequest: (([String]) -> Void)?
     var onRemoveRequest: (([String]) -> Void)?
 
@@ -36,7 +36,7 @@ final class WatchBridge {
 
     private func handle(_ event: WatchSessionDelegate.Event) {
         switch event {
-        case let .credentials(token, serverID): onCredentials?(token, serverID)
+        case let .credentials(token, serverID, session): onCredentials?(token, serverID, session)
         case let .download(keys): onDownloadRequest?(keys)
         case let .remove(keys): onRemoveRequest?(keys)
         }
@@ -47,7 +47,7 @@ final class WatchBridge {
 /// pass only Sendable values on.
 nonisolated final class WatchSessionDelegate: NSObject, WCSessionDelegate, Sendable {
     enum Event: Sendable {
-        case credentials(token: String?, serverID: String?)
+        case credentials(token: String?, serverID: String?, session: RemoteServerSession?)
         case download([String])
         case remove([String])
     }
@@ -78,9 +78,12 @@ nonisolated final class WatchSessionDelegate: NSObject, WCSessionDelegate, Senda
 
     private func deliver(_ context: [String: Any]) {
         guard context.keys.contains(WatchSync.token) else { return }
+        let session = (context[WatchSync.session] as? String)
+            .flatMap { try? JSONDecoder().decode(RemoteServerSession.self, from: Data($0.utf8)) }
         onEvent(.credentials(
             token: context[WatchSync.token] as? String,
-            serverID: context[WatchSync.serverID] as? String
+            serverID: context[WatchSync.serverID] as? String,
+            session: session
         ))
     }
 }

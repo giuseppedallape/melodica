@@ -74,29 +74,53 @@ nonisolated struct QueueSnapshot: Codable, Sendable {
     let originalOrder: [QueueEntry]?
 }
 
-/// Persists the queue as JSON in Application Support. Reads and writes happen off the main thread.
+/// Persists the queue as JSON in Application Support, one file per server, so switching
+/// server and back finds each one's queue. Reads and writes happen off the main thread.
 enum QueueStore {
-    nonisolated private static var url: URL {
+    nonisolated private static var folder: URL {
+        URL.applicationSupportDirectory.appending(path: "Queues", directoryHint: .isDirectory)
+    }
+
+    nonisolated private static func url(for serverID: String) -> URL {
+        let name = serverID.map { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "." ? String($0) : "_" }.joined()
+        return folder.appending(path: name + ".json")
+    }
+
+    /// Where the one queue lived before there was one per server.
+    nonisolated private static var legacyURL: URL {
         URL.applicationSupportDirectory.appending(path: "queue.json")
     }
 
     @concurrent
     nonisolated static func write(_ snapshot: QueueSnapshot) async {
         do {
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try JSONEncoder().encode(snapshot).write(to: url, options: .atomic)
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try JSONEncoder().encode(snapshot).write(to: url(for: snapshot.serverID), options: .atomic)
         } catch {
             // Losing the saved queue is harmless; never interrupt playback for it.
         }
     }
 
     @concurrent
-    nonisolated static func read() async -> QueueSnapshot? {
-        guard let data = try? Data(contentsOf: url) else { return nil }
-        return try? JSONDecoder().decode(QueueSnapshot.self, from: data)
+    nonisolated static func read(serverID: String) async -> QueueSnapshot? {
+        for file in [url(for: serverID), legacyURL] {
+            if let data = try? Data(contentsOf: file),
+               let snapshot = try? JSONDecoder().decode(QueueSnapshot.self, from: data),
+               snapshot.serverID == serverID {
+                return snapshot
+            }
+        }
+        return nil
     }
 
+    /// Forgets every server's queue (signing out).
     nonisolated static func clear() {
-        try? FileManager.default.removeItem(at: url)
+        try? FileManager.default.removeItem(at: folder)
+        try? FileManager.default.removeItem(at: legacyURL)
+    }
+
+    /// Forgets one server's queue.
+    nonisolated static func clear(serverID: String) {
+        try? FileManager.default.removeItem(at: url(for: serverID))
     }
 }

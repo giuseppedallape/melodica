@@ -19,9 +19,9 @@ final class WatchPlayer {
         return queue[index]
     }
 
-    @ObservationIgnored var server: PlexServerClient?
+    @ObservationIgnored var server: (any MusicServer)?
     /// The downloaded file, or a stream at the Watch's streaming quality.
-    @ObservationIgnored var urlResolver: ((PlexMetadata) -> URL?)?
+    @ObservationIgnored var urlResolver: ((PlexMetadata) async -> URL?)?
 
     @ObservationIgnored private let player = AVQueuePlayer()
     /// Bumped whenever the queue or position is reset, so slow item preparation
@@ -160,11 +160,8 @@ final class WatchPlayer {
     private func makeItem(at index: Int) async -> AVPlayerItem? {
         guard queue.indices.contains(index) else { return nil }
         let track = queue[index]
-        guard let url = urlResolver?(track) ?? server?.directStreamURL(for: track) else { return nil }
-        // Plex only serves a transcode after a decision request for its session.
-        if PlexServerClient.isTranscode(url), let server {
-            await server.prepareTranscode(url)
-        }
+        // A downloaded file, or the server's stream (transcodes already started by it).
+        guard let url = await urlResolver?(track) else { return nil }
         let item = AVPlayerItem(url: url)
         itemIndices[ObjectIdentifier(item)] = index
         return item

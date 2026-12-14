@@ -10,6 +10,10 @@ nonisolated struct WidgetSnapshot: Codable, Sendable {
     /// Most played this month, most first.
     var top: [WidgetAlbum] = []
     var favoritesCount: Int?
+    /// Servers without a play history (Jellyfin, Subsonic) count every play, not the month's.
+    var topIsAllTime: Bool?
+    /// The server it all comes from: a switch of server starts a new snapshot.
+    var serverID: String?
     var updated = Date.distantPast
 
     static let empty = WidgetSnapshot()
@@ -82,10 +86,12 @@ nonisolated enum WidgetStore {
         try? data.write(to: file, options: .atomic)
     }
 
-    /// An album's cover, by its rating key (the file name is the key, digits only).
+    /// An album's cover, by its id (Plex's digits, Jellyfin's hex, Navidrome's letters…):
+    /// anything outside letters, digits and dashes becomes "_" in the file name.
     static func cover(for albumKey: String?) -> URL? {
-        guard let albumKey, !albumKey.isEmpty, albumKey.allSatisfy(\.isNumber) else { return nil }
-        return coversFolder?.appending(path: albumKey + ".jpg")
+        guard let albumKey, !albumKey.isEmpty, albumKey.count <= 120 else { return nil }
+        let name = String(albumKey.map { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") ? $0 : "_" })
+        return coversFolder?.appending(path: name + ".jpg")
     }
 }
 

@@ -192,7 +192,7 @@ final class AppModel {
             save(SavedSession(resource: resource, connection: connection, section: plex.section))
         }
         phase = .ready(library)
-        watchLink?.sendCredentials(token: token, serverID: resource.clientIdentifier)
+        syncWatch()
     }
 
     func retry() async {
@@ -285,7 +285,6 @@ final class AppModel {
         forgetCredentials(kind)
         guard wasOpen else { return }
         UserDefaults.standard.removeObject(forKey: Keys.activeServer)
-        QueueStore.clear()
         if let next = ServerKind.allCases.first(where: { account(for: $0) != nil }) {
             await switchTo(next)
         } else {
@@ -300,7 +299,6 @@ final class AppModel {
             UserDefaults.standard.removeObject(forKey: Keys.selectedServer)
             UserDefaults.standard.removeObject(forKey: Keys.plexUserName)
             keychain.set(nil, for: Keys.lastSession)
-            watchLink?.sendCredentials(token: nil, serverID: nil)
             accountToken = nil
             user = nil
             servers = []
@@ -310,6 +308,24 @@ final class AppModel {
             keychain.set(nil, for: Keys.subsonic)
         }
         accountsVersion += 1
+        syncWatch()
+    }
+
+    /// Tells the Watch which server to use: the one open here, Plex or not.
+    func syncWatch() {
+        let token = accountToken ?? keychain.string(for: Keys.accountToken)
+        let plexServer = UserDefaults.standard.string(forKey: Keys.selectedServer)
+        var session: RemoteServerSession?
+        switch library?.server {
+        case let server as JellyfinMusicServer:
+            session = .jellyfin(url: server.client.baseURL, deviceID: server.client.deviceID, serverID: server.serverID,
+                                serverName: server.name, session: server.session, library: server.library)
+        case let server as SubsonicMusicServer:
+            session = .subsonic(url: server.client.baseURL, serverName: server.name, credentials: server.client.credentials)
+        default:
+            break
+        }
+        watchLink?.sendCredentials(token: token, serverID: plexServer, session: session)
     }
 
     // MARK: Servers
@@ -378,6 +394,7 @@ final class AppModel {
         do {
             _ = try await client.ping()
             phase = .ready(Library(server: SubsonicMusicServer(client: client, serverName: login.serverName)))
+            syncWatch()
         } catch PlexError.unauthorized {
             await forget(.subsonic)
         } catch {
@@ -403,6 +420,7 @@ final class AppModel {
             let server = JellyfinMusicServer(client: client, session: login.session, serverID: login.serverID,
                                              serverName: login.serverName, library: login.library)
             phase = .ready(Library(server: server))
+            syncWatch()
         } catch {
             failOrGoOffline(error)
         }

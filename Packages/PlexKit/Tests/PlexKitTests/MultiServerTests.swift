@@ -1,0 +1,37 @@
+import Foundation
+import Testing
+@testable import PlexKit
+
+/// What keeps several servers apart: download keys and the session handed to the Watch.
+struct MultiServerTests {
+    private func record(_ ratingKey: String, server: String) -> DownloadRecord {
+        DownloadRecord(track: PlexMetadata(ratingKey: ratingKey, type: "track", title: ratingKey), serverID: server,
+                       quality: .original, fileName: "\(ratingKey).flac", bytes: 1, addedAt: .now)
+    }
+
+    @Test func oldDownloadIndexesAreRekeyedByServer() {
+        // Before: keyed by the bare rating key.
+        let old = ["42": record("42", server: "plex-abc"), "x9": record("x9", server: "subsonic-host-me")]
+        let rekeyed = PlexDownloadManager.rekeyed(old)
+        #expect(Set(rekeyed.keys) == ["plex-abc~42", "subsonic-host-me~x9"])
+        // Already rekeyed: unchanged.
+        #expect(PlexDownloadManager.rekeyed(rekeyed).keys.sorted() == rekeyed.keys.sorted())
+    }
+
+    @Test func sameIdOnTwoServersIsTwoDownloads() {
+        let a = PlexDownloadManager.key(record("7", server: "plex-abc"))
+        let b = PlexDownloadManager.key(record("7", server: "jellyfin-def"))
+        #expect(a != b)
+    }
+
+    @Test func watchSessionRoundTrips() throws {
+        let session = RemoteServerSession.subsonic(
+            url: URL(string: "https://music.example")!, serverName: "Navidrome",
+            credentials: SubsonicClient.Credentials(user: "me", password: "pw"))
+        let data = try JSONEncoder().encode(session)
+        #expect(!String(decoding: data, as: UTF8.self).contains("\"pw\""))
+        let decoded = try JSONDecoder().decode(RemoteServerSession.self, from: data)
+        #expect(decoded == session)
+        #expect(decoded.makeServer().id == "subsonic-music.example-me")
+    }
+}

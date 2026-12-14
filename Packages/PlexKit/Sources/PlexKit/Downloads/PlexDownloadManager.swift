@@ -5,8 +5,13 @@ import OSLog
 /// Downloads tracks for offline listening. Shared by the iPhone, iPad, Mac and Watch apps.
 ///
 /// Uses a background `URLSession`, so downloads continue while the app is suspended or
-/// closed. Each task's `taskDescription` is the track's rating key; the index on disk
-/// remembers what was requested, so unfinished downloads are resumed on the next launch.
+/// closed. Each task's `taskDescription` is the download's key (`server~ratingKey`); the
+/// index on disk remembers what was requested, so unfinished downloads are resumed on the
+/// next launch.
+///
+/// Downloads from every server are kept, but the lists (`completed`, `pending`, `albums`)
+/// show only the attached server's: ids of different servers mean different songs. With
+/// no server attached (offline), they show everything.
 @MainActor
 @Observable
 public final class PlexDownloadManager {
@@ -26,9 +31,17 @@ public final class PlexDownloadManager {
         public let tracks: [PlexMetadata]
     }
 
-    public private(set) var completed: [String: DownloadRecord] = [:]
-    public private(set) var pending: [String: DownloadRecord] = [:]
-    public private(set) var progress: [String: Double] = [:]
+    /// Every download, by `Self.key(server:ratingKey:)`.
+    private var completedByKey: [String: DownloadRecord] = [:]
+    private var pendingByKey: [String: DownloadRecord] = [:]
+    private var progress: [String: Double] = [:]
+    /// The attached server's id, observed (the server itself isn't).
+    private var scope: String?
+
+    /// The attached server's finished downloads, by rating key.
+    public var completed: [String: DownloadRecord] { scoped(completedByKey) }
+    /// The attached server's downloads still running or waiting, by rating key.
+    public var pending: [String: DownloadRecord] { scoped(pendingByKey) }
     public private(set) var failedCount = 0
 
     @ObservationIgnored public private(set) var server: (any MusicServer)?
@@ -59,8 +72,8 @@ public final class PlexDownloadManager {
         self.allowsCellular = allowsCellular
         DownloadFiles.prepareFolders()
         let index = DownloadFiles.loadIndex()
-        completed = index.completed
-        pending = index.pending
+        completedByKey = Self.rekeyed(index.completed)
+        pendingByKey = Self.rekeyed(index.pending)
 
         let delegate = DownloadSessionDelegate { @Sendable [weak self] event in
             Task { @MainActor in self?.handle(event) }
@@ -76,37 +89,65 @@ public final class PlexDownloadManager {
     /// app was force-quit (the system drops their tasks).
     public func attach(to server: any MusicServer) {
         self.server = server
+        scope = server.id
         Task {
             let running = Set(await session.allTasks.compactMap(\.taskDescription))
-            active = running.intersection(pending.keys)
-            waiting = pending.values
-                .filter { !running.contains($0.track.ratingKey) && $0.serverID == server.id }
-                .sorted { $0.addedAt < $1.addedAt }
-                .map(\.track.ratingKey)
+            active = running.intersection(pendingByKey.keys)
+            waiting = pendingByKey
+                .filter { !running.contains($0.key) && $0.value.serverID == server.id }
+                .sorted { $0.value.addedAt < $1.value.addedAt }
+                .map(\.key)
             pump()
         }
     }
 
+    // MARK: Keys
+
+    /// A download's key: the server and the track, as ids only mean something on their server.
+    nonisolated static func key(server: String, ratingKey: String) -> String { "\(server)~\(ratingKey)" }
+
+    nonisolated static func key(_ record: DownloadRecord) -> String {
+        key(server: record.serverID, ratingKey: record.track.ratingKey)
+    }
+
+    /// Indexes from before keys named the server used the bare rating key.
+    nonisolated static func rekeyed(_ records: [String: DownloadRecord]) -> [String: DownloadRecord] {
+        Dictionary(records.values.map { (key($0), $0) }) { first, _ in first }
+    }
+
+    /// The key of `track` on the attached server; offline, wherever it was downloaded from.
+    private func key(for track: PlexMetadata) -> String? {
+        if let scope { return Self.key(server: scope, ratingKey: track.ratingKey) }
+        return (completedByKey.first { $0.value.track.ratingKey == track.ratingKey }
+            ?? pendingByKey.first { $0.value.track.ratingKey == track.ratingKey })?.key
+    }
+
+    private func scoped(_ records: [String: DownloadRecord]) -> [String: DownloadRecord] {
+        Dictionary(records.values.filter { scope == nil || $0.serverID == scope }.map { ($0.track.ratingKey, $0) }) { first, _ in first }
+    }
+
     // MARK: Queries
 
+    /// Space taken on this device, every server's downloads included.
     public var totalBytes: Int64 {
-        completed.values.reduce(0) { $0 + $1.bytes }
+        completedByKey.values.reduce(0) { $0 + $1.bytes }
     }
 
     public func state(of track: PlexMetadata) -> State? {
-        if completed[track.ratingKey] != nil { return .downloaded }
-        if pending[track.ratingKey] != nil { return .downloading(progress[track.ratingKey] ?? 0) }
+        guard let key = key(for: track) else { return nil }
+        if completedByKey[key] != nil { return .downloaded }
+        if pendingByKey[key] != nil { return .downloading(progress[key] ?? 0) }
         return nil
     }
 
     /// For an album or playlist: downloaded when every track is, downloading while any is.
     public func state(of tracks: [PlexMetadata]) -> State? {
         guard !tracks.isEmpty else { return nil }
-        let keys = tracks.map(\.ratingKey)
-        if keys.allSatisfy({ completed[$0] != nil }) { return .downloaded }
-        guard keys.contains(where: { pending[$0] != nil }) else { return nil }
+        let keys = tracks.map { key(for: $0) ?? "" }
+        if keys.allSatisfy({ completedByKey[$0] != nil }) { return .downloaded }
+        guard keys.contains(where: { pendingByKey[$0] != nil }) else { return nil }
         let total = keys.reduce(0.0) { sum, key in
-            sum + (completed[key] != nil ? 1 : (progress[key] ?? 0))
+            sum + (completedByKey[key] != nil ? 1 : (progress[key] ?? 0))
         }
         return .downloading(total / Double(keys.count))
     }
@@ -124,12 +165,12 @@ public final class PlexDownloadManager {
 
     /// The downloaded file and the quality it was saved at.
     public func localFile(for track: PlexMetadata) -> (url: URL, quality: PlaybackQuality)? {
-        guard let record = completed[track.ratingKey], let url = localURL(for: track) else { return nil }
+        guard let key = key(for: track), let record = completedByKey[key], let url = localURL(for: track) else { return nil }
         return (url, record.quality)
     }
 
     public func localURL(for track: PlexMetadata) -> URL? {
-        guard let name = completed[track.ratingKey]?.fileName else { return nil }
+        guard let key = key(for: track), let name = completedByKey[key]?.fileName else { return nil }
         let url = DownloadFiles.root.appending(path: name)
         return FileManager.default.fileExists(atPath: url.path()) ? url : nil
     }
@@ -159,12 +200,13 @@ public final class PlexDownloadManager {
         guard let server else { return }
         let quality = quality()
         var added: [PlexMetadata] = []
-        for track in tracks where completed[track.ratingKey] == nil && pending[track.ratingKey] == nil {
-            let record = DownloadRecord(track: track, serverID: server.id, quality: quality,
-                                        fileName: nil, bytes: 0, addedAt: .now)
-            pending[track.ratingKey] = record
-            progress[track.ratingKey] = 0
-            waiting.append(track.ratingKey)
+        for track in tracks {
+            let key = Self.key(server: server.id, ratingKey: track.ratingKey)
+            guard completedByKey[key] == nil, pendingByKey[key] == nil else { continue }
+            pendingByKey[key] = DownloadRecord(track: track, serverID: server.id, quality: quality,
+                                               fileName: nil, bytes: 0, addedAt: .now)
+            progress[key] = 0
+            waiting.append(key)
             added.append(track)
         }
         guard !added.isEmpty else { return }
@@ -174,15 +216,15 @@ public final class PlexDownloadManager {
     }
 
     public func remove(_ tracks: [PlexMetadata]) {
-        let keys = Set(tracks.map(\.ratingKey))
+        let keys = Set(tracks.compactMap { key(for: $0) })
         cancelTasks(for: keys)
         waiting.removeAll { keys.contains($0) }
         active.subtract(keys)
         for key in keys {
-            if let name = completed.removeValue(forKey: key)?.fileName {
+            if let name = completedByKey.removeValue(forKey: key)?.fileName {
                 try? FileManager.default.removeItem(at: DownloadFiles.root.appending(path: name))
             }
-            pending.removeValue(forKey: key)
+            pendingByKey.removeValue(forKey: key)
             progress.removeValue(forKey: key)
         }
         saveIndex()
@@ -192,8 +234,8 @@ public final class PlexDownloadManager {
         cancelTasks(for: nil)
         waiting = []
         active = []
-        completed = [:]
-        pending = [:]
+        completedByKey = [:]
+        pendingByKey = [:]
         progress = [:]
         failedCount = 0
         try? FileManager.default.removeItem(at: DownloadFiles.root)
@@ -207,24 +249,24 @@ public final class PlexDownloadManager {
     private func pump() {
         while active.count < maxConcurrent, !waiting.isEmpty {
             let key = waiting.removeFirst()
-            guard let record = pending[key] else { continue }
+            guard let record = pendingByKey[key] else { continue }
             active.insert(key)
             Task { await start(record) }
         }
     }
 
     private func start(_ record: DownloadRecord) async {
-        let key = record.track.ratingKey
+        let key = Self.key(record)
         guard let server, let url = await server.downloadURL(for: record.track, quality: record.quality) else {
             handle(.failed(key: key, reason: "No URL"))
             return
         }
         // Removed while the decision request was in flight.
-        guard pending[key] != nil, active.contains(key) else { return }
+        guard pendingByKey[key] != nil, active.contains(key) else { return }
         var request = URLRequest(url: url)
         request.allowsCellularAccess = allowsCellular()
         let task = session.downloadTask(with: request)
-        task.taskDescription = record.track.ratingKey
+        task.taskDescription = key
         if let size = expectedBytes(for: record) {
             task.countOfBytesClientExpectsToReceive = size
         }
@@ -239,14 +281,14 @@ public final class PlexDownloadManager {
     private func handle(_ event: DownloadSessionDelegate.Event) {
         switch event {
         case let .progress(key, written, expected):
-            guard let record = pending[key] else { return }
+            guard let record = pendingByKey[key] else { return }
             // Transcoded files don't announce their size: estimate from duration and bitrate.
             let total = expected > 0 ? expected : (expectedBytes(for: record) ?? 0)
             guard total > 0 else { return }
             progress[key] = min(Double(written) / Double(total), 0.99)
 
         case let .finished(key, file, bytes):
-            guard var record = pending.removeValue(forKey: key) else {
+            guard var record = pendingByKey.removeValue(forKey: key) else {
                 try? FileManager.default.removeItem(at: file)
                 return
             }
@@ -258,7 +300,7 @@ public final class PlexDownloadManager {
                 try FileManager.default.moveItem(at: file, to: destination)
                 record.fileName = name
                 record.bytes = bytes
-                completed[key] = record
+                completedByKey[key] = record
             } catch {
                 log.error("Could not store download \(key, privacy: .public): \(error.localizedDescription, privacy: .public)")
                 failedCount += 1
@@ -269,7 +311,7 @@ public final class PlexDownloadManager {
             saveIndex()
 
         case let .failed(key, reason):
-            guard pending.removeValue(forKey: key) != nil else { return }
+            guard pendingByKey.removeValue(forKey: key) != nil else { return }
             log.error("Download \(key, privacy: .public) failed: \(reason, privacy: .public)")
             progress.removeValue(forKey: key)
             failedCount += 1
@@ -289,7 +331,7 @@ public final class PlexDownloadManager {
     }
 
     private func saveIndex() {
-        let index = DownloadIndex(completed: completed, pending: pending)
+        let index = DownloadIndex(completed: completedByKey, pending: pendingByKey)
         Task.detached(priority: .utility) { DownloadFiles.save(index) }
     }
 

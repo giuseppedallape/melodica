@@ -72,6 +72,8 @@ public protocol MusicServer: Sendable {
     func waveform(for track: PlexMetadata, samples: Int) async -> [Double]?
     /// A URL to download `track` at `quality` over plain HTTP, ready to fetch.
     func downloadURL(for track: PlexMetadata, quality: PlaybackQuality) async -> URL?
+    /// A URL `AVPlayer` can stream `track` from at `quality` (the Watch's player), ready to play.
+    func streamURL(for track: PlexMetadata, quality: PlaybackQuality) async -> URL?
     #if !os(watchOS)
     /// How `AudioEnginePlayer` opens `track`: a downloaded file, the original or a transcode.
     func audioSource(for track: PlexMetadata, quality: PlaybackQuality, localFile: URL?)

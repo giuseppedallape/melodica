@@ -4,8 +4,10 @@ import WatchKit
 
 /// Everything the Watch app knows: account, server, settings, downloads and player.
 ///
-/// The account comes from the iPhone over WatchConnectivity; when the iPhone app isn't
-/// around, the user can link the Watch with a 4-character code at plex.tv/link.
+/// The server comes from the iPhone over WatchConnectivity: Plex (the account, then the
+/// server found through plex.tv) or the Jellyfin or Subsonic session the iPhone has open.
+/// Without the iPhone app around, the user can link the Watch to Plex with a 4-character
+/// code at plex.tv/link.
 @Observable
 final class WatchModel {
     enum Phase: Equatable {
@@ -20,8 +22,7 @@ final class WatchModel {
     }
 
     private(set) var phase: Phase = .launching
-    private(set) var server: PlexServerClient?
-    private(set) var section: PlexLibrarySection?
+    private(set) var server: (any MusicServer)?
 
     let settings: WatchSettings
     let downloads: PlexDownloadManager
@@ -40,6 +41,8 @@ final class WatchModel {
         static let queuedDownloads = "watch.queuedDownloads"
         static let queuedRemovals = "watch.queuedRemovals"
         static let connection = "plex.lastConnection"
+        /// The Jellyfin or Subsonic server the iPhone has open (Plex when absent).
+        static let session = "server.session"
     }
 
     /// The last connection that worked, so the next launch opens the library at once.
@@ -62,9 +65,11 @@ final class WatchModel {
 
         player.urlResolver = { [downloads, settings, weak self] track in
             if let local = downloads.localURL(for: track) { return local }
-            return self?.server?.streamURL(for: track, quality: settings.streamingQuality)
+            return await self?.server?.streamURL(for: track, quality: settings.streamingQuality)
         }
-        bridge.onCredentials = { [weak self] token, serverID in self?.receive(token: token, serverID: serverID) }
+        bridge.onCredentials = { [weak self] token, serverID, session in
+            self?.receive(token: token, serverID: serverID, session: session)
+        }
         bridge.onDownloadRequest = { [weak self] keys in self?.requestDownloads(keys) }
         bridge.onRemoveRequest = { [weak self] keys in self?.requestRemovals(keys) }
         trackDownloadsForStatus()
@@ -75,12 +80,14 @@ final class WatchModel {
     func start() async {
         guard phase == .launching else { return }
         bridge.activate()
-        if let token = keychain.string(for: Keys.token) {
+        if let session = savedSession() {
+            use(session.makeServer())
+        } else if let token = keychain.string(for: Keys.token) {
             if let saved = savedConnection() {
                 // Open straight away on the last connection; check it in the background.
-                use(PlexServerClient(name: saved.name, machineIdentifier: saved.machineIdentifier,
-                                     baseURL: saved.url, token: saved.token, client: clientInfo),
-                    section: saved.section)
+                use(PlexMusicServer(client: PlexServerClient(name: saved.name, machineIdentifier: saved.machineIdentifier,
+                                                             baseURL: saved.url, token: saved.token, client: clientInfo),
+                                    section: saved.section))
                 await verifySavedConnection(token: token)
             } else {
                 await connect(token: token)
@@ -91,7 +98,9 @@ final class WatchModel {
     }
 
     func retry() async {
-        if let token = keychain.string(for: Keys.token) {
+        if let session = savedSession() {
+            use(session.makeServer())
+        } else if let token = keychain.string(for: Keys.token) {
             await connect(token: token)
         } else {
             phase = .needsAccount
@@ -100,20 +109,41 @@ final class WatchModel {
 
     // MARK: Account
 
-    /// From the iPhone. An empty token means the iPhone signed out.
-    private func receive(token: String?, serverID: String?) {
+    /// From the iPhone: the Plex account, and the Jellyfin or Subsonic server when that's
+    /// what the iPhone has open. Neither means the iPhone signed out.
+    private func receive(token: String?, serverID: String?, session: RemoteServerSession?) {
         if let serverID, !serverID.isEmpty {
             UserDefaults.standard.set(serverID, forKey: Keys.serverID)
         }
-        guard let token, !token.isEmpty else {
-            if keychain.string(for: Keys.token) != nil { signOut() }
+        let token = token.flatMap { $0.isEmpty ? nil : $0 }
+        let tokenChanged = token != keychain.string(for: Keys.token)
+        if let token { keychain.set(token, for: Keys.token) }
+
+        if let session {
+            guard session != savedSession() || phase != .ready else { return }
+            saveSession(session)
+            linkTask?.cancel()
+            use(session.makeServer())
             return
         }
-        let changed = token != keychain.string(for: Keys.token)
-        guard changed || phase != .ready else { return }
-        keychain.set(token, for: Keys.token)
+        let leftRemote = savedSession() != nil
+        saveSession(nil)
+        guard let token else {
+            if keychain.string(for: Keys.token) != nil || leftRemote { signOut() }
+            return
+        }
+        guard tokenChanged || leftRemote || phase != .ready else { return }
         linkTask?.cancel()
         Task { await connect(token: token) }
+    }
+
+    private func savedSession() -> RemoteServerSession? {
+        keychain.string(for: Keys.session).flatMap { try? JSONDecoder().decode(RemoteServerSession.self, from: Data($0.utf8)) }
+    }
+
+    private func saveSession(_ session: RemoteServerSession?) {
+        let json = session.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) }
+        keychain.set(json, for: Keys.session)
     }
 
     /// Fallback without the iPhone: a short code to enter at plex.tv/link.
@@ -143,10 +173,10 @@ final class WatchModel {
         player.stop()
         keychain.set(nil, for: Keys.token)
         keychain.set(nil, for: Keys.connection)
+        keychain.set(nil, for: Keys.session)
         ListCache.removeAll()
         ArtworkCache.shared.removeAll()
         server = nil
-        section = nil
         phase = .needsAccount
     }
 
@@ -169,7 +199,7 @@ final class WatchModel {
                 phase = .failed(String(localized: "\(resource.name) has no music library."))
                 return
             }
-            use(server, section: section)
+            use(PlexMusicServer(client: server, section: section))
             if let url = connection.url {
                 save(SavedConnection(name: resource.name, machineIdentifier: resource.clientIdentifier, url: url,
                                      token: resource.accessToken ?? token, section: section))
@@ -181,10 +211,10 @@ final class WatchModel {
         }
     }
 
-    private func use(_ server: PlexServerClient, section: PlexLibrarySection) {
+    private func use(_ server: any MusicServer) {
+        if self.server?.id != server.id { player.stop() }
         self.server = server
-        self.section = section
-        downloads.attach(to: PlexMusicServer(client: server, section: section))
+        downloads.attach(to: server)
         player.server = server
         phase = .ready
         processQueuedRequests()
@@ -193,9 +223,9 @@ final class WatchModel {
     /// A quick request to the saved address. If it doesn't answer (away from home, the
     /// server moved), look the server up again without leaving the library.
     private func verifySavedConnection(token: String) async {
-        guard let server else { return }
+        guard let plex = server as? PlexMusicServer else { return }
         let reachable = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { (try? await server.musicSections()) != nil }
+            group.addTask { (try? await plex.client.musicSections()) != nil }
             group.addTask {
                 try? await Task.sleep(for: .seconds(3))
                 return false
@@ -225,9 +255,9 @@ final class WatchModel {
     func list(
         _ key: String,
         maxAge: TimeInterval,
-        fetch: @escaping (PlexServerClient) async throws -> [PlexMetadata]
+        fetch: @escaping (any MusicServer) async throws -> [PlexMetadata]
     ) -> AsyncStream<[PlexMetadata]> {
-        let scope = server?.machineIdentifier ?? UserDefaults.standard.string(forKey: Keys.serverID) ?? "none"
+        let scope = server?.id ?? UserDefaults.standard.string(forKey: Keys.serverID) ?? "none"
         let server = server
         return AsyncStream { continuation in
             let task = Task {
@@ -247,7 +277,7 @@ final class WatchModel {
     }
 
     /// The latest copy of a list (for Play / Shuffle without showing it).
-    func items(_ key: String, maxAge: TimeInterval, fetch: @escaping (PlexServerClient) async throws -> [PlexMetadata]) async -> [PlexMetadata] {
+    func items(_ key: String, maxAge: TimeInterval, fetch: @escaping (any MusicServer) async throws -> [PlexMetadata]) async -> [PlexMetadata] {
         var latest: [PlexMetadata] = []
         for await items in list(key, maxAge: maxAge, fetch: fetch) { latest = items }
         return latest
@@ -261,7 +291,7 @@ final class WatchModel {
             return
         }
         Task {
-            guard let tracks = try? await server.metadata(ratingKeys: keys) else {
+            guard let tracks = try? await server.items(keys) else {
                 queue(keys, under: Keys.queuedDownloads)
                 return
             }

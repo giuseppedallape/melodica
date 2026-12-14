@@ -159,6 +159,13 @@ public struct PlexMusicServer: MusicServer {
         return url
     }
 
+    public func streamURL(for track: PlexMetadata, quality: PlaybackQuality) async -> URL? {
+        // HLS for transcodes: AVPlayer seeks in it, and Plex streams it as it converts.
+        guard let url = client.streamURL(for: track, quality: quality) else { return nil }
+        if quality != .original { await client.prepareTranscode(url) }
+        return url
+    }
+
     #if !os(watchOS)
     public func audioSource(for track: PlexMetadata, quality: PlaybackQuality, localFile: URL?)
         -> @Sendable () async throws -> any AudioTrackSource {
