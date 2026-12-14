@@ -2,6 +2,7 @@ import SwiftUI
 
 struct SignInView: View {
     @Environment(AppModel.self) private var app
+    @State private var connectsJellyfin = false
 
     var body: some View {
         VStack(spacing: 20) {
@@ -41,8 +42,13 @@ struct SignInView: View {
                 }
                 .buttonStyle(.glassProminent)
                 .controlSize(.extraLarge)
+
+                Button("Use a Jellyfin Server") { connectsJellyfin = true }
+                    .buttonStyle(.glass)
+                    .controlSize(.large)
             }
         }
+        .sheet(isPresented: $connectsJellyfin) { JellyfinSignInView() }
         .padding(32)
         .frame(maxWidth: 480)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

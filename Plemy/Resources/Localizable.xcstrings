@@ -458,6 +458,16 @@
         }
       }
     },
+    "Choose a Library" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli una libreria"
+          }
+        }
+      }
+    },
     "Choose a Server" : {
       "localizations" : {
         "it" : {
@@ -524,6 +534,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Connessione"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continua"
           }
         }
       }
@@ -624,6 +644,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disco %lld"
+          }
+        }
+      }
+    },
+    "Disconnect from Jellyfin" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disconnetti da Jellyfin"
           }
         }
       }
@@ -858,6 +888,16 @@
         }
       }
     },
+    "In Jellyfin on another device, open your profile, choose Quick Connect and enter this code." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Jellyfin su un altro dispositivo, apri il tuo profilo, scegli Quick Connect e inserisci questo codice."
+          }
+        }
+      }
+    },
     "Increase Volume" : {
       "localizations" : {
         "it" : {
@@ -1054,6 +1094,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun download"
+          }
+        }
+      }
+    },
+    "No Jellyfin server answers at this address." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun server Jellyfin risponde a questo indirizzo."
           }
         }
       }
@@ -1268,6 +1318,16 @@
         }
       }
     },
+    "Password" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Password"
+          }
+        }
+      }
+    },
     "Pause" : {
       "localizations" : {
         "it" : {
@@ -1414,6 +1474,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Qualità"
+          }
+        }
+      }
+    },
+    "Quick Connect" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Connect"
           }
         }
       }
@@ -1628,6 +1698,16 @@
         }
       }
     },
+    "Server Address" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indirizzo del server"
+          }
+        }
+      }
+    },
     "Settings" : {
       "localizations" : {
         "it" : {
@@ -1694,6 +1774,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Casuale"
+          }
+        }
+      }
+    },
+    "Sign In" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi"
+          }
+        }
+      }
+    },
+    "Sign In with Name and Password" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi con nome e password"
           }
         }
       }
@@ -1828,6 +1928,26 @@
         }
       }
     },
+    "That doesn't look like an address." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non sembra un indirizzo valido."
+          }
+        }
+      }
+    },
+    "The address you open Jellyfin at in a browser." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’indirizzo con cui apri Jellyfin nel browser."
+          }
+        }
+      }
+    },
     "The file plays untouched, but this output compresses the sound again on its way." : {
       "localizations" : {
         "it" : {
@@ -1928,6 +2048,16 @@
         }
       }
     },
+    "This server has no music library." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo server non ha librerie musicali."
+          }
+        }
+      }
+    },
     "Time" : {
       "localizations" : {
         "it" : {
@@ -2018,6 +2148,16 @@
         }
       }
     },
+    "Use a Jellyfin Server" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa un server Jellyfin"
+          }
+        }
+      }
+    },
     "Version" : {
       "localizations" : {
         "it" : {
@@ -2074,6 +2214,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cavo"
+          }
+        }
+      }
+    },
+    "Wrong name or password." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nome o password errati."
           }
         }
       }

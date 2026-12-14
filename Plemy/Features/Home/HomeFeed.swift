@@ -230,7 +230,8 @@ final class HomeFeed {
         case .songs: .track
         default: .album
         }
-        guard let days = query.period.days else {
+        // Without a play history (Jellyfin, Subsonic) every period counts all plays.
+        guard let days = query.period.days, server.capabilities.contains(.playHistory) else {
             let items = try await server.mostPlayed(kind, limit: query.count)
             return HomeShelf(items: items, plays: Dictionary(items.map { ($0.ratingKey, $0.viewCount ?? 0) }, uniquingKeysWith: max))
         }
@@ -260,6 +261,7 @@ final class HomeFeed {
     /// Albums played around today's date in years past, the latest year first. A
     /// history younger than a year looks back month by month instead.
     private func onThisDay(_ count: Int) async throws -> HomeShelf {
+        guard server.capabilities.contains(.playHistory) else { return HomeShelf() }
         let years = try await playsAround(back: 1...10, unit: .year)
         let found = years.isEmpty ? try await playsAround(back: 1...11, unit: .month) : years
         var keys: [String] = []

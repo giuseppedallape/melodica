@@ -78,7 +78,7 @@ Note: Subsonic "scrobble" updates Navidrome's play count. That is needed for "re
 
 0. ✅ **Refactor with no change in behaviour.** `MusicServer` + `ServerCapabilities` (`Core/MusicServer.swift`) and `PlexMusicServer` (client + section). `Library`, `HomeFeed`, player, downloads and widgets go through the protocol. Splitting into modules is left for when the second backend arrives; the Watch stays on Plex for now.
 1. **Navidrome / Subsonic.** Login, browse, artwork, original and transcoded playback, favourites, scrobble.
-2. **Jellyfin.** Same, with Quick Connect.
+2. 🚧 **Jellyfin.** Same, with Quick Connect. Done: `Jellyfin/` (client, `BaseItemDto` → `PlexMetadata`, `JellyfinMusicServer`), sign-in sheet (address → Quick Connect, or name and password → library) from the welcome screen and Settings, session in the Keychain, reopened at launch. No play history: "most played" counts all time, "On this day" hidden. Still to check against a real server.
 3. **Onboarding.** "Choose your server" screen (Plex / Jellyfin / Navidrome) in the Apple Music style. Settings → Server to switch.
 4. **The rest.** Home driven by capabilities, downloads/widgets/Watch with ids prefixed by server (`nd:123`, `jf:abc`) so caches never mix, CarPlay/Siri unchanged.
 

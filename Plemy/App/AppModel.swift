@@ -43,7 +43,27 @@ final class AppModel {
         /// The server, address and library of the last connection (the server's own
         /// token is in it, hence the Keychain).
         static let lastSession = "plex.lastSession"
+        /// A Jellyfin server, user and library (with the user's token, hence the Keychain).
+        static let jellyfin = "jellyfin.session"
+        /// "jellyfin" when Jellyfin is the open server, else Plex.
+        static let activeServer = "activeServer"
     }
+
+    /// Everything needed to open a Jellyfin library again.
+    struct JellyfinLogin: Codable {
+        let url: URL
+        let serverID: String
+        let serverName: String
+        let session: JellyfinClient.Session
+        let library: JellyfinClient.View
+    }
+
+    /// The account name for Settings, whichever server is open.
+    var accountName: String? {
+        if let jellyfin = library?.server as? JellyfinMusicServer { return jellyfin.session.userName }
+        return user?.displayName
+    }
+
 
     /// Enough to open the library again without asking plex.tv anything.
     private struct SavedSession: Codable {
@@ -58,6 +78,10 @@ final class AppModel {
         // Once: the window and a widget's button may both ask at launch.
         guard case .launching = phase, !isStarting else { return }
         isStarting = true
+        if UserDefaults.standard.string(forKey: Keys.activeServer) == "jellyfin", let login = savedJellyfin() {
+            await openJellyfin(login)
+            return
+        }
         guard let token = keychain.string(for: Keys.accountToken) else {
             phase = .signedOut
             return
@@ -112,6 +136,7 @@ final class AppModel {
     }
 
     private func open(_ library: Library, resource: PlexResource, token: String) {
+        UserDefaults.standard.removeObject(forKey: Keys.activeServer)
         UserDefaults.standard.set(resource.clientIdentifier, forKey: Keys.selectedServer)
         if let plex = library.server as? PlexMusicServer, let connection = library.connection {
             save(SavedSession(resource: resource, connection: connection, section: plex.section))
@@ -219,6 +244,39 @@ final class AppModel {
         } catch {
             failOrGoOffline(error)
         }
+    }
+
+    // MARK: Jellyfin
+
+    private func savedJellyfin() -> JellyfinLogin? {
+        keychain.string(for: Keys.jellyfin).flatMap { try? JSONDecoder().decode(JellyfinLogin.self, from: Data($0.utf8)) }
+    }
+
+    /// Opens a Jellyfin library and makes it the server to open at launch.
+    func openJellyfin(_ login: JellyfinLogin) async {
+        if let data = try? JSONEncoder().encode(login) {
+            keychain.set(String(decoding: data, as: UTF8.self), for: Keys.jellyfin)
+        }
+        UserDefaults.standard.set("jellyfin", forKey: Keys.activeServer)
+        phase = .connecting(serverName: login.serverName)
+        let client = JellyfinClient(baseURL: login.url, deviceID: clientInfo.identifier)
+        do {
+            _ = try await client.publicInfo()
+            let server = JellyfinMusicServer(client: client, session: login.session, serverID: login.serverID,
+                                             serverName: login.serverName, library: login.library)
+            phase = .ready(Library(server: server))
+        } catch {
+            failOrGoOffline(error)
+        }
+    }
+
+    /// Leaves Jellyfin: back to Plex when signed in there, else to the welcome screen.
+    func signOutOfJellyfin() async {
+        keychain.set(nil, for: Keys.jellyfin)
+        UserDefaults.standard.removeObject(forKey: Keys.activeServer)
+        QueueStore.clear()
+        if accountToken == nil, let token = keychain.string(for: Keys.accountToken) { accountToken = token }
+        if accountToken == nil { phase = .signedOut } else { await loadServers() }
     }
 
     // MARK: Offline

@@ -9,12 +9,13 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmsRemoveAll = false
+    @State private var connectsJellyfin = false
 
     var body: some View {
         @Bindable var settings = settings
         Form {
             Section("Account") {
-                LabeledContent("Signed In As", value: app.user?.displayName ?? "—")
+                LabeledContent("Signed In As", value: app.accountName ?? "—")
             }
 
             if let library = app.library {
@@ -24,9 +25,17 @@ struct SettingsView: View {
                     if let kind = library.connectionKind {
                         LabeledContent("Connection") { Text(kind) }
                     }
-                    Button("Change Server") {
-                        dismiss()
-                        app.chooseAnotherServer()
+                    if library.server is JellyfinMusicServer {
+                        Button("Disconnect from Jellyfin", role: .destructive) {
+                            dismiss()
+                            Task { await app.signOutOfJellyfin() }
+                        }
+                    } else {
+                        Button("Change Server") {
+                            dismiss()
+                            app.chooseAnotherServer()
+                        }
+                        Button("Use a Jellyfin Server") { connectsJellyfin = true }
                     }
                 }
             }
@@ -134,6 +143,7 @@ struct SettingsView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
+        .sheet(isPresented: $connectsJellyfin) { JellyfinSignInView() }
         #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
