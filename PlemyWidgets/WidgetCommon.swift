@@ -81,12 +81,15 @@ struct CoverImage: View {
     var colors: WidgetColors?
     /// Pixels wanted on the long side.
     var pixels: CGFloat = 400
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     var body: some View {
         if let image = Self.load(albumKey, pixels: pixels) {
             Image(uiImage: image)
                 .resizable()
-                .widgetAccentedRenderingMode(.accentedDesaturated)
+                // Only when tinted: in full colour this modifier hosts the image apart from
+                // the widget and taps on it no longer reach the album's `Link`.
+                .widgetAccentedRenderingMode(renderingMode == .accented ? .accentedDesaturated : nil)
                 .scaledToFill()
         } else {
             // No file (yet, or the sample): the cover's colours with a note.

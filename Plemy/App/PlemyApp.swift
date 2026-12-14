@@ -91,6 +91,9 @@ struct PlemyApp: App {
             .environment(network)
             .environment(downloads)
             .environment(watchLink)
+            .onOpenURL { url in
+                if let link = DeepLink(url) { app.pendingLink = link }
+            }
             .task {
                 app.watchLink = watchLink
                 watchLink.activate()

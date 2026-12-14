@@ -17,6 +17,9 @@ final class AppModel {
     }
 
     private(set) var phase: Phase = .launching
+    /// A `plemy://` link from a widget, kept until the library is on screen to open it
+    /// (it can arrive while the app is still connecting).
+    var pendingLink: DeepLink?
     private(set) var user: PlexUser?
 
     var library: Library? {

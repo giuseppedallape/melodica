@@ -300,10 +300,12 @@ private struct AlbumTile: View {
     let showsArtist: Bool
 
     var body: some View {
-        Link(destination: DeepLink.album(album.key).url) {
+        AlbumLink(album: album) {
             VStack(alignment: .leading, spacing: 3) {
-                CoverImage(albumKey: album.key, colors: album.colors, pixels: 300)
+                // Square whatever the cover's shape, so the titles line up.
+                Color.clear
                     .aspectRatio(1, contentMode: .fit)
+                    .overlay { CoverImage(albumKey: album.key, colors: album.colors, pixels: 300) }
                     .clipShape(.rect(cornerRadius: 8))
                     .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.primary.opacity(0.08), lineWidth: 0.5) }
                 Text(album.title)
@@ -318,6 +320,19 @@ private struct AlbumTile: View {
             }
         }
         .frame(maxWidth: .infinity)
+    }
+}
+
+/// Opens an album in the app: in a medium or large widget each album is its own link.
+private struct AlbumLink<Label: View>: View {
+    let album: WidgetAlbum
+    @ViewBuilder let label: () -> Label
+
+    var body: some View {
+        Link(destination: DeepLink.album(album.key).url) {
+            label()
+                .contentShape(.rect)
+        }
     }
 }
 
@@ -388,7 +403,7 @@ private struct ChartRow: View {
     let isLarge: Bool
 
     var body: some View {
-        Link(destination: DeepLink.album(album.key).url) {
+        AlbumLink(album: album) {
             HStack(spacing: 10) {
                 Text(rank, format: .number)
                     .font(.subheadline.weight(.bold).monospacedDigit())

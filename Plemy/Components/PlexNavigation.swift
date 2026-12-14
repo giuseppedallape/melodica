@@ -23,13 +23,19 @@ struct PlexStack<Root: View>: View {
         .environment(\.openPage, page.openPage)
         .detectsWideLayout()
         // The tab on screen is the one pages from outside (the player) open in.
-        .onAppear { router?.activeStack = stackID }
-        .onChange(of: router?.request) { _, request in
-            guard let request, router?.activeStack == stackID else { return }
-            switch request.page {
-            case .item(let item): path.append(item)
-            case .artist(let page): path.append(page)
-            }
+        .onAppear {
+            router?.activeStack = stackID
+            // Asked for before any tab was on screen (a widget opening the app).
+            openPending()
+        }
+        .onChange(of: router?.request) { openPending() }
+    }
+
+    private func openPending() {
+        guard let router, router.activeStack == stackID, let request = router.takeRequest() else { return }
+        switch request.page {
+        case .item(let item): path.append(item)
+        case .artist(let page): path.append(page)
         }
     }
 }
@@ -50,9 +56,17 @@ final class PageRouter {
 
     fileprivate(set) var request: Request?
     @ObservationIgnored fileprivate var activeStack: UUID?
+    /// Each request opens once, whichever stack sees it first.
+    @ObservationIgnored private var handled: UUID?
 
     func open(_ page: Page) {
         request = Request(page: page)
+    }
+
+    fileprivate func takeRequest() -> Request? {
+        guard let request, request.id != handled else { return nil }
+        handled = request.id
+        return request
     }
 }
 

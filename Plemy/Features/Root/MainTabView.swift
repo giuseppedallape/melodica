@@ -293,6 +293,7 @@ private struct PlayerChrome: ViewModifier {
     @Environment(PlayerModel.self) private var player
     @Environment(AppSettings.self) private var settings
     @Environment(Library.self) private var library
+    @Environment(AppModel.self) private var app
     @Environment(PageRouter.self) private var router: PageRouter?
     @State private var showsNowPlaying = false
     /// The player zooms out of the mini player and back into it.
@@ -314,8 +315,9 @@ private struct PlayerChrome: ViewModifier {
             // On the Mac the player is in the toolbar (`MacRootView`); only the HUD is shared.
             .overlay { noticeHUD }
             // Widgets: an album, an artist, or the player.
-            .onOpenURL { url in
-                guard let link = DeepLink(url) else { return }
+            .task(id: app.pendingLink) {
+                guard let link = app.pendingLink else { return }
+                app.pendingLink = nil
                 open(link)
             }
     }
