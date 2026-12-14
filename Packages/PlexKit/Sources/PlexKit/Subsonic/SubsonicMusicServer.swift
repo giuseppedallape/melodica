@@ -206,8 +206,10 @@ public struct SubsonicMusicServer: MusicServer {
     public func filterValues(_ filter: AlbumFilter) async throws -> [PlexFilterValue] {
         switch filter {
         case .genre:
-            return (try await client.call("getGenres").genres?.genre ?? [])
-                .filter { ($0.albumCount ?? 0) > 0 }
+            let genres = (try await client.call("getGenres").genres?.genre ?? []).filter { ($0.albumCount ?? 0) > 0 }
+            // Genres with a handful of albums make a shelf worth showing; tiny ones only if that's all there is.
+            let full = genres.filter { ($0.albumCount ?? 0) >= 4 }
+            return (full.isEmpty ? genres : full)
                 .sorted { $0.value.localizedStandardCompare($1.value) == .orderedAscending }
                 .map { PlexFilterValue(key: $0.value, title: $0.value) }
         case .decade:
