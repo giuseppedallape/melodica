@@ -1,0 +1,209 @@
+import Foundation
+
+/// A Subsonic answer: every method fills one of these.
+public struct SubsonicResponse: Decodable, Sendable {
+    struct Failure: Decodable, Sendable {
+        let code: Int
+        let message: String?
+    }
+    struct Artists: Decodable, Sendable {
+        struct Index: Decodable, Sendable { let artist: [SubsonicArtist]? }
+        let index: [Index]?
+    }
+    struct AlbumList: Decodable, Sendable { let album: [SubsonicAlbum]? }
+    struct Search: Decodable, Sendable {
+        let artist: [SubsonicArtist]?
+        let album: [SubsonicAlbum]?
+        let song: [SubsonicSong]?
+    }
+    struct Playlists: Decodable, Sendable { let playlist: [SubsonicPlaylist]? }
+    struct Songs: Decodable, Sendable { let song: [SubsonicSong]? }
+    struct Genres: Decodable, Sendable {
+        struct Genre: Decodable, Sendable {
+            let value: String
+            let albumCount: Int?
+        }
+        let genre: [Genre]?
+    }
+    struct LyricsList: Decodable, Sendable {
+        struct Structured: Decodable, Sendable {
+            struct Line: Decodable, Sendable {
+                let start: Int?
+                let value: String
+            }
+            let synced: Bool
+            let line: [Line]?
+        }
+        let structuredLyrics: [Structured]?
+    }
+    struct PlainLyrics: Decodable, Sendable { let value: String? }
+
+    public let status: String
+    public let type: String?
+    public let serverVersion: String?
+    let error: Failure?
+    let artists: Artists?
+    let artist: SubsonicArtist?
+    let album: SubsonicAlbum?
+    let song: SubsonicSong?
+    let albumList2: AlbumList?
+    let searchResult3: Search?
+    let playlists: Playlists?
+    let playlist: SubsonicPlaylist?
+    let starred2: Search?
+    let topSongs: Songs?
+    let randomSongs: Songs?
+    let genres: Genres?
+    let lyricsList: LyricsList?
+    let lyrics: PlainLyrics?
+}
+
+struct SubsonicReplayGain: Decodable, Sendable {
+    let trackGain: Double?
+    let albumGain: Double?
+    let trackPeak: Double?
+    let albumPeak: Double?
+}
+
+struct SubsonicNamed: Decodable, Sendable {
+    let id: String?
+    let name: String
+}
+
+/// Dates come as ISO 8601, with or without fractions.
+private func seconds(_ date: String?) -> Int? {
+    JellyfinItem.seconds(date)
+}
+
+/// Subsonic rates 1–5 and stars separately; Plemy rates 0–10, a favourite being 10.
+private func rating(starred: String?, userRating: Int?) -> Double? {
+    if starred != nil { return 10 }
+    return userRating.map { Double($0 * 2) }
+}
+
+struct SubsonicArtist: Decodable, Sendable {
+    let id: String
+    let name: String
+    let coverArt: String?
+    let albumCount: Int?
+    let starred: String?
+    let userRating: Int?
+    let album: [SubsonicAlbum]?
+
+    var metadata: PlexMetadata {
+        PlexMetadata(ratingKey: id, type: "artist", title: name, thumb: coverArt, art: coverArt,
+                     childCount: albumCount, userRating: rating(starred: starred, userRating: userRating))
+    }
+}
+
+struct SubsonicAlbum: Decodable, Sendable {
+    let id: String
+    let name: String?
+    let title: String?
+    let artist: String?
+    let artistId: String?
+    let coverArt: String?
+    let songCount: Int?
+    /// Seconds.
+    let duration: Int?
+    let playCount: Int?
+    let created: String?
+    let played: String?
+    let year: Int?
+    let genre: String?
+    let genres: [SubsonicNamed]?
+    let starred: String?
+    let userRating: Int?
+    let song: [SubsonicSong]?
+
+    var metadata: PlexMetadata {
+        let genres = (genres?.map(\.name) ?? genre.map { [$0] } ?? []).map { PlexTag($0) }
+        return PlexMetadata(
+            ratingKey: id, type: "album", title: name ?? title ?? "",
+            parentRatingKey: artistId, parentTitle: artist, parentThumb: artistId.map { "ar-\($0)" },
+            thumb: coverArt, year: year, duration: duration.map { $0 * 1000 },
+            addedAt: seconds(created), lastViewedAt: seconds(played), viewCount: playCount,
+            leafCount: songCount, userRating: rating(starred: starred, userRating: userRating),
+            genres: genres.isEmpty ? nil : genres
+        )
+    }
+}
+
+struct SubsonicSong: Decodable, Sendable {
+    let id: String
+    let title: String
+    let album: String?
+    let albumId: String?
+    let artist: String?
+    let artistId: String?
+    let albumArtists: [SubsonicNamed]?
+    let displayAlbumArtist: String?
+    let track: Int?
+    let discNumber: Int?
+    let year: Int?
+    let genre: String?
+    let coverArt: String?
+    let size: Int64?
+    let suffix: String?
+    let duration: Int?
+    let bitRate: Int?
+    let bitDepth: Int?
+    let samplingRate: Int?
+    let channelCount: Int?
+    let playCount: Int?
+    let played: String?
+    let created: String?
+    let starred: String?
+    let userRating: Int?
+    let replayGain: SubsonicReplayGain?
+
+    var loudness: TrackLoudness? {
+        guard let gain = replayGain?.trackGain else { return nil }
+        // ReplayGain 2 aims at -18 LUFS; TrackLoudness wants the album gain relative to the track's.
+        return TrackLoudness(loudness: -18 - gain, gain: 0, albumGain: replayGain?.albumGain.map { $0 - gain },
+                             peak: replayGain?.trackPeak, albumPeak: replayGain?.albumPeak)
+    }
+
+    var metadata: PlexMetadata {
+        let albumArtist = albumArtists?.first
+        let albumArtistName = displayAlbumArtist ?? albumArtist?.name ?? artist
+        let codec = suffix?.lowercased()
+        let media = PlexMedia(
+            duration: duration.map { $0 * 1000 }, bitrate: bitRate, audioChannels: channelCount,
+            audioCodec: codec, container: codec,
+            parts: [PlexPart(size: size, container: codec, streams: [
+                PlexStream(codec: codec, channels: channelCount, bitDepth: bitDepth,
+                           samplingRate: samplingRate, bitrate: bitRate),
+            ])]
+        )
+        return PlexMetadata(
+            ratingKey: id, type: "track", title: title,
+            parentRatingKey: albumId, parentTitle: album, parentThumb: coverArt, parentIndex: discNumber,
+            parentYear: year,
+            grandparentRatingKey: albumArtist?.id ?? artistId, grandparentTitle: albumArtistName,
+            grandparentThumb: (albumArtist?.id ?? artistId).map { "ar-\($0)" },
+            originalTitle: artist != albumArtistName ? artist : nil,
+            thumb: coverArt, index: track, year: year, duration: duration.map { $0 * 1000 },
+            addedAt: seconds(created), lastViewedAt: seconds(played), viewCount: playCount,
+            userRating: rating(starred: starred, userRating: userRating),
+            genres: genre.map { [PlexTag($0)] }, media: [media]
+        )
+    }
+}
+
+struct SubsonicPlaylist: Decodable, Sendable {
+    let id: String
+    let name: String
+    let comment: String?
+    let songCount: Int?
+    let duration: Int?
+    let created: String?
+    let coverArt: String?
+    let entry: [SubsonicSong]?
+
+    var metadata: PlexMetadata {
+        PlexMetadata(ratingKey: id, type: "playlist", title: name, summary: comment, thumb: coverArt,
+                     composite: coverArt, duration: duration.map { $0 * 1000 }, addedAt: seconds(created),
+                     leafCount: songCount)
+    }
+}

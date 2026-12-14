@@ -45,7 +45,9 @@ final class AppModel {
         static let lastSession = "plex.lastSession"
         /// A Jellyfin server, user and library (with the user's token, hence the Keychain).
         static let jellyfin = "jellyfin.session"
-        /// "jellyfin" when Jellyfin is the open server, else Plex.
+        /// A Subsonic server and the salted token for it (never the password).
+        static let subsonic = "subsonic.session"
+        /// "jellyfin" or "subsonic" when one of those is the open server, else Plex.
         static let activeServer = "activeServer"
     }
 
@@ -58,9 +60,17 @@ final class AppModel {
         let library: JellyfinClient.View
     }
 
+    /// Everything needed to open a Subsonic server again.
+    struct SubsonicLogin: Codable {
+        let url: URL
+        let serverName: String
+        let credentials: SubsonicClient.Credentials
+    }
+
     /// The account name for Settings, whichever server is open.
     var accountName: String? {
         if let jellyfin = library?.server as? JellyfinMusicServer { return jellyfin.session.userName }
+        if let subsonic = library?.server as? SubsonicMusicServer { return subsonic.client.credentials.user }
         return user?.displayName
     }
 
@@ -78,9 +88,12 @@ final class AppModel {
         // Once: the window and a widget's button may both ask at launch.
         guard case .launching = phase, !isStarting else { return }
         isStarting = true
-        if UserDefaults.standard.string(forKey: Keys.activeServer) == "jellyfin", let login = savedJellyfin() {
-            await openJellyfin(login)
-            return
+        switch UserDefaults.standard.string(forKey: Keys.activeServer) {
+        case "jellyfin":
+            if let login = savedJellyfin() { await openJellyfin(login); return }
+        case "subsonic":
+            if let login = savedSubsonic() { await openSubsonic(login); return }
+        default: break
         }
         guard let token = keychain.string(for: Keys.accountToken) else {
             phase = .signedOut
@@ -248,6 +261,28 @@ final class AppModel {
 
     // MARK: Jellyfin
 
+    private func savedSubsonic() -> SubsonicLogin? {
+        keychain.string(for: Keys.subsonic).flatMap { try? JSONDecoder().decode(SubsonicLogin.self, from: Data($0.utf8)) }
+    }
+
+    /// Opens a Subsonic server (Navidrome) and makes it the one to open at launch.
+    func openSubsonic(_ login: SubsonicLogin) async {
+        if let data = try? JSONEncoder().encode(login) {
+            keychain.set(String(decoding: data, as: UTF8.self), for: Keys.subsonic)
+        }
+        UserDefaults.standard.set("subsonic", forKey: Keys.activeServer)
+        phase = .connecting(serverName: login.serverName)
+        let client = SubsonicClient(baseURL: login.url, credentials: login.credentials)
+        do {
+            _ = try await client.ping()
+            phase = .ready(Library(server: SubsonicMusicServer(client: client, serverName: login.serverName)))
+        } catch PlexError.unauthorized {
+            await disconnectServer()
+        } catch {
+            failOrGoOffline(error)
+        }
+    }
+
     private func savedJellyfin() -> JellyfinLogin? {
         keychain.string(for: Keys.jellyfin).flatMap { try? JSONDecoder().decode(JellyfinLogin.self, from: Data($0.utf8)) }
     }
@@ -270,9 +305,10 @@ final class AppModel {
         }
     }
 
-    /// Leaves Jellyfin: back to Plex when signed in there, else to the welcome screen.
-    func signOutOfJellyfin() async {
+    /// Leaves Jellyfin or Navidrome: back to Plex when signed in there, else to the welcome screen.
+    func disconnectServer() async {
         keychain.set(nil, for: Keys.jellyfin)
+        keychain.set(nil, for: Keys.subsonic)
         UserDefaults.standard.removeObject(forKey: Keys.activeServer)
         QueueStore.clear()
         if accountToken == nil, let token = keychain.string(for: Keys.accountToken) { accountToken = token }

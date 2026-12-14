@@ -648,12 +648,12 @@
         }
       }
     },
-    "Disconnect from Jellyfin" : {
+    "Disconnect from %@" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Disconnetti da Jellyfin"
+            "value" : "Disconnetti da %@"
           }
         }
       }
@@ -1048,6 +1048,16 @@
         }
       }
     },
+    "Navidrome, or any server that speaks Subsonic." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Navidrome, o qualsiasi server compatibile con Subsonic."
+          }
+        }
+      }
+    },
     "New in Your Library" : {
       "localizations" : {
         "it" : {
@@ -1138,6 +1148,16 @@
         }
       }
     },
+    "No Subsonic server answers at this address." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun server Subsonic risponde a questo indirizzo."
+          }
+        }
+      }
+    },
     "Normal · 192 kbps" : {
       "localizations" : {
         "it" : {
@@ -1174,6 +1194,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Normalizza volume porta tutti i brani allo stesso volume percepito, usando l'analisi del server Plex; i brani dello stesso album mantengono i loro rapporti. Il crossfade fonde un brano nel successivo, ma mai due brani dello stesso album."
+          }
+        }
+      }
+    },
+    "Not found." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non trovato."
           }
         }
       }
@@ -1414,6 +1444,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plemy non è affiliata a Plex Inc."
+          }
+        }
+      }
+    },
+    "Plemy keeps a token made from your password, never the password itself." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plemy conserva un token ricavato dalla password, mai la password stessa."
           }
         }
       }
@@ -2154,6 +2194,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Usa un server Jellyfin"
+          }
+        }
+      }
+    },
+    "Use a Navidrome Server" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa un server Navidrome"
           }
         }
       }

@@ -10,6 +10,7 @@ struct SettingsView: View {
 
     @State private var confirmsRemoveAll = false
     @State private var connectsJellyfin = false
+    @State private var connectsSubsonic = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -25,17 +26,22 @@ struct SettingsView: View {
                     if let kind = library.connectionKind {
                         LabeledContent("Connection") { Text(kind) }
                     }
-                    if library.server is JellyfinMusicServer {
-                        Button("Disconnect from Jellyfin", role: .destructive) {
+                    if !(library.server is PlexMusicServer) {
+                        Button("Disconnect from \(library.server.name)", role: .destructive) {
                             dismiss()
-                            Task { await app.signOutOfJellyfin() }
+                            Task { await app.disconnectServer() }
                         }
                     } else {
                         Button("Change Server") {
                             dismiss()
                             app.chooseAnotherServer()
                         }
+                    }
+                    if !(library.server is JellyfinMusicServer) {
                         Button("Use a Jellyfin Server") { connectsJellyfin = true }
+                    }
+                    if !(library.server is SubsonicMusicServer) {
+                        Button("Use a Navidrome Server") { connectsSubsonic = true }
                     }
                 }
             }
@@ -144,6 +150,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .navigationTitle("Settings")
         .sheet(isPresented: $connectsJellyfin) { JellyfinSignInView() }
+        .sheet(isPresented: $connectsSubsonic) { SubsonicSignInView() }
         #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
