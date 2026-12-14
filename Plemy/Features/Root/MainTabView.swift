@@ -11,6 +11,8 @@ enum AppTab: Hashable {
 /// The Apple Music–style shell: tabs on iPhone; on iPad and Mac a sidebar with the
 /// library's sections and every playlist. Mini player always at hand.
 struct MainTabView: View {
+    @State private var router = PageRouter()
+
     var body: some View {
         Group {
             #if os(iOS)
@@ -25,6 +27,7 @@ struct MainTabView: View {
         }
         .playerChrome()
         .connectsPlayback()
+        .environment(router)
     }
 }
 

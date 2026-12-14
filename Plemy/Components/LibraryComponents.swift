@@ -15,6 +15,10 @@ extension View {
             PlexDetail(item: item)
                 .plexPage(context)
         }
+        .navigationDestination(for: ArtistAlbumsPage.self) { page in
+            ArtistAlbumsView(page: page)
+                .plexPage(context)
+        }
         .navigationDestination(for: ArtistPage.self) { page in
             ArtistDetailView(artist: page.artist, fallbackArtwork: page.fallbackArtwork)
                 #if os(macOS)

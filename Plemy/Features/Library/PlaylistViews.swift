@@ -42,7 +42,7 @@ struct PlaylistsView: View {
                 }
             }
         }
-        .navigationTitle("Playlists")
+        .tabTitle("Playlists")
     }
 }
 

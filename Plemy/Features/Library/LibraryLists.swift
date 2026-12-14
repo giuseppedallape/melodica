@@ -50,7 +50,7 @@ struct ArtistsView: View {
                 if artists.isEmpty, !all.isEmpty { NothingMatches(list: list) }
             }
         }
-        .navigationTitle("Artists")
+        .tabTitle("Artists")
         .libraryOptions { menu }
     }
 
@@ -199,7 +199,7 @@ struct AlbumsView: View {
             }
             .libraryOptions { menu(all) }
         }
-        .navigationTitle("Albums")
+        .tabTitle("Albums")
     }
 
     private func menu(_ all: [PlexMetadata]) -> some View {
@@ -336,7 +336,7 @@ struct SongsView: View {
                 }
             }
         }
-        .navigationTitle("Songs")
+        .tabTitle("Songs")
         .libraryOptions {
             if !isWide {
                 LibraryOptionsMenu(list: list, sorts: LibrarySort.forSongs, layouts: [.list])

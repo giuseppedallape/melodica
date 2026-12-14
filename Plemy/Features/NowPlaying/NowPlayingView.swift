@@ -14,6 +14,7 @@ struct NowPlayingView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(Library.self) private var library: Library?
     @Environment(\.dismiss) private var dismiss
+    @Environment(PageRouter.self) private var router: PageRouter?
     @Environment(AppSettings.self) private var settings
 
     private enum Panel {
@@ -289,17 +290,51 @@ struct NowPlayingView: View {
 
     private func trackTitles(titleFont: Font, subtitleFont: Font, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Text(player.current?.title ?? "")
-                .font(titleFont)
-                .lineLimit(1)
-            Text(player.current?.artistName ?? "")
-                .font(subtitleFont)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
+            Button { goToAlbum() } label: {
+                Text(player.current?.title ?? "")
+                    .font(titleFont)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens the album"))
+            Button { goToArtist() } label: {
+                Text(player.current?.artistName ?? "")
+                    .font(subtitleFont)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(Text("Opens the artist"))
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
         .contentTransition(.opacity)
         .animation(.easeInOut(duration: 0.25), value: player.currentID)
+    }
+
+    /// The song's album, under the player: it slides away and the album is there.
+    private func goToAlbum() {
+        guard let track = player.current, let key = track.parentRatingKey else { return }
+        open { server in
+            try await server.metadata(key).map(PageRouter.Page.item)
+        }
+    }
+
+    /// The song's artist (the track's own when it differs from the album's).
+    private func goToArtist() {
+        guard let track = player.current, let key = track.grandparentRatingKey else { return }
+        let cover = track.artworkPath
+        open { server in
+            try await server.metadata(key).map { .artist(ArtistPage(artist: $0, fallbackArtwork: cover)) }
+        }
+    }
+
+    private func open(_ page: @escaping (PlexServerClient) async throws -> PageRouter.Page?) {
+        guard let library, let router else { return }
+        Task {
+            guard let page = try? await page(library.server) else { return }
+            dismiss()
+            router.open(page)
+        }
     }
 
     /// Title and artist with the star and "…": beside them on the left, or on either

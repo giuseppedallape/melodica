@@ -70,7 +70,7 @@ struct ArtistDetailView: View {
                         }
                     }
                     if !page.albums.isEmpty {
-                        albums(page.albums)
+                        ArtistAlbumsSection(artist: artist, albums: page.albums, margin: margin)
                     }
                     if let summary = page.summary {
                         about(summary)
@@ -359,29 +359,6 @@ struct ArtistDetailView: View {
             }
             .buttonStyle(.plain)
             .playbackContextMenu(for: album)
-        }
-    }
-
-    private func albums(_ albums: [PlexMetadata]) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            sectionTitle("Albums")
-                .padding(.horizontal, margin)
-            ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: 14) {
-                    ForEach(albums) { album in
-                        PlexLink(item: album, context: "artistAlbums") {
-                            AlbumCard(album: album, showsArtist: false)
-                                .frame(width: 160)
-                        }
-                        .buttonStyle(.pressableCard)
-                        .playbackContextMenu(for: album)
-                    }
-                }
-                .scrollTargetLayout()
-            }
-            .contentMargins(.horizontal, margin, for: .scrollContent)
-            .scrollTargetBehavior(.viewAligned)
-            .scrollIndicators(.hidden)
         }
     }
 

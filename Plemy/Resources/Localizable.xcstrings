@@ -4117,6 +4117,56 @@
           }
         }
       }
+    },
+    "Expose" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esponi"
+          }
+        }
+      }
+    },
+    "Collapse" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprimi"
+          }
+        }
+      }
+    },
+    "See All" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vedi tutto"
+          }
+        }
+      }
+    },
+    "Opens the album" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre l'album"
+          }
+        }
+      }
+    },
+    "Opens the artist" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre l'artista"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

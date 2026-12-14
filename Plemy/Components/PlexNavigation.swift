@@ -4,7 +4,9 @@ import PlexKit
 /// Each tab's navigation: one path that every page is pushed onto, so pages always stack
 /// in the order they were opened (mixing value links with item destinations doesn't).
 struct PlexStack<Root: View>: View {
+    @Environment(PageRouter.self) private var router: PageRouter?
     @State private var path = NavigationPath()
+    @State private var stackID = UUID()
     /// Shared by the covers (sources) and the pages that zoom out of them. Set on the
     /// stack itself so pushed pages see it too, not only the root.
     @Namespace private var zoomNamespace
@@ -20,6 +22,37 @@ struct PlexStack<Root: View>: View {
         .environment(\.zoomNamespace, zoomNamespace)
         .environment(\.openPage, page.openPage)
         .detectsWideLayout()
+        // The tab on screen is the one pages from outside (the player) open in.
+        .onAppear { router?.activeStack = stackID }
+        .onChange(of: router?.request) { _, request in
+            guard let request, router?.activeStack == stackID else { return }
+            switch request.page {
+            case .item(let item): path.append(item)
+            case .artist(let page): path.append(page)
+            }
+        }
+    }
+}
+
+/// Opens pages from outside the tabs' stacks, such as the full-screen player: in the
+/// tab on screen, on top of what's there.
+@Observable
+final class PageRouter {
+    enum Page: Equatable {
+        case item(PlexMetadata)
+        case artist(ArtistPage)
+    }
+
+    struct Request: Equatable {
+        let id = UUID()
+        let page: Page
+    }
+
+    fileprivate(set) var request: Request?
+    @ObservationIgnored fileprivate var activeStack: UUID?
+
+    func open(_ page: Page) {
+        request = Request(page: page)
     }
 }
 

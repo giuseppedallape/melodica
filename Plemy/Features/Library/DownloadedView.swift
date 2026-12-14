@@ -38,7 +38,7 @@ struct DownloadedView: View {
                 )
             }
         }
-        .navigationTitle("Downloaded")
+        .tabTitle("Downloaded")
         .toolbar {
             if !albums.isEmpty {
                 ToolbarItem(placement: .primaryAction) {
