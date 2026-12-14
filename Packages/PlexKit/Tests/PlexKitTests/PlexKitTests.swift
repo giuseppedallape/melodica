@@ -48,15 +48,15 @@ struct ConnectionRankingTests {
     }
 
     @Test func authURLCarriesClientAndCode() throws {
-        let info = PlexClientInfo(identifier: "id-1", product: "Plemy", version: "1", platform: "iOS",
+        let info = PlexClientInfo(identifier: "id-1", product: "Melodica", version: "1", platform: "iOS",
                                   platformVersion: "26", device: "iPhone", deviceName: "Test")
         let client = PlexTVClient(client: info)
         let pinJSON = #"{"id":1,"code":"ABCD","authToken":null,"expiresIn":900}"#
         let pin = try JSONDecoder().decode(PlexPin.self, from: Data(pinJSON.utf8))
-        let url = client.authURL(for: pin, forwardURL: URL(string: "plemy://auth"))
+        let url = client.authURL(for: pin, forwardURL: URL(string: "melodica://auth"))
         #expect(url.absoluteString.contains("clientID=id-1"))
         #expect(url.absoluteString.contains("code=ABCD"))
-        #expect(url.absoluteString.contains("forwardUrl=plemy%3A%2F%2Fauth"))
+        #expect(url.absoluteString.contains("forwardUrl=melodica%3A%2F%2Fauth"))
     }
 }
 
@@ -135,7 +135,7 @@ struct ConnectionResolveTests {
         return URLSession(configuration: config)
     }
 
-    private let info = PlexClientInfo(identifier: "t", product: "Plemy", version: "1", platform: "iOS",
+    private let info = PlexClientInfo(identifier: "t", product: "Melodica", version: "1", platform: "iOS",
                                       platformVersion: "26", device: "iPhone", deviceName: "Test")
 
     @Test func doesNotWaitForSlowLocalOnceRemoteAnswers() async throws {
@@ -171,7 +171,7 @@ struct StreamURLTests {
 
     private let server = PlexServerClient(
         name: "S", machineIdentifier: "m", baseURL: URL(string: "https://srv.test:32400")!, token: "tok",
-        client: PlexClientInfo(identifier: "c", product: "Plemy", version: "1", platform: "iOS",
+        client: PlexClientInfo(identifier: "c", product: "Melodica", version: "1", platform: "iOS",
                                platformVersion: "26", device: "iPhone", deviceName: "T")
     )
 

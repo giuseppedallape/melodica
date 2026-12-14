@@ -83,7 +83,7 @@ public struct PlexServerClient: Sendable {
         ] + Self.page(start: 0, size: limit)).metadata
     }
 
-    /// Five-star tracks (Plemy's favourites), most recently starred first.
+    /// Five-star tracks (Melodica's favourites), most recently starred first.
     public func favoriteTracks(in section: PlexLibrarySection, limit: Int = 40) async throws -> [PlexMetadata] {
         try await container("/library/sections/\(section.key)/all", query: [
             URLQueryItem(name: "type", value: String(PlexMetadataKind.track.rawValue)),

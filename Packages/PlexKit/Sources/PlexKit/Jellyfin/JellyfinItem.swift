@@ -1,6 +1,6 @@
 import Foundation
 
-/// The parts of Jellyfin's `BaseItemDto` Plemy uses.
+/// The parts of Jellyfin's `BaseItemDto` Melodica uses.
 struct JellyfinItem: Decodable, Sendable {
     struct NameID: Decodable, Sendable {
         let name: String?

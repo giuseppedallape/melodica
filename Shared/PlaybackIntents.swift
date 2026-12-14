@@ -25,7 +25,7 @@ final class PlaybackBridge {
 
 struct TogglePlaybackIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Play or Pause"
-    static let description = IntentDescription("Plays or pauses what's playing in Plemy.")
+    static let description = IntentDescription("Plays or pauses what's playing in Melodica.")
 
     func perform() async throws -> some IntentResult {
         await PlaybackBridge.shared.run(.toggle)
@@ -48,7 +48,7 @@ struct SetPlayingIntent: SetValueIntent, AudioPlaybackIntent {
 
 struct NextTrackIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Next Song"
-    static let description = IntentDescription("Skips to the next song in Plemy.")
+    static let description = IntentDescription("Skips to the next song in Melodica.")
 
     func perform() async throws -> some IntentResult {
         await PlaybackBridge.shared.run(.next)
@@ -58,7 +58,7 @@ struct NextTrackIntent: AudioPlaybackIntent {
 
 struct PreviousTrackIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Previous Song"
-    static let description = IntentDescription("Goes back to the previous song in Plemy.")
+    static let description = IntentDescription("Goes back to the previous song in Melodica.")
 
     func perform() async throws -> some IntentResult {
         await PlaybackBridge.shared.run(.previous)
@@ -91,7 +91,7 @@ struct PlayAlbumIntent: AudioPlaybackIntent {
 
 struct ShuffleFavoritesIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Shuffle Favorite Songs"
-    static let description = IntentDescription("Plays your five-star songs in Plemy, shuffled.")
+    static let description = IntentDescription("Plays your five-star songs in Melodica, shuffled.")
 
     func perform() async throws -> some IntentResult {
         await PlaybackBridge.shared.run(.shuffleFavorites)

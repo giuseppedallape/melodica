@@ -3,7 +3,7 @@ import Foundation
 /// A Subsonic server (Navidrome first of all) as a `MusicServer`.
 ///
 /// Subsonic counts plays per song and album, with no history; ratings are 1–5 stars plus
-/// a separate "starred" flag, which Plemy treats as a favourite.
+/// a separate "starred" flag, which Melodica treats as a favourite.
 public struct SubsonicMusicServer: MusicServer {
     public let client: SubsonicClient
     public let name: String
@@ -15,7 +15,7 @@ public struct SubsonicMusicServer: MusicServer {
     }
 
     public var id: String { "subsonic-\(client.baseURL.host() ?? "")-\(client.credentials.user)" }
-    /// Subsonic has no named libraries Plemy picks from: the server's address stands in.
+    /// Subsonic has no named libraries Melodica picks from: the server's address stands in.
     public var libraryName: String { client.baseURL.host() ?? name }
     public var libraryID: String { "all" }
     public var capabilities: ServerCapabilities { [.starRatings, .lyrics, .loudness, .transcoding, .popularTracks] }

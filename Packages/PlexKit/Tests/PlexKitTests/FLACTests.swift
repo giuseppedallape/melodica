@@ -10,7 +10,7 @@ import Testing
     /// 12 s of noisy sweep, so frames vary in size. Written once per configuration.
     static func makeFile(rate: Double, bits: Int, channels: Int = 2, variant: Int = 0) throws -> URL {
         let url = FileManager.default.temporaryDirectory
-            .appending(path: "plemy-test-\(Int(rate))-\(bits)-\(channels)-\(variant).flac")
+            .appending(path: "melodica-test-\(Int(rate))-\(bits)-\(channels)-\(variant).flac")
         if FileManager.default.fileExists(atPath: url.path()) { return url }
         let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: rate,
                                    channels: AVAudioChannelCount(channels), interleaved: false)!

@@ -32,7 +32,7 @@ public struct JellyfinClient: Sendable {
         let device = "iPhone"
         #endif
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0"
-        var value = #"MediaBrowser Client="Plemy", Device="\#(device)", DeviceId="\#(deviceID)", Version="\#(version)""#
+        var value = #"MediaBrowser Client="Melodica", Device="\#(device)", DeviceId="\#(deviceID)", Version="\#(version)""#
         if let token { value += #", Token="\#(token)""# }
         return ["Authorization": value, "Accept": "application/json"]
     }

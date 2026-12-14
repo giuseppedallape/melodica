@@ -1,4 +1,4 @@
-# Plemy multi-server: Plex + Jellyfin + Navidrome (Subsonic)
+# Melodica multi-server: Plex + Jellyfin + Navidrome (Subsonic)
 
 Branch: `multi-server`. Experimental: `main` stays Plex-only until this is solid.
 
@@ -23,7 +23,7 @@ Split the `PlexKit` package into modules:
 
 | Module | Contents |
 |---|---|
-| `PlemyCore` | Common model (today's `PlexMetadata`, later renamed `MediaItem`), the `MusicServer` protocol, `ServerCapabilities`, audio engine, downloads, lyrics, Keychain |
+| `MelodicaCore` | Common model (today's `PlexMetadata`, later renamed `MediaItem`), the `MusicServer` protocol, `ServerCapabilities`, audio engine, downloads, lyrics, Keychain |
 | `PlexKit` | Plex implementation (current code) |
 | `SubsonicKit` | Navidrome and any OpenSubsonic server |
 | `JellyfinKit` | Jellyfin |
@@ -86,4 +86,4 @@ Later, not now: several servers active together and a unified library.
 
 ## Testing
 
-For tests I never type your passwords. On each server, create a dedicated test user (e.g. `plemy-test`) with read access to the music library. Or log in yourself in the simulator when I need it.
+For tests I never type your passwords. On each server, create a dedicated test user (e.g. `melodica-test`) with read access to the music library. Or log in yourself in the simulator when I need it.
