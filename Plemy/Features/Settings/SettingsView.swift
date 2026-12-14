@@ -9,8 +9,6 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
 
     @State private var confirmsRemoveAll = false
-    @State private var connectsJellyfin = false
-    @State private var connectsSubsonic = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -26,22 +24,15 @@ struct SettingsView: View {
                     if let kind = library.connectionKind {
                         LabeledContent("Connection") { Text(kind) }
                     }
-                    if !(library.server is PlexMusicServer) {
-                        Button("Disconnect from \(library.server.name)", role: .destructive) {
-                            dismiss()
-                            Task { await app.disconnectServer() }
+                    NavigationLink {
+                        ServerSwitcherView()
+                    } label: {
+                        LabeledContent("Change Server") {
+                            HStack(spacing: 6) {
+                                ServerKindIcon(kind: app.activeKind, size: 20)
+                                Text(app.activeKind.title)
+                            }
                         }
-                    } else {
-                        Button("Change Server") {
-                            dismiss()
-                            app.chooseAnotherServer()
-                        }
-                    }
-                    if !(library.server is JellyfinMusicServer) {
-                        Button("Use a Jellyfin Server") { connectsJellyfin = true }
-                    }
-                    if !(library.server is SubsonicMusicServer) {
-                        Button("Use a Navidrome Server") { connectsSubsonic = true }
                     }
                 }
             }
@@ -72,7 +63,7 @@ struct SettingsView: View {
             } header: {
                 Text("Streaming Quality")
             } footer: {
-                Text("Original plays your files untouched, lossless when they are. Lower qualities are converted by your Plex server and use less data.")
+                Text("Original plays your files untouched, lossless when they are. Lower qualities are converted by your server and use less data.")
             }
 
             Section {
@@ -90,7 +81,7 @@ struct SettingsView: View {
             } header: {
                 Text("Playback")
             } footer: {
-                Text("Normalize Volume brings every song to the same loudness, using your Plex server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album.")
+                Text("Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album.")
             }
 
             Section {
@@ -144,13 +135,12 @@ struct SettingsView: View {
             Section {
                 LabeledContent("Version", value: Self.version)
             } footer: {
-                Text("Plemy is not affiliated with Plex Inc.")
+                Text("Plemy is not affiliated with Plex Inc., Jellyfin or Navidrome.")
             }
         }
         .formStyle(.grouped)
         .navigationTitle("Settings")
-        .sheet(isPresented: $connectsJellyfin) { JellyfinSignInView() }
-        .sheet(isPresented: $connectsSubsonic) { SubsonicSignInView() }
+
         #if os(iOS)
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {

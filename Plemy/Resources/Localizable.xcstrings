@@ -478,6 +478,16 @@
         }
       }
     },
+    "Choose Another Plex Server" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un altro server Plex"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "it" : {
@@ -644,16 +654,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Disco %lld"
-          }
-        }
-      }
-    },
-    "Disconnect from %@" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Disconnetti da %@"
           }
         }
       }
@@ -894,6 +894,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "In Jellyfin su un altro dispositivo, apri il tuo profilo, scegli Quick Connect e inserisci questo codice."
+          }
+        }
+      }
+    },
+    "In Use" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In uso"
           }
         }
       }
@@ -1188,12 +1198,12 @@
         }
       }
     },
-    "Normalize Volume brings every song to the same loudness, using your Plex server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album." : {
+    "Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Normalizza volume porta tutti i brani allo stesso volume percepito, usando l'analisi del server Plex; i brani dello stesso album mantengono i loro rapporti. Il crossfade fonde un brano nel successivo, ma mai due brani dello stesso album."
+            "value" : "Normalizza volume porta tutti i brani allo stesso volume percepito, usando l'analisi del server; i brani dello stesso album mantengono i loro rapporti. Il crossfade fonde un brano nel successivo, ma mai due brani dello stesso album."
           }
         }
       }
@@ -1214,6 +1224,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessuna riproduzione"
+          }
+        }
+      }
+    },
+    "Not signed in" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accesso non effettuato"
           }
         }
       }
@@ -1308,6 +1328,16 @@
         }
       }
     },
+    "Or any server that speaks Subsonic." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O qualsiasi server compatibile con Subsonic."
+          }
+        }
+      }
+    },
     "Original" : {
       "localizations" : {
         "it" : {
@@ -1318,12 +1348,12 @@
         }
       }
     },
-    "Original plays your files untouched, lossless when they are. Lower qualities are converted by your Plex server and use less data." : {
+    "Original plays your files untouched, lossless when they are. Lower qualities are converted by your server and use less data." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Originale riproduce i file così come sono, lossless se lo sono. Le qualità inferiori vengono convertite dal server Plex e consumano meno dati."
+            "value" : "Originale riproduce i file così come sono, lossless se lo sono. Le qualità inferiori vengono convertite dal server e consumano meno dati."
           }
         }
       }
@@ -1438,12 +1468,12 @@
         }
       }
     },
-    "Plemy is not affiliated with Plex Inc." : {
+    "Plemy is not affiliated with Plex Inc., Jellyfin or Navidrome." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Plemy non è affiliata a Plex Inc."
+            "value" : "Plemy non è affiliata a Plex Inc., Jellyfin o Navidrome."
           }
         }
       }
@@ -1454,6 +1484,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Plemy conserva un token ricavato dalla password, mai la password stessa."
+          }
+        }
+      }
+    },
+    "Plemy remembers your sign-ins, so you can switch back and forth without signing in again." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plemy ricorda i tuoi accessi, così puoi passare da un server all’altro senza accedere di nuovo."
+          }
+        }
+      }
+    },
+    "Plemy will open another server you're signed in to, if there is one." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plemy aprirà un altro server a cui hai effettuato l’accesso, se ce n’è uno."
           }
         }
       }
@@ -1838,12 +1888,12 @@
         }
       }
     },
-    "Sign In with Plex" : {
+    "Sign in with your Plex account." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Accedi con Plex"
+            "value" : "Accedi con il tuo account Plex."
           }
         }
       }
@@ -1854,6 +1904,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esci"
+          }
+        }
+      }
+    },
+    "Sign Out of %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci da %@"
+          }
+        }
+      }
+    },
+    "Sign out of %@?" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uscire da %@?"
           }
         }
       }
@@ -1998,12 +2068,22 @@
         }
       }
     },
-    "The music stays in your Plex library and can be downloaded again." : {
+    "The free, open-source media server." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La musica resta nella tua libreria Plex e potrai scaricarla di nuovo."
+            "value" : "Il server multimediale libero e open source."
+          }
+        }
+      }
+    },
+    "The music stays on your server and can be downloaded again." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La musica resta sul tuo server e potrai scaricarla di nuovo."
           }
         }
       }
@@ -2188,26 +2268,6 @@
         }
       }
     },
-    "Use a Jellyfin Server" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa un server Jellyfin"
-          }
-        }
-      }
-    },
-    "Use a Navidrome Server" : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Usa un server Navidrome"
-          }
-        }
-      }
-    },
     "Version" : {
       "localizations" : {
         "it" : {
@@ -2248,6 +2308,16 @@
         }
       }
     },
+    "Where's your music?" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dov’è la tua musica?"
+          }
+        }
+      }
+    },
     "Wi-Fi" : {
       "localizations" : {
         "it" : {
@@ -2278,12 +2348,22 @@
         }
       }
     },
-    "Your Plex music library, at home on all your Apple devices." : {
+    "You can add more servers and switch between them any time in Settings." : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La tua libreria musicale Plex, a casa su tutti i tuoi dispositivi Apple."
+            "value" : "Puoi aggiungere altri server e passare dall’uno all’altro in qualsiasi momento nelle Impostazioni."
+          }
+        }
+      }
+    },
+    "Your music, from your own server, on all your Apple devices." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua musica, dal tuo server, su tutti i tuoi dispositivi Apple."
           }
         }
       }

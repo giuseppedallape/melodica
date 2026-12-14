@@ -20,7 +20,10 @@ final class AppModel {
     /// A `plemy://` link from a widget, kept until the library is on screen to open it
     /// (it can arrive while the app is still connecting).
     var pendingLink: DeepLink?
-    private(set) var user: PlexUser?
+    private(set) var user: PlexUser? {
+        // Kept for the server list in Settings, which shows it while another server is open.
+        didSet { if let name = user?.displayName { UserDefaults.standard.set(name, forKey: Keys.plexUserName) } }
+    }
 
     var library: Library? {
         if case .ready(let library) = phase { library } else { nil }
@@ -49,6 +52,7 @@ final class AppModel {
         static let subsonic = "subsonic.session"
         /// "jellyfin" or "subsonic" when one of those is the open server, else Plex.
         static let activeServer = "activeServer"
+        static let plexUserName = "plex.userName"
     }
 
     /// Everything needed to open a Jellyfin library again.
@@ -58,6 +62,42 @@ final class AppModel {
         let serverName: String
         let session: JellyfinClient.Session
         let library: JellyfinClient.View
+    }
+
+    /// The kinds of server Plemy can open.
+    enum ServerKind: String, CaseIterable, Identifiable {
+        case plex, jellyfin, subsonic
+        var id: Self { self }
+    }
+
+    /// Bumped whenever a sign-in is saved or forgotten, so views asking `account(for:)` update.
+    private var accountsVersion = 0
+
+    /// The kind of server that's open, or that opens at launch.
+    var activeKind: ServerKind {
+        switch library?.server {
+        case is JellyfinMusicServer: .jellyfin
+        case is SubsonicMusicServer: .subsonic
+        case is PlexMusicServer: .plex
+        default: UserDefaults.standard.string(forKey: Keys.activeServer).flatMap(ServerKind.init) ?? .plex
+        }
+    }
+
+    /// Who is signed in on each kind of server ("giuseppe · fin.example.com"), nil when nobody is.
+    func account(for kind: ServerKind) -> String? {
+        _ = accountsVersion
+        switch kind {
+        case .plex:
+            guard accountToken != nil || keychain.string(for: Keys.accountToken) != nil else { return nil }
+            let name = user?.displayName ?? UserDefaults.standard.string(forKey: Keys.plexUserName) ?? "Plex"
+            let server = keychain.string(for: Keys.lastSession)
+                .flatMap { try? JSONDecoder().decode(SavedSession.self, from: Data($0.utf8)) }?.resource.name
+            return [name, server].compactMap(\.self).joined(separator: " · ")
+        case .jellyfin:
+            return savedJellyfin().map { "\($0.session.userName) · \($0.serverName)" }
+        case .subsonic:
+            return savedSubsonic().map { "\($0.credentials.user) · \($0.url.host() ?? $0.serverName)" }
+        }
     }
 
     /// Everything needed to open a Subsonic server again.
@@ -88,12 +128,9 @@ final class AppModel {
         // Once: the window and a widget's button may both ask at launch.
         guard case .launching = phase, !isStarting else { return }
         isStarting = true
-        switch UserDefaults.standard.string(forKey: Keys.activeServer) {
-        case "jellyfin":
-            if let login = savedJellyfin() { await openJellyfin(login); return }
-        case "subsonic":
-            if let login = savedSubsonic() { await openSubsonic(login); return }
-        default: break
+        if activeKind != .plex, account(for: activeKind) != nil {
+            await switchTo(activeKind)
+            return
         }
         guard let token = keychain.string(for: Keys.accountToken) else {
             phase = .signedOut
@@ -131,7 +168,7 @@ final class AppModel {
         do {
             servers = try await plexTV.servers(token: token)
         } catch PlexError.unauthorized {
-            signOut()
+            await forget(.plex)
             return
         } catch {}
         user = try? await account
@@ -159,7 +196,11 @@ final class AppModel {
     }
 
     func retry() async {
-        if accountToken == nil { phase = .signedOut } else { await loadServers() }
+        if account(for: activeKind) != nil {
+            await switchTo(activeKind)
+        } else {
+            phase = .signedOut
+        }
     }
 
     // MARK: Sign-in
@@ -177,6 +218,8 @@ final class AppModel {
                 webAuth.cancel()
                 keychain.set(token, for: Keys.accountToken)
                 accountToken = token
+                accountsVersion += 1
+                UserDefaults.standard.removeObject(forKey: Keys.activeServer)
                 await loadServers()
             } catch {
                 webAuth.cancel()
@@ -191,24 +234,82 @@ final class AppModel {
         if case .awaitingApproval(let url) = phase { webAuth.start(url: url) }
     }
 
+    /// Back to the server that was open, if any, else to the welcome screen.
     func cancelSignIn() {
         webAuth.cancel()
         signInTask?.cancel()
         signInTask = nil
+        if let other = ServerKind.allCases.first(where: { $0 != .plex && account(for: $0) != nil }) {
+            Task { await switchTo(other) }
+        } else {
+            phase = .signedOut
+        }
+    }
+
+    /// Signs out of every server.
+    func signOut() {
+        signInTask?.cancel()
+        forgetCredentials(.plex)
+        forgetCredentials(.jellyfin)
+        forgetCredentials(.subsonic)
+        UserDefaults.standard.removeObject(forKey: Keys.activeServer)
+        QueueStore.clear()
         phase = .signedOut
     }
 
-    func signOut() {
-        signInTask?.cancel()
-        keychain.set(nil, for: Keys.accountToken)
-        UserDefaults.standard.removeObject(forKey: Keys.selectedServer)
-        keychain.set(nil, for: Keys.lastSession)
+    // MARK: Switching
+
+    /// Opens another kind of server with its saved sign-in, or starts signing in to Plex.
+    func switchTo(_ kind: ServerKind) async {
+        switch kind {
+        case .plex:
+            UserDefaults.standard.removeObject(forKey: Keys.activeServer)
+            guard let token = accountToken ?? keychain.string(for: Keys.accountToken) else {
+                signIn()
+                return
+            }
+            accountToken = token
+            if await reopenLastSession(token: token) { return }
+            await loadServers()
+        case .jellyfin:
+            if let login = savedJellyfin() { await openJellyfin(login) }
+        case .subsonic:
+            if let login = savedSubsonic() { await openSubsonic(login) }
+        }
+    }
+
+    /// Signs out of one kind of server. If it was open, another signed-in one opens, or
+    /// the welcome screen.
+    func forget(_ kind: ServerKind) async {
+        let wasOpen = kind == activeKind
+        forgetCredentials(kind)
+        guard wasOpen else { return }
+        UserDefaults.standard.removeObject(forKey: Keys.activeServer)
         QueueStore.clear()
-        watchLink?.sendCredentials(token: nil, serverID: nil)
-        accountToken = nil
-        user = nil
-        servers = []
-        phase = .signedOut
+        if let next = ServerKind.allCases.first(where: { account(for: $0) != nil }) {
+            await switchTo(next)
+        } else {
+            phase = .signedOut
+        }
+    }
+
+    private func forgetCredentials(_ kind: ServerKind) {
+        switch kind {
+        case .plex:
+            keychain.set(nil, for: Keys.accountToken)
+            UserDefaults.standard.removeObject(forKey: Keys.selectedServer)
+            UserDefaults.standard.removeObject(forKey: Keys.plexUserName)
+            keychain.set(nil, for: Keys.lastSession)
+            watchLink?.sendCredentials(token: nil, serverID: nil)
+            accountToken = nil
+            user = nil
+            servers = []
+        case .jellyfin:
+            keychain.set(nil, for: Keys.jellyfin)
+        case .subsonic:
+            keychain.set(nil, for: Keys.subsonic)
+        }
+        accountsVersion += 1
     }
 
     // MARK: Servers
@@ -233,7 +334,7 @@ final class AppModel {
                 phase = .choosingServer(servers)
             }
         } catch PlexError.unauthorized {
-            signOut()
+            await forget(.plex)
         } catch {
             failOrGoOffline(error)
         }
@@ -259,7 +360,7 @@ final class AppModel {
         }
     }
 
-    // MARK: Jellyfin
+    // MARK: Jellyfin and Subsonic
 
     private func savedSubsonic() -> SubsonicLogin? {
         keychain.string(for: Keys.subsonic).flatMap { try? JSONDecoder().decode(SubsonicLogin.self, from: Data($0.utf8)) }
@@ -269,6 +370,7 @@ final class AppModel {
     func openSubsonic(_ login: SubsonicLogin) async {
         if let data = try? JSONEncoder().encode(login) {
             keychain.set(String(decoding: data, as: UTF8.self), for: Keys.subsonic)
+            accountsVersion += 1
         }
         UserDefaults.standard.set("subsonic", forKey: Keys.activeServer)
         phase = .connecting(serverName: login.serverName)
@@ -277,7 +379,7 @@ final class AppModel {
             _ = try await client.ping()
             phase = .ready(Library(server: SubsonicMusicServer(client: client, serverName: login.serverName)))
         } catch PlexError.unauthorized {
-            await disconnectServer()
+            await forget(.subsonic)
         } catch {
             failOrGoOffline(error)
         }
@@ -291,6 +393,7 @@ final class AppModel {
     func openJellyfin(_ login: JellyfinLogin) async {
         if let data = try? JSONEncoder().encode(login) {
             keychain.set(String(decoding: data, as: UTF8.self), for: Keys.jellyfin)
+            accountsVersion += 1
         }
         UserDefaults.standard.set("jellyfin", forKey: Keys.activeServer)
         phase = .connecting(serverName: login.serverName)
@@ -303,16 +406,6 @@ final class AppModel {
         } catch {
             failOrGoOffline(error)
         }
-    }
-
-    /// Leaves Jellyfin or Navidrome: back to Plex when signed in there, else to the welcome screen.
-    func disconnectServer() async {
-        keychain.set(nil, for: Keys.jellyfin)
-        keychain.set(nil, for: Keys.subsonic)
-        UserDefaults.standard.removeObject(forKey: Keys.activeServer)
-        QueueStore.clear()
-        if accountToken == nil, let token = keychain.string(for: Keys.accountToken) { accountToken = token }
-        if accountToken == nil { phase = .signedOut } else { await loadServers() }
     }
 
     // MARK: Offline

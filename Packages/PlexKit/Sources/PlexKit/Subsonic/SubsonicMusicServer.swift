@@ -15,7 +15,8 @@ public struct SubsonicMusicServer: MusicServer {
     }
 
     public var id: String { "subsonic-\(client.baseURL.host() ?? "")-\(client.credentials.user)" }
-    public var libraryName: String { name }
+    /// Subsonic has no named libraries Plemy picks from: the server's address stands in.
+    public var libraryName: String { client.baseURL.host() ?? name }
     public var libraryID: String { "all" }
     public var capabilities: ServerCapabilities { [.starRatings, .lyrics, .loudness, .transcoding, .popularTracks] }
 

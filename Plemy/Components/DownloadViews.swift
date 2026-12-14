@@ -76,7 +76,7 @@ struct DownloadToolbarButton: View {
         .confirmationDialog("Remove Download", isPresented: $confirmsRemoval, titleVisibility: .hidden) {
             Button("Remove Download", role: .destructive) { downloads.remove(tracks) }
         } message: {
-            Text("The music stays in your Plex library and can be downloaded again.")
+            Text("The music stays on your server and can be downloaded again.")
         }
     }
 
