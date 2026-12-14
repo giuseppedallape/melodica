@@ -290,25 +290,37 @@ struct NowPlayingView: View {
 
     private func trackTitles(titleFont: Font, subtitleFont: Font, alignment: HorizontalAlignment) -> some View {
         VStack(alignment: alignment, spacing: 2) {
-            Button { goToAlbum() } label: {
+            Menu { goToMenu } label: {
                 Text(player.current?.title ?? "")
                     .font(titleFont)
                     .lineLimit(1)
             }
+            .menuStyle(.button)
             .buttonStyle(.plain)
-            .accessibilityHint(Text("Opens the album"))
-            Button { goToArtist() } label: {
+            Menu { goToMenu } label: {
                 Text(player.current?.artistName ?? "")
                     .font(subtitleFont)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            .menuStyle(.button)
             .buttonStyle(.plain)
-            .accessibilityHint(Text("Opens the artist"))
         }
         .multilineTextAlignment(alignment == .center ? .center : .leading)
         .contentTransition(.opacity)
         .animation(.easeInOut(duration: 0.25), value: player.currentID)
+    }
+
+    /// Tapping the title or the artist asks where to go, so a stray tap doesn't leave
+    /// the player.
+    @ViewBuilder
+    private var goToMenu: some View {
+        if player.current?.parentRatingKey != nil {
+            Button("Go to Album", systemImage: "square.stack") { goToAlbum() }
+        }
+        if player.current?.grandparentRatingKey != nil {
+            Button("Go to Artist", systemImage: "music.microphone") { goToArtist() }
+        }
     }
 
     /// The song's album, under the player: it slides away and the album is there.
