@@ -19,7 +19,7 @@ public struct PlexUser: Decodable, Sendable, Hashable {
 }
 
 /// A device on the account (a server, a player…), from plex.tv `/api/v2/resources`.
-public struct PlexResource: Decodable, Sendable, Hashable, Identifiable {
+public struct PlexResource: Codable, Sendable, Hashable, Identifiable {
     public let name: String
     public let product: String?
     public let productVersion: String?
@@ -54,7 +54,7 @@ public struct PlexResource: Decodable, Sendable, Hashable, Identifiable {
     }
 }
 
-public struct PlexConnection: Decodable, Sendable, Hashable {
+public struct PlexConnection: Codable, Sendable, Hashable {
     public let scheme: String
     public let address: String
     public let port: Int

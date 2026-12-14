@@ -121,6 +121,11 @@ nonisolated enum HomeKind: String, Codable, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// Picked at random by the server: kept for the day instead of reshuffled.
+    var isShuffled: Bool {
+        self == .genre || self == .decade || self == .neverPlayed
+    }
+
     var title: LocalizedStringKey {
         switch self {
         case .featured: "Featured"

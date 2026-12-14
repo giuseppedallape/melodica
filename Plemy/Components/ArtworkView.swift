@@ -59,6 +59,7 @@ struct ArtworkView: View {
                     learn(from: cached)
                     return
                 }
+                let started = ContinuousClock.now
                 var loaded: PlatformImage?
                 if let url {
                     loaded = await ImageCache.shared.image(for: url)
@@ -69,7 +70,8 @@ struct ArtworkView: View {
                 }
                 guard !Task.isCancelled, let loaded else { return }
                 learn(from: loaded)
-                if image == nil {
+                // From disk it's there almost at once: no fade, as if it never left.
+                if image == nil, ContinuousClock.now - started > .milliseconds(60) {
                     withAnimation(.easeOut(duration: 0.2)) { image = loaded }
                 } else {
                     image = loaded // sharper copy of what's shown: no fade

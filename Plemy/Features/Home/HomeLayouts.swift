@@ -29,7 +29,7 @@ struct HomeComponentView: View {
                 FeaturedCarousel(
                     items: items.indices.map { index in
                         FeaturedCarousel.Item(
-                            caption: index < shelf.captions.count ? shelf.captions[index] : component.kind.title,
+                            caption: index < shelf.captions.count ? LocalizedStringKey(shelf.captions[index]) : component.kind.title,
                             album: items[index]
                         )
                     },

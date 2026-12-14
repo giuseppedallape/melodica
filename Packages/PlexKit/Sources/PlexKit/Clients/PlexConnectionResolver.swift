@@ -78,6 +78,18 @@ public enum PlexConnectionResolver {
         }
     }
 
+    /// Whether one known address still answers: the quick check at launch, before
+    /// asking plex.tv for the server's addresses again.
+    public static func isReachable(
+        _ connection: PlexConnection,
+        resource: PlexResource,
+        client: PlexClientInfo,
+        session: URLSession = .shared,
+        timeout: TimeInterval = 2.5
+    ) async -> Bool {
+        await probe(connection, headers: client.headers(token: resource.accessToken), session: session, timeout: timeout)
+    }
+
     private static func probe(
         _ connection: PlexConnection,
         headers: [String: String],

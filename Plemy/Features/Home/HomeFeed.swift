@@ -3,7 +3,7 @@ import PlexKit
 
 /// What a component asks the server for. Two components with the same query (or Home
 /// and its preview in Settings) share one request and one result.
-nonisolated struct HomeQuery: Hashable, Sendable {
+nonisolated struct HomeQuery: Hashable, Codable, Sendable {
     let kind: HomeKind
     let count: Int
     let period: HomePeriod
@@ -27,7 +27,7 @@ extension HomeComponent {
 }
 
 /// What a component found, ready to lay out.
-struct HomeShelf {
+nonisolated struct HomeShelf: Codable, Sendable {
     var items: [PlexMetadata] = []
     /// The genre or decade it settled on ("Rock", "1980"), for the title.
     var resolved: String?
@@ -37,8 +37,8 @@ struct HomeShelf {
     var dates: [String: Date] = [:]
     /// The dates are months ago, not years: shown with their month.
     var datesAreMonths = false
-    /// What each featured card is, alongside `items`.
-    var captions: [LocalizedStringKey] = []
+    /// What each featured card is, alongside `items` (localization keys).
+    var captions: [String] = []
 }
 
 /// Loads and keeps what Home's components show.
@@ -51,10 +51,55 @@ final class HomeFeed {
     @ObservationIgnored private let section: PlexLibrarySection
     @ObservationIgnored private var genreValues: [PlexFilterValue]?
     @ObservationIgnored private var decadeValues: [PlexFilterValue]?
+    /// Loaded in this session (the rest came from disk and is refreshed when shown).
+    @ObservationIgnored private var fresh: Set<HomeQuery> = []
+    @ObservationIgnored private var savedAt: [HomeQuery: Date] = [:]
+    @ObservationIgnored private let file: URL
+    @ObservationIgnored private var saveTask: Task<Void, Never>?
 
     init(server: PlexServerClient, section: PlexLibrarySection) {
         self.server = server
         self.section = section
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+        file = caches.appending(path: "Home-\(server.machineIdentifier)-\(section.key).json")
+        restore()
+    }
+
+    // MARK: Disk
+
+    private nonisolated struct Saved: Codable, Sendable {
+        let query: HomeQuery
+        let shelf: HomeShelf
+        let date: Date
+    }
+
+    /// Last session's shelves, so Home opens full while the new ones load. Shuffled
+    /// ones saved today stay as they are: a shelf shouldn't reshuffle on every launch.
+    private func restore() {
+        guard let data = try? Data(contentsOf: file),
+              let saved = try? JSONDecoder().decode([Saved].self, from: data) else { return }
+        for entry in saved {
+            shelves[entry.query] = entry.shelf
+            savedAt[entry.query] = entry.date
+            if entry.query.kind.isShuffled, Calendar.current.isDateInToday(entry.date) {
+                fresh.insert(entry.query)
+            }
+        }
+    }
+
+    /// Written a moment after the last shelf arrives, off the main thread.
+    private func scheduleSave() {
+        saveTask?.cancel()
+        saveTask = Task { [file] in
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            let saved = shelves.compactMap { query, shelf in
+                shelf.items.isEmpty ? nil : Saved(query: query, shelf: shelf, date: savedAt[query] ?? .now)
+            }
+            Task.detached(priority: .utility) {
+                if let data = try? JSONEncoder().encode(saved) { try? data.write(to: file, options: .atomic) }
+            }
+        }
     }
 
     func shelf(for component: HomeComponent) -> HomeShelf? {
@@ -78,12 +123,15 @@ final class HomeFeed {
     }
 
     private func load(_ query: HomeQuery, force: Bool) async {
-        guard !loading.contains(query), force || shelves[query] == nil else { return }
+        guard !loading.contains(query), force || !fresh.contains(query) else { return }
         loading.insert(query)
         defer { loading.remove(query) }
         do {
             let shelf = try await fetch(query)
+            fresh.insert(query)
+            savedAt[query] = .now
             withAnimation(.smooth) { shelves[query] = shelf }
+            scheduleSave()
         } catch {
             // Left (scrolled away, Settings closed): try again next time.
             guard !Task.isCancelled, (error as? URLError)?.code != .cancelled else { return }
@@ -150,7 +198,8 @@ final class HomeFeed {
         async let added = server.recentlyAddedAlbums(in: section, limit: 1)
         async let old = rediscover(1)
         var shelf = HomeShelf()
-        let cards: [(LocalizedStringKey, PlexMetadata?)] = [
+        // Keys of Localizable.xcstrings, shown through LocalizedStringKey.
+        let cards: [(String, PlexMetadata?)] = [
             ("Continue Listening", (try? await played)?.first),
             ("New in Your Library", (try? await added)?.first),
             ("Rediscover", (try? await old)?.first),

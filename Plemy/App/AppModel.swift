@@ -36,6 +36,16 @@ final class AppModel {
     private enum Keys {
         static let accountToken = "plex.accountToken"
         static let selectedServer = "plex.selectedServer"
+        /// The server, address and library of the last connection (the server's own
+        /// token is in it, hence the Keychain).
+        static let lastSession = "plex.lastSession"
+    }
+
+    /// Enough to open the library again without asking plex.tv anything.
+    private struct SavedSession: Codable {
+        let resource: PlexResource
+        let connection: PlexConnection
+        let section: PlexLibrarySection
     }
 
     // MARK: Launch
@@ -47,7 +57,58 @@ final class AppModel {
             return
         }
         accountToken = token
+        if await reopenLastSession(token: token) { return }
         await loadServers()
+    }
+
+    /// The address that worked last time, checked with one quick request: on the same
+    /// network the library opens in a blink. Then plex.tv is asked, in the background,
+    /// for anything that changed.
+    private func reopenLastSession(token: String) async -> Bool {
+        guard let json = keychain.string(for: Keys.lastSession),
+              let saved = try? JSONDecoder().decode(SavedSession.self, from: Data(json.utf8))
+        else { return false }
+        var connection = saved.connection
+        if await !PlexConnectionResolver.isReachable(connection, resource: saved.resource, client: clientInfo) {
+            // Another network: the server's other known addresses, still without plex.tv.
+            guard let other = try? await PlexConnectionResolver.resolve(saved.resource, client: clientInfo, timeout: 3)
+            else { return false }
+            connection = other
+        }
+        guard let server = try? PlexServerClient(resource: saved.resource, connection: connection, accountToken: token, client: clientInfo)
+        else { return false }
+        open(Library(server: server, section: saved.section, connection: connection), resource: saved.resource, token: token)
+        Task { await refreshAccount(token: token) }
+        return true
+    }
+
+    /// Servers and profile from plex.tv, without touching what's open.
+    private func refreshAccount(token: String) async {
+        async let account = plexTV.user(token: token)
+        do {
+            servers = try await plexTV.servers(token: token)
+        } catch PlexError.unauthorized {
+            signOut()
+            return
+        } catch {}
+        user = try? await account
+        // New addresses or token for the open server: remembered for next time.
+        if let library, let resource = servers.first(where: { $0.clientIdentifier == library.server.machineIdentifier }) {
+            save(SavedSession(resource: resource, connection: library.connection, section: library.section))
+        }
+    }
+
+    private func save(_ session: SavedSession) {
+        if let data = try? JSONEncoder().encode(session) {
+            keychain.set(String(decoding: data, as: UTF8.self), for: Keys.lastSession)
+        }
+    }
+
+    private func open(_ library: Library, resource: PlexResource, token: String) {
+        UserDefaults.standard.set(resource.clientIdentifier, forKey: Keys.selectedServer)
+        save(SavedSession(resource: resource, connection: library.connection, section: library.section))
+        phase = .ready(library)
+        watchLink?.sendCredentials(token: token, serverID: resource.clientIdentifier)
     }
 
     func retry() async {
@@ -94,6 +155,7 @@ final class AppModel {
         signInTask?.cancel()
         keychain.set(nil, for: Keys.accountToken)
         UserDefaults.standard.removeObject(forKey: Keys.selectedServer)
+        keychain.set(nil, for: Keys.lastSession)
         QueueStore.clear()
         watchLink?.sendCredentials(token: nil, serverID: nil)
         accountToken = nil
@@ -144,9 +206,7 @@ final class AppModel {
                 phase = .failed(String(localized: "\(resource.name) has no music library."))
                 return
             }
-            UserDefaults.standard.set(resource.clientIdentifier, forKey: Keys.selectedServer)
-            phase = .ready(Library(server: server, section: section, connection: connection))
-            watchLink?.sendCredentials(token: token, serverID: resource.clientIdentifier)
+            open(Library(server: server, section: section, connection: connection), resource: resource, token: token)
         } catch {
             failOrGoOffline(error)
         }
