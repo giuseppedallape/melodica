@@ -57,7 +57,7 @@ extension Library {
             qualityCache[track.ratingKey] = quality
             return quality
         }
-        let quality = (try? await server.metadata(track.ratingKey))?.audioQuality ?? track.audioQuality
+        let quality = (try? await server.item(track.ratingKey))?.audioQuality ?? track.audioQuality
         if let quality { qualityCache[track.ratingKey] = quality }
         return quality
     }

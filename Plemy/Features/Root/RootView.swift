@@ -28,11 +28,11 @@ struct RootView: View {
                 #if os(macOS)
                 MacRootView()
                     .environment(library)
-                    .id(library.server.machineIdentifier)
+                    .id(library.server.id)
                 #else
                 MainTabView()
                     .environment(library)
-                    .id(library.server.machineIdentifier)
+                    .id(library.server.id)
                 #endif
             case .offline:
                 OfflineRootView()

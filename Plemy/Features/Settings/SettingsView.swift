@@ -20,8 +20,10 @@ struct SettingsView: View {
             if let library = app.library {
                 Section("Server") {
                     LabeledContent("Name", value: library.server.name)
-                    LabeledContent("Library", value: library.section.title)
-                    LabeledContent("Connection") { Text(library.connectionKind) }
+                    LabeledContent("Library", value: library.server.libraryName)
+                    if let kind = library.connectionKind {
+                        LabeledContent("Connection") { Text(kind) }
+                    }
                     Button("Change Server") {
                         dismiss()
                         app.chooseAnotherServer()

@@ -327,7 +327,7 @@ struct NowPlayingView: View {
     private func goToAlbum() {
         guard let track = player.current, let key = track.parentRatingKey else { return }
         open { server in
-            try await server.metadata(key).map(PageRouter.Page.item)
+            try await server.item(key).map(PageRouter.Page.item)
         }
     }
 
@@ -336,11 +336,11 @@ struct NowPlayingView: View {
         guard let track = player.current, let key = track.grandparentRatingKey else { return }
         let cover = track.artworkPath
         open { server in
-            try await server.metadata(key).map { .artist(ArtistPage(artist: $0, fallbackArtwork: cover)) }
+            try await server.item(key).map { .artist(ArtistPage(artist: $0, fallbackArtwork: cover)) }
         }
     }
 
-    private func open(_ page: @escaping (PlexServerClient) async throws -> PageRouter.Page?) {
+    private func open(_ page: @escaping (any MusicServer) async throws -> PageRouter.Page?) {
         guard let library, let router else { return }
         Task {
             guard let page = try? await page(library.server) else { return }

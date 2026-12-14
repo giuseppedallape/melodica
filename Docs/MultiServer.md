@@ -76,7 +76,7 @@ Note: Subsonic "scrobble" updates Navidrome's play count. That is needed for "re
 
 ## Phases (one commit each, everything checked as usual)
 
-0. **Refactor with no change in behaviour.** Create `PlemyCore` and `MusicServer`, make Plex conform, and have `Library`, `HomeFeed` and the player use the protocol. Plex must work exactly as now (tests + visual check).
+0. ✅ **Refactor with no change in behaviour.** `MusicServer` + `ServerCapabilities` (`Core/MusicServer.swift`) and `PlexMusicServer` (client + section). `Library`, `HomeFeed`, player, downloads and widgets go through the protocol. Splitting into modules is left for when the second backend arrives; the Watch stays on Plex for now.
 1. **Navidrome / Subsonic.** Login, browse, artwork, original and transcoded playback, favourites, scrobble.
 2. **Jellyfin.** Same, with Quick Connect.
 3. **Onboarding.** "Choose your server" screen (Plex / Jellyfin / Navidrome) in the Apple Music style. Settings → Server to switch.

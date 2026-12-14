@@ -150,24 +150,13 @@ final class WaveformCache {
         let key = track.ratingKey
         if let known = levels[key] { return known }
         guard let library, !unavailable.contains(key) else { return nil }
-        var streamID = Self.audioStreamID(of: track)
-        if streamID == nil, let details = try? await library.server.metadata(key) {
-            streamID = Self.audioStreamID(of: details)
-        }
-        guard let streamID,
-              let decibels = try? await library.server.loudnessLevels(ofStream: streamID, samples: 160),
-              !decibels.isEmpty
-        else {
+        guard let decibels = await library.server.waveform(for: track, samples: 160) else {
             unavailable.insert(key)
             return nil
         }
         let normalized = Self.normalize(decibels)
         levels[key] = normalized
         return normalized
-    }
-
-    private static func audioStreamID(of track: PlexMetadata) -> Int? {
-        track.media?.first?.parts.first?.streams.first { $0.streamType == 2 }?.id
     }
 
     /// dB to 0.1…1 between the song's quiet and loud ends (its 5th and 98th

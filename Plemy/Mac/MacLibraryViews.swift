@@ -8,7 +8,7 @@ struct MacRecentlyAddedView: View {
 
     var body: some View {
         AsyncContent {
-            try await library.server.recentlyAddedAlbums(in: library.section, limit: 120)
+            try await library.server.albums(.recentlyAdded, limit: 120)
         } content: { albums in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
@@ -83,7 +83,7 @@ struct MacSearchResults: View {
         defer { isSearching = false }
         try? await Task.sleep(for: .milliseconds(250))
         guard !Task.isCancelled,
-              let results = try? await library.server.search(text, in: library.section) else { return }
+              let results = try? await library.server.search(text, limit: 10) else { return }
         hubs = results
             .filter { Self.order.contains($0.type) && !$0.metadata.isEmpty }
             .sorted { (Self.order.firstIndex(of: $0.type) ?? 9) < (Self.order.firstIndex(of: $1.type) ?? 9) }

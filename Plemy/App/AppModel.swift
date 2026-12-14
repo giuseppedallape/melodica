@@ -83,7 +83,7 @@ final class AppModel {
         }
         guard let server = try? PlexServerClient(resource: saved.resource, connection: connection, accountToken: token, client: clientInfo)
         else { return false }
-        open(Library(server: server, section: saved.section, connection: connection), resource: saved.resource, token: token)
+        open(Library(server: PlexMusicServer(client: server, section: saved.section), connection: connection), resource: saved.resource, token: token)
         Task { await refreshAccount(token: token) }
         return true
     }
@@ -99,8 +99,9 @@ final class AppModel {
         } catch {}
         user = try? await account
         // New addresses or token for the open server: remembered for next time.
-        if let library, let resource = servers.first(where: { $0.clientIdentifier == library.server.machineIdentifier }) {
-            save(SavedSession(resource: resource, connection: library.connection, section: library.section))
+        if let library, let plex = library.server as? PlexMusicServer, let connection = library.connection,
+           let resource = servers.first(where: { $0.clientIdentifier == plex.id }) {
+            save(SavedSession(resource: resource, connection: connection, section: plex.section))
         }
     }
 
@@ -112,7 +113,9 @@ final class AppModel {
 
     private func open(_ library: Library, resource: PlexResource, token: String) {
         UserDefaults.standard.set(resource.clientIdentifier, forKey: Keys.selectedServer)
-        save(SavedSession(resource: resource, connection: library.connection, section: library.section))
+        if let plex = library.server as? PlexMusicServer, let connection = library.connection {
+            save(SavedSession(resource: resource, connection: connection, section: plex.section))
+        }
         phase = .ready(library)
         watchLink?.sendCredentials(token: token, serverID: resource.clientIdentifier)
     }
@@ -212,7 +215,7 @@ final class AppModel {
                 phase = .failed(String(localized: "\(resource.name) has no music library."))
                 return
             }
-            open(Library(server: server, section: section, connection: connection), resource: resource, token: token)
+            open(Library(server: PlexMusicServer(client: server, section: section), connection: connection), resource: resource, token: token)
         } catch {
             failOrGoOffline(error)
         }

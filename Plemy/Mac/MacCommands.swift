@@ -97,7 +97,7 @@ struct MacCommands: Commands {
         guard let key = player.current?.parentRatingKey, case .ready(let library) = app.phase else { return }
         let window = window
         Task {
-            guard let album = try? await library.server.metadata(key) else { return }
+            guard let album = try? await library.server.item(key) else { return }
             window?.searchText = ""
             window?.showsNowPlaying = false
             window?.destination = .album(album)

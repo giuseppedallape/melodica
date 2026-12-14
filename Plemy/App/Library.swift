@@ -4,9 +4,9 @@ import PlexKit
 /// The connected server and its music library. Injected into the environment once ready.
 @Observable
 final class Library {
-    let server: PlexServerClient
-    let section: PlexLibrarySection
-    let connection: PlexConnection
+    let server: any MusicServer
+    /// Plex only: the address in use (local, remote or relay).
+    let connection: PlexConnection?
     /// What Home's components show, shared with their previews in Settings.
     let home: HomeFeed
 
@@ -18,15 +18,15 @@ final class Library {
     /// Favourites changed in this session (the items we hold keep the old rating).
     private var favoriteOverrides: [String: Bool] = [:]
 
-    init(server: PlexServerClient, section: PlexLibrarySection, connection: PlexConnection) {
+    init(server: any MusicServer, connection: PlexConnection? = nil) {
         self.server = server
-        self.section = section
         self.connection = connection
-        self.home = HomeFeed(server: server, section: section)
+        self.home = HomeFeed(server: server)
     }
 
-    var connectionKind: LocalizedStringKey {
-        if connection.relay { "Relay" } else if connection.local { "Local" } else { "Remote" }
+    var connectionKind: LocalizedStringKey? {
+        guard let connection else { return nil }
+        return if connection.relay { "Relay" } else if connection.local { "Local" } else { "Remote" }
     }
 
     /// Artwork URL sized for `points` on screen. Sizes are bucketed so the URL cache is shared.

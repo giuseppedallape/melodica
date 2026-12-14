@@ -80,7 +80,7 @@ final class WidgetSync {
             }
             albums += shelf.items
         }
-        if let favorites = try? await library.server.favoriteTracks(in: library.section, limit: 500) {
+        if let favorites = try? await library.server.favoriteTracks(limit: 500) {
             snapshot.favoritesCount = favorites.count
         }
         snapshot.updated = .now

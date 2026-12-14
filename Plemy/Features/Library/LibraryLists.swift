@@ -14,7 +14,7 @@ struct ArtistsView: View {
 
     var body: some View {
         CachedList(name: "artists") {
-            try await library.server.artists(in: library.section)
+            try await library.server.artists(limit: nil)
         } content: { all in
             let options = settings.look.library.artists
             let artists = options.apply(to: all, seed: seed, isFavorite: library.isFavorite)
@@ -158,7 +158,7 @@ struct AlbumsView: View {
 
     var body: some View {
         CachedList(name: "albums") {
-            try await library.server.albums(in: library.section)
+            try await library.server.albums(start: 0, limit: nil)
         } content: { all in
             let options = settings.look.library.albums
             let albums = options.apply(to: all, seed: seed, isFavorite: library.isFavorite)
@@ -301,7 +301,7 @@ struct SongsView: View {
 
     var body: some View {
         CachedList(name: "songs") {
-            try await library.server.tracks(in: library.section)
+            try await library.server.tracks()
         } content: { all in
             let tracks = settings.look.library.songs.apply(to: all, seed: seed, isFavorite: library.isFavorite)
             if isWide {

@@ -62,7 +62,7 @@ final class AppServices {
             guard let tracks = try? await library.server.children(of: key), !tracks.isEmpty else { return }
             player.play(tracks, shuffled: shuffled)
         case .shuffleFavorites:
-            guard let tracks = try? await library.server.favoriteTracks(in: library.section, limit: 300), !tracks.isEmpty else { return }
+            guard let tracks = try? await library.server.favoriteTracks(limit: 300), !tracks.isEmpty else { return }
             player.play(tracks, shuffled: true)
         }
     }

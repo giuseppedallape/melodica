@@ -184,7 +184,7 @@ final class WatchModel {
     private func use(_ server: PlexServerClient, section: PlexLibrarySection) {
         self.server = server
         self.section = section
-        downloads.attach(to: server)
+        downloads.attach(to: PlexMusicServer(client: server, section: section))
         player.server = server
         phase = .ready
         processQueuedRequests()

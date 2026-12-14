@@ -239,7 +239,7 @@ struct MacPlayerDisplay: View {
         if let library, let albumKey = track.parentRatingKey {
             Button("Go to Album", systemImage: "square.stack") {
                 Task {
-                    if let album = try? await library.server.metadata(albumKey) {
+                    if let album = try? await library.server.item(albumKey) {
                         window?.showsNowPlaying = false
                         openPage(album)
                     }
@@ -249,7 +249,7 @@ struct MacPlayerDisplay: View {
         if let library, let artistKey = track.grandparentRatingKey {
             Button("Go to Artist", systemImage: "music.microphone") {
                 Task {
-                    if let artist = try? await library.server.metadata(artistKey) {
+                    if let artist = try? await library.server.item(artistKey) {
                         window?.showsNowPlaying = false
                         openPage(ArtistPage(artist: artist, fallbackArtwork: track.artworkPath))
                     }

@@ -31,7 +31,7 @@ public final class PlexDownloadManager {
     public private(set) var progress: [String: Double] = [:]
     public private(set) var failedCount = 0
 
-    @ObservationIgnored public private(set) var server: PlexServerClient?
+    @ObservationIgnored public private(set) var server: (any MusicServer)?
     /// Read at the moment each download is requested.
     @ObservationIgnored private let quality: @MainActor () -> PlaybackQuality
     @ObservationIgnored private let allowsCellular: @MainActor () -> Bool
@@ -74,13 +74,13 @@ public final class PlexDownloadManager {
 
     /// Gives the manager a server to download from and restarts downloads lost when the
     /// app was force-quit (the system drops their tasks).
-    public func attach(to server: PlexServerClient) {
+    public func attach(to server: any MusicServer) {
         self.server = server
         Task {
             let running = Set(await session.allTasks.compactMap(\.taskDescription))
             active = running.intersection(pending.keys)
             waiting = pending.values
-                .filter { !running.contains($0.track.ratingKey) && $0.serverID == server.machineIdentifier }
+                .filter { !running.contains($0.track.ratingKey) && $0.serverID == server.id }
                 .sorted { $0.addedAt < $1.addedAt }
                 .map(\.track.ratingKey)
             pump()
@@ -160,7 +160,7 @@ public final class PlexDownloadManager {
         let quality = quality()
         var added: [PlexMetadata] = []
         for track in tracks where completed[track.ratingKey] == nil && pending[track.ratingKey] == nil {
-            let record = DownloadRecord(track: track, serverID: server.machineIdentifier, quality: quality,
+            let record = DownloadRecord(track: track, serverID: server.id, quality: quality,
                                         fileName: nil, bytes: 0, addedAt: .now)
             pending[track.ratingKey] = record
             progress[track.ratingKey] = 0
@@ -215,13 +215,9 @@ public final class PlexDownloadManager {
 
     private func start(_ record: DownloadRecord) async {
         let key = record.track.ratingKey
-        guard let server,
-              let url = server.streamURL(for: record.track, quality: record.quality, protocol: .http) else {
+        guard let server, let url = await server.downloadURL(for: record.track, quality: record.quality) else {
             handle(.failed(key: key, reason: "No URL"))
             return
-        }
-        if record.quality != .original {
-            await server.prepareTranscode(url)
         }
         // Removed while the decision request was in flight.
         guard pending[key] != nil, active.contains(key) else { return }

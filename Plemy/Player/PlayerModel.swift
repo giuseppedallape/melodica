@@ -60,7 +60,7 @@ final class PlayerModel {
 
     // MARK: Internals
 
-    @ObservationIgnored var server: PlexServerClient?
+    @ObservationIgnored var server: any MusicServer?
     /// Picks how to play a track: the downloaded file, or a stream at the quality the
     /// settings ask for on the current network. Set by the app shell.
     @ObservationIgnored var sourceResolver: ((PlexMetadata) -> ResolvedSource?)?
@@ -116,8 +116,8 @@ final class PlayerModel {
         observeAudioSession()
     }
 
-    func attach(to server: PlexServerClient) {
-        if self.server?.baseURL != server.baseURL { stop() }
+    func attach(to server: any MusicServer) {
+        if self.server?.id != server.id { stop() }
         self.server = server
     }
 
@@ -485,7 +485,7 @@ final class PlayerModel {
     private func snapshot() -> QueueSnapshot? {
         guard let server, let currentID, !queue.isEmpty else { return nil }
         return QueueSnapshot(
-            serverID: server.machineIdentifier,
+            serverID: server.id,
             entries: queue,
             currentID: currentID,
             position: elapsed,
@@ -571,11 +571,11 @@ final class PlayerModel {
 
     // MARK: Plex timeline
 
-    private func report(_ state: PlexServerClient.PlaybackState, track: PlexMetadata? = nil, position: TimeInterval? = nil) {
+    private func report(_ state: PlaybackReport, track: PlexMetadata? = nil, position: TimeInterval? = nil) {
         guard let server, let track = track ?? current else { return }
         lastTimelineReport = .now
         let position = position ?? elapsed
-        Task { try? await server.reportTimeline(track: track, state: state, position: position) }
+        Task { try? await server.reportPlayback(track, state: state, position: position) }
     }
 }
 

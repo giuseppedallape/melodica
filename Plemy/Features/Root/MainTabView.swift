@@ -278,7 +278,7 @@ enum PlaybackWiring {
             return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality)
         }
         player.options = { [settings] in (settings.normalizesVolume, settings.crossfade) }
-        await player.restoreQueue(for: library.server.machineIdentifier)
+        await player.restoreQueue(for: library.server.id)
     }
 }
 
@@ -333,7 +333,7 @@ private struct PlayerChrome: ViewModifier {
             showsNowPlaying = false
             #endif
             Task {
-                guard let item = try? await library.server.metadata(key) else { return }
+                guard let item = try? await library.server.item(key) else { return }
                 router?.open(item.kind == .artist ? .artist(ArtistPage(artist: item, fallbackArtwork: nil)) : .item(item))
             }
         }

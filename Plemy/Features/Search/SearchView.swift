@@ -96,7 +96,7 @@ struct SearchView: View {
         defer { isSearching = false }
         try? await Task.sleep(for: .milliseconds(300))
         guard !Task.isCancelled,
-              let results = try? await library.server.search(text, in: library.section) else { return }
+              let results = try? await library.server.search(text, limit: 10) else { return }
         hubs = results.filter { Self.supportedTypes.contains($0.type) }
     }
 }

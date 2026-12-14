@@ -42,7 +42,7 @@ struct LibraryView: View {
             }
         }
         .task {
-            recentlyAdded = (try? await library.server.recentlyAddedAlbums(in: library.section, limit: 24)) ?? []
+            recentlyAdded = (try? await library.server.albums(.recentlyAdded, limit: 24)) ?? []
         }
     }
 

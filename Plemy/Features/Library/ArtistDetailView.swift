@@ -128,9 +128,8 @@ struct ArtistDetailView: View {
 
     private func load() async throws -> Page {
         let server = library.server
-        let section = library.section
-        async let details = try? server.metadata(artist.ratingKey)
-        async let popular = (try? server.popularTracks(of: artist.ratingKey, in: section)) ?? []
+        async let details = try? server.item(artist.ratingKey)
+        async let popular = (try? server.popularTracks(of: artist.ratingKey, limit: 10)) ?? []
         let albums = try await server.children(of: artist.ratingKey)
             .sorted { ($0.originallyAvailableAt ?? String($0.year ?? 0)) > ($1.originallyAvailableAt ?? String($1.year ?? 0)) }
         return Page(albums: albums, popular: await popular, details: await details)

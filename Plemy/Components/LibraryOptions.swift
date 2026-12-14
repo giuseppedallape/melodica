@@ -219,9 +219,9 @@ struct LibraryPageTitle<Menu: View>: View {
 /// The whole of a list (artists, albums, songs) as last loaded, so it opens at once
 /// while a fresh copy loads.
 enum ListCache {
-    nonisolated static func file(_ name: String, server: PlexServerClient) -> URL {
+    nonisolated static func file(_ name: String, server: any MusicServer) -> URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appending(path: "List-\(server.machineIdentifier)-\(name).json")
+            .appending(path: "List-\(server.id)-\(name).json")
     }
 
     @concurrent

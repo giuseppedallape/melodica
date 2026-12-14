@@ -104,10 +104,10 @@ struct AlbumDetailView: View {
 
     private func load() async throws -> Page {
         let server = library.server
-        async let details = try? server.metadata(album.ratingKey)
+        async let details = try? server.item(album.ratingKey)
         async let artist: PlexMetadata? = {
             guard let key = album.parentRatingKey else { return nil }
-            return try? await server.metadata(key)
+            return try? await server.item(key)
         }()
         let tracks = try await server.children(of: album.ratingKey)
         let quality: AudioQuality? = if let first = tracks.first { await library.audioQuality(of: first) } else { nil }
@@ -165,7 +165,7 @@ struct AlbumDetailView: View {
                 Task {
                     var target = artist
                     if target == nil, let key = album.parentRatingKey {
-                        target = try? await library.server.metadata(key)
+                        target = try? await library.server.item(key)
                     }
                     if let target {
                         openPage(ArtistPage(artist: target, fallbackArtwork: album.artworkPath))
