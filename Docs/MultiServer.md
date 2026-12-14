@@ -1,0 +1,89 @@
+# Plemy multi-server: Plex + Jellyfin + Navidrome (Subsonic)
+
+Branch: `multi-server`. Experimental: `main` stays Plex-only until this is solid.
+
+## Where we are
+
+The app is less tied to Plex than it looks:
+
+- All network calls go through a single client, `PlexServerClient`, with about 28 methods used by the app. The busiest are `metadata`, `children`, `albums`, `playlists`, `search`, `audioSource` and `imageURL`.
+- The data model `PlexMetadata` is already generic. It holds an id, the parent (album) and grandparent (artist), opaque artwork paths, duration, play count, rating, genres and file info. A Jellyfin or Subsonic item fits it well.
+- The audio engine (`AudioEnginePlayer`, FLAC decoder, buffering, spectrum, loudness) is independent of Plex. It just needs a byte stream.
+
+Truly Plex-only:
+
+1. **Login**: plex.tv PIN, server discovery, connection choice (`AppModel`, `PlexTVClient`, `PlexConnectionResolver`).
+2. **Home**: Plex's filter syntax (`viewCount>>`, `filterValues("genre")`, `sort=random`) and the play history (`plays(since:)`) for "most played this month" and listening statistics.
+3. **Streaming**: Plex transcoding (HLS, start/stop of the transcode session) and `reportTimeline`.
+4. **Loudness/lyrics**: Plex endpoints.
+
+## Architecture
+
+Split the `PlexKit` package into modules:
+
+| Module | Contents |
+|---|---|
+| `PlemyCore` | Common model (today's `PlexMetadata`, later renamed `MediaItem`), the `MusicServer` protocol, `ServerCapabilities`, audio engine, downloads, lyrics, Keychain |
+| `PlexKit` | Plex implementation (current code) |
+| `SubsonicKit` | Navidrome and any OpenSubsonic server |
+| `JellyfinKit` | Jellyfin |
+
+`MusicServer` protocol, shaped by what the app actually uses. These are semantic questions, not filter strings:
+
+```swift
+protocol MusicServer: Sendable {
+    var capabilities: ServerCapabilities { get }
+    func artists(sort:limit:) / albums(_ query: AlbumQuery) / item(id) / children(of:) / allTracks(of:)
+    func search(_:limit:) / playlists() / playlistItems(_:)
+    func favorites(limit:) / setFavorite / rate(_:stars:)
+    func genres() / decades()
+    func mostPlayed(_ content, period) / recentlyPlayed / recentlyAdded / random / neverPlayed
+    func artistTopTracks(_:limit:)
+    func imageURL(for:size:)
+    func audioSource(for:quality:localFile:)
+    func reportPlayback(_ event)          // play / pause / progress / end
+    func lyrics(for:) / loudness(for:)     // optional: capabilities say whether they exist
+}
+```
+
+`AlbumQuery` is a small enum: `.recentlyAdded`, `.recentlyPlayed`, `.random`, `.neverPlayed`, `.genre(String)`, `.decade(Int)`, `.alphabetical(start:limit:)`, `.mostPlayed`. Each backend translates it into its own API. `HomeFeed` stops building Plex queries by hand.
+
+`ServerCapabilities` covers play history by period, star ratings, sonically similar, lyrics, loudness, transcoding, playlist editing, and so on. Where something is missing the UI hides it or degrades gracefully. For example, "Most played of the month" becomes "Most played" (all-time count).
+
+## API mapping
+
+| Need | Plex | Subsonic / Navidrome | Jellyfin |
+|---|---|---|---|
+| Login | plex.tv PIN | URL + user + password → token `md5(password+salt)` (password never sent in clear) | URL + Quick Connect (6-digit code, no password) or user/password → AccessToken |
+| Artists | `/library/sections/x/all?type=8` | `getArtists` | `/Artists/AlbumArtists` |
+| Albums / tracks | `children` | `getArtist`, `getAlbum` | `/Items?ParentId=…` |
+| Recent / new / random | filters | `getAlbumList2?type=recent/newest/random` | `/Items?SortBy=DatePlayed/DateCreated/Random` |
+| Most played | history by period | `getAlbumList2?type=frequent` (all time only) | `SortBy=PlayCount` (all time only) |
+| Favourites | rating | `star`/`unstar`, `getStarred2` | `IsFavorite`, `/FavoriteItems` |
+| Stars 1-5 | `userRating` | `setRating` | ✗ (favourite only) |
+| Genres / decades | `filterValues` | `getGenres`, `byYear` | `/MusicGenres`, `Years` |
+| Search | `/hubs/search` | `search3` | `/Items?SearchTerm=` |
+| Playlists | `/playlists` | `getPlaylists`, `getPlaylist` | `/Playlists`, `/Items?ParentId=` |
+| Artwork | `/photo/:/transcode` | `getCoverArt?size=` | `/Items/{id}/Images/Primary?maxHeight=` |
+| Stream (original) | direct file | `stream?format=raw` (or `download`) | `/Audio/{id}/stream?static=true` |
+| Stream (transcoded) | HLS | `stream?format=mp3|opus&maxBitRate=` (progressive) | `/Audio/{id}/universal?audioCodec=…` |
+| Played report | `/:/timeline` | `scrobble` (server play count) | `/Sessions/Playing`, `/Progress`, `/Stopped` |
+| Lyrics | Plex | OpenSubsonic `getLyricsBySongId` (Navidrome) | `/Audio/{id}/Lyrics` |
+| Loudness / ReplayGain | Plex loudness | OpenSubsonic `replayGain` | `NormalizationGain` |
+| Top tracks for an artist | `popularTracks` | `getTopSongs` (needs Last.fm on the server) | ✗ → most played tracks of the artist |
+
+Note: Subsonic "scrobble" updates Navidrome's play count. That is needed for "recently played". It only forwards to Last.fm if *you* enable that in Navidrome.
+
+## Phases (one commit each, everything checked as usual)
+
+0. **Refactor with no change in behaviour.** Create `PlemyCore` and `MusicServer`, make Plex conform, and have `Library`, `HomeFeed` and the player use the protocol. Plex must work exactly as now (tests + visual check).
+1. **Navidrome / Subsonic.** Login, browse, artwork, original and transcoded playback, favourites, scrobble.
+2. **Jellyfin.** Same, with Quick Connect.
+3. **Onboarding.** "Choose your server" screen (Plex / Jellyfin / Navidrome) in the Apple Music style. Settings → Server to switch.
+4. **The rest.** Home driven by capabilities, downloads/widgets/Watch with ids prefixed by server (`nd:123`, `jf:abc`) so caches never mix, CarPlay/Siri unchanged.
+
+Later, not now: several servers active together and a unified library.
+
+## Testing
+
+For tests I never type your passwords. On each server, create a dedicated test user (e.g. `plemy-test`) with read access to the music library. Or log in yourself in the simulator when I need it.
