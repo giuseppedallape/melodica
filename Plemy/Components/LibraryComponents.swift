@@ -126,9 +126,10 @@ struct AlbumGrid: View {
     let albums: [PlexMetadata]
     var showsArtist = true
     var context = "grid"
+    var minimumWidth = Self.minimumWidth
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: Self.minimumWidth), spacing: Self.spacing)], spacing: Self.spacing + 6) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: minimumWidth), spacing: Self.spacing)], spacing: Self.spacing + 6) {
             ForEach(albums) { album in
                 PlexLink(item: album, context: context) {
                     AlbumCard(album: album, showsArtist: showsArtist)
@@ -153,6 +154,7 @@ struct AlbumGrid: View {
 
 struct TrackRow: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(AppSettings.self) private var settings
 
     let track: PlexMetadata
     /// Album view shows the track number; lists show artwork.
@@ -163,12 +165,22 @@ struct TrackRow: View {
     var onPlay: (() -> Void)?
 
     private var isCurrent: Bool { player.current?.id == track.id }
+    private var density: RowDensity { settings.look.library.density }
+
+    /// Covers in song rows: the density's, a little smaller for the Mac's pointer.
+    private var artworkSize: CGFloat {
+        #if os(macOS)
+        density.artwork * 0.75
+        #else
+        density.artwork
+        #endif
+    }
 
     var body: some View {
         HStack(spacing: 12) {
             if showsArtwork {
-                ArtworkView(path: track.artworkPath, size: Self.artworkSize * 2, cornerRadius: 4)
-                    .frame(width: Self.artworkSize)
+                ArtworkView(path: track.artworkPath, size: artworkSize * 2, cornerRadius: density == .roomy ? 6 : 4)
+                    .frame(width: artworkSize)
                     .overlay {
                         if let onPlay {
                             Button(action: onPlay) {
@@ -204,13 +216,14 @@ struct TrackRow: View {
                 .frame(width: 24)
             }
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: density == .compact ? 0 : 2) {
                 Text(track.title)
+                    .font(showsArtwork ? density.titleFont : .body)
                     .lineLimit(1)
                     .foregroundStyle(isCurrent && showsArtwork ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                if showsArtwork || track.originalTitle != nil, let artist = track.artistName {
-                    Text(artist)
-                        .font(.subheadline)
+                if showsArtwork || track.originalTitle != nil, let subtitle {
+                    Text(subtitle)
+                        .font(density == .compact ? .caption : .subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -220,7 +233,7 @@ struct TrackRow: View {
 
             DownloadIndicator(track: track)
 
-            if showsDuration, let seconds = track.durationSeconds {
+            if showsDuration || density == .roomy, let seconds = track.durationSeconds {
                 Text(seconds.minutesSeconds)
                     .font(.subheadline.monospacedDigit())
                     .foregroundStyle(.secondary)
@@ -229,11 +242,12 @@ struct TrackRow: View {
         .contentShape(.rect)
     }
 
-    #if os(macOS)
-    private static let artworkSize: CGFloat = 34
-    #else
-    private static let artworkSize: CGFloat = 44
-    #endif
+    /// The artist; roomy rows with covers add the album.
+    private var subtitle: String? {
+        guard let artist = track.artistName else { return nil }
+        guard density == .roomy, showsArtwork, let album = track.parentTitle else { return artist }
+        return artist + " · " + album
+    }
 }
 
 /// Play / Shuffle pair under an album, playlist or artist header.
@@ -263,6 +277,7 @@ struct PlayShuffleButtons: View {
 /// playback actions. Clear background, for pages tinted by their cover.
 struct TrackListRow: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(AppSettings.self) private var settings
     /// Wide pages have room for the durations, as in Apple Music on the iPad and Mac.
     @Environment(\.isWide) private var isWide
 
@@ -278,7 +293,7 @@ struct TrackListRow: View {
     var body: some View {
         content
             .padding(.horizontal, 8)
-            .padding(.vertical, showsArtwork ? 3 : 5)
+            .padding(.vertical, (showsArtwork ? 3 : 5) * settings.look.library.density.rowInset / 8)
             .background(highlight)
             .contentShape(.rect)
             .onHover { isHovered = $0 }
@@ -339,6 +354,7 @@ struct TrackListRow: View {
             .accessibilityLabel(Text("More"))
         }
         .playbackContextMenu(for: track)
+        .listRowInsets(.vertical, settings.look.library.density.rowInset)
         .listRowBackground(Color.clear)
         .listRowSeparatorTint(.primary.opacity(0.15))
     }

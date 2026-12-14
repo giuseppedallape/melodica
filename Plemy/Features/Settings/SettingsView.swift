@@ -37,7 +37,7 @@ struct SettingsView: View {
                     Label("Personalization", systemImage: "paintpalette")
                 }
             } footer: {
-                Text("Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home and the tab bar.")
+                Text("Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home, the library's lists and the tab bar.")
             }
             #endif
 

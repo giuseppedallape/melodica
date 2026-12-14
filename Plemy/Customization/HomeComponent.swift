@@ -236,7 +236,7 @@ nonisolated enum HomeStyle: String, LookOption {
         case .coverFlow: "Cover Flow"
         case .grid: "Grid"
         case .mosaic: "Mosaic"
-        case .list: "List"
+        case .list: "Ranked List"
         case .vinyl: "Vinyl"
         case .hero: "Large"
         case .spotlight: "Spotlight"

@@ -2698,16 +2698,6 @@
         }
       }
     },
-    "Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home and the tab bar." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temi, sfondo del player, copertina, barra di avanzamento e visualizzatore, testi, colori, Home e barra delle schede."
-          }
-        }
-      }
-    },
     "Tab Bar" : {
       "localizations" : {
         "it" : {
@@ -2964,16 +2954,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tutto torna come è di serie in Plemy."
-          }
-        }
-      }
-    },
-    "The player, lyrics, accent colour, Home and the tab bar go back to how Plemy comes." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Player, testi, colore principale, Home e barra delle schede tornano come sono di serie."
           }
         }
       }
@@ -3313,7 +3293,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Classifica"
+            "value" : "Lista"
           }
         }
       }
@@ -3804,6 +3784,336 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "A to Z" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalla A alla Z"
+          }
+        }
+      }
+    },
+    "Z to A" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalla Z alla A"
+          }
+        }
+      }
+    },
+    "Any Decade" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i decenni"
+          }
+        }
+      }
+    },
+    "Any Genre" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti i generi"
+          }
+        }
+      }
+    },
+    "Compact" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatta"
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standard"
+          }
+        }
+      }
+    },
+    "Roomy" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ampia"
+          }
+        }
+      }
+    },
+    "Density" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Densità"
+          }
+        }
+      }
+    },
+    "Earliest First" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal meno recente"
+          }
+        }
+      }
+    },
+    "Latest First" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal più recente"
+          }
+        }
+      }
+    },
+    "Newest First" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal più nuovo"
+          }
+        }
+      }
+    },
+    "Oldest First" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal più vecchio"
+          }
+        }
+      }
+    },
+    "Most First" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal più ascoltato"
+          }
+        }
+      }
+    },
+    "Least First" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dal meno ascoltato"
+          }
+        }
+      }
+    },
+    "Filters are in the button at the top of the list." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I filtri sono nel pulsante in alto nella lista."
+          }
+        }
+      }
+    },
+    "How tall songs, artists and albums are in lists: album pages, playlists, Songs." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto sono alti brani, artisti e album nelle liste: pagine degli album, playlist, Brani."
+          }
+        }
+      }
+    },
+    "Nothing Here" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Niente qui"
+          }
+        }
+      }
+    },
+    "Nothing matches these filters." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun elemento corrisponde a questi filtri."
+          }
+        }
+      }
+    },
+    "Order" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordine"
+          }
+        }
+      }
+    },
+    "Played" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ascoltati"
+          }
+        }
+      }
+    },
+    "Release Year" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anno di uscita"
+          }
+        }
+      }
+    },
+    "Removes this filter" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuove questo filtro"
+          }
+        }
+      }
+    },
+    "Rows" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Righe"
+          }
+        }
+      }
+    },
+    "Show All" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra tutto"
+          }
+        }
+      }
+    },
+    "Show All %@" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra tutti gli %@"
+          }
+        }
+      }
+    },
+    "Shuffled" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In ordine casuale"
+          }
+        }
+      }
+    },
+    "Sort By" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ordina per"
+          }
+        }
+      }
+    },
+    "View As" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra come"
+          }
+        }
+      }
+    },
+    "View Options" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opzioni vista"
+          }
+        }
+      }
+    },
+    "Wall" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muro"
+          }
+        }
+      }
+    },
+    "Ranked List" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classifica"
+          }
+        }
+      }
+    },
+    "The player, lyrics, accent colour, Home, the library's lists and the tab bar go back to how Plemy comes." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player, testi, colore principale, Home, liste della libreria e barra delle schede tornano come sono di serie."
+          }
+        }
+      }
+    },
+    "Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home, the library's lists and the tab bar." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi, sfondo del player, copertina, barra di avanzamento e visualizzatore, testi, colori, Home, liste della libreria e barra delle schede."
           }
         }
       }

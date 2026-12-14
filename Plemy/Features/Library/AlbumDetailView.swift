@@ -68,6 +68,7 @@ struct AlbumDetailView: View {
             }
         }
         .listStyle(.plain)
+        .densityRows()
         .scrollEdgeEffectStyle(.soft, for: .top)
         .animation(.easeOut(duration: 0.25), value: page == nil)
         .playbackToolbarMenu(for: album)

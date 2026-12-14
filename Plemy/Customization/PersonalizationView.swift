@@ -54,6 +54,13 @@ struct PersonalizationView: View {
                         Text("\(look.homeComponents.filter { !$0.isHidden }.count) sections")
                     }
                 }
+                NavigationLink {
+                    LibrarySettings()
+                } label: {
+                    SettingsRow("Library", systemImage: "square.stack.fill", color: .indigo) {
+                        Text(look.library.density.title)
+                    }
+                }
                 #if os(iOS)
                 if UIDevice.current.userInterfaceIdiom == .phone {
                     NavigationLink {
@@ -85,7 +92,7 @@ struct PersonalizationView: View {
                 withAnimation(.smooth) { settings.look = Look() }
             }
         } message: {
-            Text("The player, lyrics, accent colour, Home and the tab bar go back to how Plemy comes.")
+            Text("The player, lyrics, accent colour, Home, the library's lists and the tab bar go back to how Plemy comes.")
         }
     }
 }
@@ -405,7 +412,7 @@ private struct ThemeThumbnail: View {
 // MARK: Rows
 
 /// A setting as a row of tiles, a symbol and a name each; the chosen one is filled.
-private struct OptionRow<Option: LookOption>: View {
+struct OptionRow<Option: LookOption>: View {
     let title: LocalizedStringKey
     @Binding var selection: Option
 

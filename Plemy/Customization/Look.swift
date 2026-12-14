@@ -22,6 +22,7 @@ nonisolated struct Look: Codable, Equatable {
     var tabSymbols = TabSymbols.filled
     var tabLabels = TabLabels.shown
     var tabCollapse = TabCollapse.onScroll
+    var library = LibraryLook()
 
     init() {}
 
@@ -48,6 +49,7 @@ nonisolated struct Look: Codable, Equatable {
         tabSymbols = value(.tabSymbols, base.tabSymbols)
         tabLabels = value(.tabLabels, base.tabLabels)
         tabCollapse = value(.tabCollapse, base.tabCollapse)
+        library = value(.library, base.library)
     }
 
     /// Home before components (shelves in an order, some hidden): a Home left as it
