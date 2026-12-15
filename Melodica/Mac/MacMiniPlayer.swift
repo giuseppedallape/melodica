@@ -15,7 +15,6 @@ struct MacMiniPlayer: View {
                 MacMiniPlayerContent()
             }
         }
-        .frame(width: 300, height: 300)
         .clipShape(.rect(cornerRadius: 14, style: .continuous))
         .containerBackground(.clear, for: .window)
     }
@@ -26,8 +25,48 @@ private struct MacMiniPlayerContent: View {
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
     @State private var isHovered = false
+    /// Lyrics or Up Next under the cover, as in Music's MiniPlayer; nil: the cover alone.
+    @State private var panel: MacSidePanel.Content?
+    @State private var dragFraction: Double?
 
     var body: some View {
+        VStack(spacing: 0) {
+            cover
+                .frame(width: 300, height: 300)
+            if let panel {
+                panelView(panel)
+                    .frame(width: 300, height: 320)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: panel)
+    }
+
+    private func panelView(_ panel: MacSidePanel.Content) -> some View {
+        Group {
+            switch panel {
+            case .lyrics: LyricsPanel(accent: .white)
+            case .queue: QueuePanel(isExpanded: .constant(false))
+            }
+        }
+        .padding(.horizontal, 14)
+        .padding(.top, 12)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            ZStack {
+                if let track = player.current {
+                    ArtworkView(path: track.artworkPath, size: 120, cornerRadius: 0, showsBorder: false)
+                        .scaleEffect(2.2)
+                        .blur(radius: 40)
+                }
+                Color.black.opacity(0.55)
+            }
+            .clipped()
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private var cover: some View {
         ZStack {
             if let track = player.current {
                 ArtworkView(path: track.artworkPath, size: 600, cornerRadius: 0, showsBorder: false)
@@ -110,18 +149,77 @@ private struct MacMiniPlayerContent: View {
             .buttonStyle(.plain)
             .disabled(player.current == nil)
 
-            ProgressView(value: player.duration > 0 ? min(player.elapsed / player.duration, 1) : 0)
-                .progressViewStyle(.linear)
-                .tint(.white)
+            progress
                 .padding(.horizontal, 18)
-                .padding(.bottom, 16)
+
+            HStack {
+                panelToggle(.lyrics, symbol: "quote.bubble", label: "Lyrics")
+                Spacer()
+                panelToggle(.queue, symbol: "list.bullet", label: "Up Next")
+            }
+            .padding(.horizontal, 14)
+            .padding(.bottom, 12)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .black.opacity(0.8)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)
+    }
+
+    /// Shows as pressed while its panel is open.
+    private func panelToggle(_ content: MacSidePanel.Content, symbol: String, label: LocalizedStringKey) -> some View {
+        Button {
+            panel = panel == content ? nil : content
+        } label: {
+            Image(systemName: symbol)
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 26, height: 22)
+                .background(.white.opacity(panel == content ? 0.3 : 0), in: .rect(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+        .help(Text(label))
+        .accessibilityLabel(Text(label))
+        .accessibilityAddTraits(panel == content ? .isSelected : [])
+    }
+
+    /// Click or drag to seek; the times at its ends.
+    private var progress: some View {
+        let duration = player.duration
+        let fraction = dragFraction ?? (duration > 0 ? min(max(player.elapsed / duration, 0), 1) : 0)
+        return VStack(spacing: 3) {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.white.opacity(0.25))
+                    Capsule().fill(.white)
+                        .frame(width: proxy.size.width * fraction)
+                }
+                .frame(height: 4)
+                .frame(maxHeight: .infinity)
+                .contentShape(.rect)
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { dragFraction = min(max($0.location.x / proxy.size.width, 0), 1) }
+                        .onEnded { _ in
+                            if let dragFraction, duration > 0 { player.seek(to: dragFraction * duration) }
+                            dragFraction = nil
+                        }
+                )
+            }
+            .frame(height: 10)
+            HStack {
+                Text((fraction * duration).minutesSeconds)
+                Spacer()
+                Text("-" + ((1 - fraction) * duration).minutesSeconds)
+            }
+            .font(.system(size: 10, weight: .medium).monospacedDigit())
+            .foregroundStyle(.white.opacity(0.75))
+        }
+        .disabled(player.current == nil || duration <= 0)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Position"))
+        .accessibilityValue(Text(player.elapsed.minutesSeconds))
     }
 }
 #endif

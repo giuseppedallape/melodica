@@ -100,11 +100,6 @@ struct MacCommands: Commands {
             }
         }
 
-        CommandGroup(after: .windowArrangement) {
-            Divider()
-            Button("MiniPlayer") { openWindow(id: MacScenes.miniPlayer) }
-                .keyboardShortcut("m", modifiers: [.command, .shift])
-        }
     }
 
     /// A sidebar section, from the keyboard, as Music's ⌘1…⌘7.

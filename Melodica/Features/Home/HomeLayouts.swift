@@ -311,6 +311,7 @@ private struct CoverFlowLayout: View {
 
     @State private var centered: String?
     @State private var width: CGFloat = 0
+    @State private var isHovered = false
 
     private var side: CGFloat {
         #if os(macOS)
@@ -326,9 +327,7 @@ private struct CoverFlowLayout: View {
             ScrollView(.horizontal) {
                 LazyHStack(spacing: -side * 0.12) {
                     ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                        HomeItemButton(items: items, index: index, context: context) {
-                            CoverFlowCover(item: item, side: side)
-                        }
+                        cover(item, index: index, isCurrent: item.id == current?.id)
                         .scrollTransition(.interactive, axis: .horizontal) { content, phase in
                             content
                                 .rotation3DEffect(
@@ -350,8 +349,19 @@ private struct CoverFlowLayout: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            // The tilted covers grow past their frame: room so they don't cover the title.
+            .padding(.top, 22)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .sensoryFeedback(.selection, trigger: centered)
+            #if os(macOS)
+            // A wide window: start in the middle, so covers fan out on both sides.
+            .onAppear {
+                if centered == nil, items.count > 2 { centered = items[items.count / 2].id }
+            }
+            .overlay(alignment: .leading) { arrow(-1, current: current) }
+            .overlay(alignment: .trailing) { arrow(1, current: current) }
+            .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+            #endif
 
             if let current {
                 VStack(spacing: 1) {
@@ -373,6 +383,58 @@ private struct CoverFlowLayout: View {
             }
         }
     }
+}
+
+extension CoverFlowLayout {
+    /// The centred cover opens; on the Mac a side one comes to the centre first, as in
+    /// Cover Flow (a mouse has no horizontal swipe).
+    @ViewBuilder
+    fileprivate func cover(_ item: PlexMetadata, index: Int, isCurrent: Bool) -> some View {
+        #if os(macOS)
+        if isCurrent {
+            HomeItemButton(items: items, index: index, context: context) {
+                CoverFlowCover(item: item, side: side)
+            }
+        } else {
+            Button {
+                withAnimation(.smooth(duration: 0.4)) { centered = item.id }
+            } label: {
+                CoverFlowCover(item: item, side: side)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(item.title))
+        }
+        #else
+        HomeItemButton(items: items, index: index, context: context) {
+            CoverFlowCover(item: item, side: side)
+        }
+        #endif
+    }
+
+    #if os(macOS)
+    /// Previous or next cover, on hover.
+    @ViewBuilder
+    fileprivate func arrow(_ step: Int, current: PlexMetadata?) -> some View {
+        let index = current.flatMap { item in items.firstIndex { $0.id == item.id } } ?? 0
+        let target = index + step
+        if isHovered, items.indices.contains(target) {
+            Button {
+                withAnimation(.smooth(duration: 0.4)) { centered = items[target].id }
+            } label: {
+                Image(systemName: step < 0 ? "chevron.left" : "chevron.right")
+                    .font(.system(size: 13, weight: .bold))
+                    .frame(width: 30, height: 30)
+                    .contentShape(.circle)
+            }
+            .buttonStyle(.plain)
+            .glassEffect(.regular.interactive(), in: .circle)
+            .padding(.horizontal, 10)
+            .help(step < 0 ? Text("Previous") : Text("Next"))
+            .accessibilityLabel(step < 0 ? Text("Previous") : Text("Next"))
+            .transition(.opacity)
+        }
+    }
+    #endif
 }
 
 private struct CoverFlowCover: View {

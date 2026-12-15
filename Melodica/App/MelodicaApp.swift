@@ -65,6 +65,8 @@ struct MelodicaApp: App {
                 .environment(downloads)
                 .environment(watchLink)
         }
+        // Window ▸ MiniPlayer, as Music's ⇧⌘M.
+        .keyboardShortcut("m", modifiers: [.command, .shift])
         .windowStyle(.plain)
         .windowResizability(.contentSize)
         .windowLevel(.floating)
@@ -98,6 +100,8 @@ struct MelodicaApp: App {
         }
         .defaultSize(width: 860, height: 640)
         .restorationBehavior(.disabled)
+        // Opened from the Melodica menu (⌥⌘,), not listed among the windows to open.
+        .commandsRemoved()
 
         // The player in the menu bar, from any app (Settings ▸ General).
         MenuBarExtra("Melodica", systemImage: "music.note", isInserted: $settings.showsMenuBarPlayer) {

@@ -20,10 +20,7 @@ struct QueuePanel: View {
 
             List {
                 ForEach(upNext) { entry in
-                    Button { player.jump(to: entry.id) } label: {
-                        QueueRow(track: entry.track)
-                    }
-                    .buttonStyle(.plain)
+                    row(entry, index: upNext.firstIndex { $0.id == entry.id } ?? 0)
                     .listRowBackground(Color.clear)
                     .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
                     .listRowSeparatorTint(.primary.opacity(0.12))
@@ -65,6 +62,34 @@ struct QueuePanel: View {
                 ], startPoint: .top, endPoint: .bottom)
             }
         }
+    }
+
+    /// iPhone: tap to play. Mac, as Music's Up Next: double-click to play, drag to
+    /// reorder, the × on hover or the context menu to take it out.
+    @ViewBuilder
+    private func row(_ entry: QueueEntry, index: Int) -> some View {
+        #if os(macOS)
+        MacQueueRow(track: entry.track) {
+            withAnimation { player.removeUpNext(atOffsets: IndexSet(integer: index)) }
+        }
+        .onTapGesture(count: 2) { player.jump(to: entry.id) }
+        .contextMenu {
+            Button("Play Now", systemImage: "play") { player.jump(to: entry.id) }
+            Button("Move to Top", systemImage: "arrow.up.to.line") {
+                withAnimation { player.moveUpNext(fromOffsets: IndexSet(integer: index), toOffset: 0) }
+            }
+            .disabled(index == 0)
+            Divider()
+            Button("Remove from Up Next", systemImage: "minus.circle", role: .destructive) {
+                withAnimation { player.removeUpNext(atOffsets: IndexSet(integer: index)) }
+            }
+        }
+        #else
+        Button { player.jump(to: entry.id) } label: {
+            QueueRow(track: entry.track)
+        }
+        .buttonStyle(.plain)
+        #endif
     }
 
     /// Wide capsules, like Apple Music's row above the queue.
@@ -159,3 +184,54 @@ private struct QueueRow: View {
         .contentShape(.rect)
     }
 }
+
+#if os(macOS)
+/// A song of Up Next on the Mac: the × to take it out shows on hover, where the iPhone
+/// has the drag handle.
+private struct MacQueueRow: View {
+    let track: PlexMetadata
+    let remove: () -> Void
+
+    @State private var isHovered = false
+
+    var body: some View {
+        HStack(spacing: 10) {
+            ArtworkView(path: track.artworkPath, size: 80, cornerRadius: 4)
+                .frame(width: 36)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(track.title)
+                    .lineLimit(1)
+                if let artist = track.artistName {
+                    Text(artist)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 8)
+            if isHovered {
+                Button(action: remove) {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .help(Text("Remove from Up Next"))
+                .accessibilityLabel(Text("Remove from Up Next"))
+                .transition(.opacity)
+            } else if let duration = track.durationSeconds {
+                Text(duration.minutesSeconds)
+                    .font(.subheadline.monospacedDigit())
+                    .foregroundStyle(.tertiary)
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(.primary.opacity(isHovered ? 0.07 : 0), in: .rect(cornerRadius: 6))
+        .contentShape(.rect)
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.12)) { isHovered = hovering } }
+        .accessibilityElement(children: .combine)
+        .accessibilityAction(named: Text("Remove from Up Next"), remove)
+    }
+}
+#endif
