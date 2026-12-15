@@ -35,3 +35,12 @@ struct MultiServerTests {
         #expect(decoded.makeServer().id == "subsonic-music.example-me")
     }
 }
+
+/// Plex refuses music transcodes for "watchOS": the Watch asks as iOS.
+struct TranscodePlatformTests {
+    @Test func watchAsksAsIOS() {
+        #expect(PlexServerClient.transcodePlatform("watchOS") == "iOS")
+        #expect(PlexServerClient.transcodePlatform("iOS") == "iOS")
+        #expect(PlexServerClient.transcodePlatform("macOS") == "macOS")
+    }
+}

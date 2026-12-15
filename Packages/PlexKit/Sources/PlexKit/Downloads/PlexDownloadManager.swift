@@ -368,7 +368,9 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, Senda
         guard let key = downloadTask.taskDescription else { return }
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
         guard (200..<300).contains(status) else {
-            onEvent(.failed(key: key, reason: "HTTP \(status)"))
+            // The server's own words, if it sent some (Plex says why a transcode was refused).
+            let body = (try? Data(contentsOf: location)).map { String(decoding: $0.prefix(400), as: UTF8.self) } ?? ""
+            onEvent(.failed(key: key, reason: "HTTP \(status) \(body)"))
             return
         }
         // The temporary file is deleted when this method returns: move it now.

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 
 /// Talks to one Plex Media Server over a resolved connection.
 public struct PlexServerClient: Sendable {
@@ -263,11 +264,18 @@ public struct PlexServerClient: Sendable {
             URLQueryItem(name: "X-Plex-Session-Identifier", value: sessionID),
             URLQueryItem(name: "X-Plex-Client-Identifier", value: client.identifier),
             URLQueryItem(name: "X-Plex-Product", value: client.product),
-            URLQueryItem(name: "X-Plex-Platform", value: client.platform),
+            URLQueryItem(name: "X-Plex-Platform", value: Self.transcodePlatform(client.platform)),
             URLQueryItem(name: "X-Plex-Device", value: client.device),
             URLQueryItem(name: "X-Plex-Client-Profile-Extra", value: target),
             URLQueryItem(name: "X-Plex-Token", value: token),
         ])
+    }
+
+    /// The platform a transcode request names. Plex Media Server answers 400 Bad Request
+    /// to music transcodes for "watchOS" (seen December 2026; the same request as "iOS"
+    /// works), so the Watch asks as iOS: it takes the same formats.
+    static func transcodePlatform(_ platform: String) -> String {
+        platform == "watchOS" ? "iOS" : platform
     }
 
     /// Plex only starts serving a transcode once a `decision` request was made for its
@@ -279,7 +287,11 @@ public struct PlexServerClient: Sendable {
         guard let url = components.url, url != startURL else { return }
         var request = URLRequest(url: url)
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        _ = try? await http.session.data(for: request)
+        if let (data, response) = try? await http.session.data(for: request),
+           let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
+            Logger(subsystem: "dev.melodica", category: "transcode")
+                .error("Decision HTTP \(status): \(String(decoding: data.prefix(400), as: UTF8.self), privacy: .public)")
+        }
     }
 
     /// Ends a transcode session, so the server stops converting for it right away
