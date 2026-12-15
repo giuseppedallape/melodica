@@ -48,6 +48,8 @@ nonisolated enum ListCache {
 enum CachePolicy {
     /// Artists, albums, playlists: new music should show up within the hour.
     static let library: TimeInterval = 60 * 60
+    /// Home's shelves: recent plays move all the time.
+    static let shelf: TimeInterval = 10 * 60
     /// An artist's albums.
     static let artist: TimeInterval = 24 * 60 * 60
     /// An album's tracks almost never change.
@@ -65,7 +67,7 @@ final class ArtworkCache {
     static let shared = ArtworkCache()
 
     /// Two sizes keep the cache small: list rows and headers.
-    static func pixels(for points: CGFloat) -> Int { points <= 48 ? 96 : 200 }
+    static func pixels(for points: CGFloat) -> Int { points <= 48 ? 96 : points <= 90 ? 200 : 320 }
 
     private let memory: NSCache<NSString, UIImage> = {
         let cache = NSCache<NSString, UIImage>()

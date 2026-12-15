@@ -2,6 +2,7 @@ import AVFoundation
 import MediaPlayer
 import PlexKit
 import UIKit
+import WidgetKit
 
 /// Playback on the Watch, to Bluetooth headphones.
 ///
@@ -72,6 +73,36 @@ final class WatchPlayer {
         }
     }
 
+    /// Starts another song of the queue (from the Up Next list).
+    func jump(to index: Int) {
+        guard queue.indices.contains(index), index != self.index else { return }
+        isPlaying = true
+        Task {
+            guard await activateAudioSession() else {
+                isPlaying = false
+                return
+            }
+            await load(index: index)
+        }
+    }
+
+    /// Shuffles the songs after the current one; the current one keeps playing.
+    func shuffleUpNext() {
+        guard let index, index + 1 < queue.count else { return }
+        queue = Array(queue[...index]) + queue[(index + 1)...].shuffled()
+        for item in player.items().dropFirst() {
+            itemIndices[ObjectIdentifier(item)] = nil
+            player.remove(item)
+        }
+        bufferNext(after: index)
+    }
+
+    /// Where the current song is, in seconds (read on each tick of the progress bar).
+    func position() -> TimeInterval {
+        let seconds = player.currentTime().seconds
+        return seconds.isFinite ? max(seconds, 0) : 0
+    }
+
     func togglePlayPause() {
         if isPlaying {
             player.pause()
@@ -123,6 +154,18 @@ final class WatchPlayer {
         index = nil
         isPlaying = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        shareNowPlaying()
+    }
+
+    /// The song for the watch face complication (MelodicaWatchWidgets).
+    private func shareNowPlaying() {
+        guard let defaults = UserDefaults(suiteName: "group.dev.melodica.Melodica") else { return }
+        let title = current?.title, artist = current?.artistName
+        guard defaults.string(forKey: "watch.nowPlaying.title") != title
+                || defaults.string(forKey: "watch.nowPlaying.artist") != artist else { return }
+        defaults.set(title, forKey: "watch.nowPlaying.title")
+        defaults.set(artist, forKey: "watch.nowPlaying.artist")
+        WidgetCenter.shared.reloadTimelines(ofKind: "dev.melodica.watch.complication")
     }
 
     // MARK: Engine
@@ -153,6 +196,7 @@ final class WatchPlayer {
 
     private func didMove(to index: Int) {
         self.index = index
+        shareNowPlaying()
         updateNowPlaying()
         loadArtwork()
         bufferNext(after: index)

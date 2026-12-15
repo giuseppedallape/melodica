@@ -43,7 +43,7 @@ struct WatchArtistView: View {
         List {
             Section {
                 VStack(spacing: 6) {
-                    WatchArtwork(path: artist.thumb, size: 80, isCircle: true)
+                    WatchArtwork(path: artist.thumb, size: 100, isCircle: true)
                     Text(artist.title)
                         .font(.headline)
                         .multilineTextAlignment(.center)
@@ -78,7 +78,7 @@ struct WatchArtistView: View {
                 ProgressView()
             }
         }
-        .navigationTitle(artist.title)
+        .artworkBackground(artist.thumb)
         .task {
             for await items in model.list("artist-\(artist.ratingKey)", maxAge: CachePolicy.artist, fetch: {
                 try await $0.children(of: artist.ratingKey)
@@ -372,25 +372,30 @@ struct WatchTrackListView: View {
     let title: String
     let subtitle: String?
     let artworkPath: String?
+    var year: Int?
+    /// Albums number their songs; playlists show each song's cover.
+    var isAlbum = true
     let source: Source
 
     @State private var tracks: [PlexMetadata]?
 
-    init(title: String, subtitle: String?, artworkPath: String?, source: Source) {
+    init(title: String, subtitle: String?, artworkPath: String?, year: Int? = nil, isAlbum: Bool = true, source: Source) {
         self.title = title
         self.subtitle = subtitle
         self.artworkPath = artworkPath
+        self.year = year
+        self.isAlbum = isAlbum
         self.source = source
     }
 
     init(album: PlexMetadata) {
-        self.init(title: album.title, subtitle: album.artistName, artworkPath: album.artworkPath, source: .remote(
+        self.init(title: album.title, subtitle: album.artistName, artworkPath: album.artworkPath, year: album.year, source: .remote(
             key: "album-\(album.ratingKey)", maxAge: CachePolicy.album, fetch: { try await $0.children(of: album.ratingKey) }
         ))
     }
 
     init(playlist: PlexMetadata) {
-        self.init(title: playlist.title, subtitle: nil, artworkPath: playlist.artworkPath, source: .remote(
+        self.init(title: playlist.title, subtitle: nil, artworkPath: playlist.artworkPath, isAlbum: false, source: .remote(
             key: "playlist-\(playlist.ratingKey)", maxAge: CachePolicy.playlist, fetch: { try await $0.playlistItems(playlist.ratingKey) }
         ))
     }
@@ -398,19 +403,8 @@ struct WatchTrackListView: View {
     var body: some View {
         List {
             Section {
-                VStack(spacing: 6) {
-                    WatchArtwork(path: artworkPath, size: 80)
-                    Text(title)
-                        .font(.headline)
-                        .multilineTextAlignment(.center)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(.footnote)
-                            .foregroundStyle(.tint)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+                header
+                    .listRowBackground(Color.clear)
 
                 if let tracks, !tracks.isEmpty {
                     HStack {
@@ -438,27 +432,16 @@ struct WatchTrackListView: View {
                     Button {
                         player.play(tracks, startingAt: index)
                     } label: {
-                        HStack {
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(track.title)
-                                    .lineLimit(2)
-                                    .foregroundStyle(player.current?.id == track.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
-                                if let artist = track.originalTitle {
-                                    Text(artist)
-                                        .font(.footnote)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            Spacer(minLength: 4)
-                            indicator(for: track)
-                        }
+                        row(track, number: track.index ?? index + 1)
                     }
                 }
             } else {
                 ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
             }
         }
-        .navigationTitle(title)
+        .artworkBackground(artworkPath)
         .task {
             switch source {
             case .local(let items):
@@ -469,6 +452,85 @@ struct WatchTrackListView: View {
                 }
             }
         }
+    }
+
+    private var header: some View {
+        VStack(spacing: 4) {
+            WatchArtwork(path: artworkPath, size: 120)
+                .shadow(color: .black.opacity(0.35), radius: 8, y: 4)
+                .padding(.bottom, 4)
+            Text(title)
+                .font(.headline)
+                .multilineTextAlignment(.center)
+            if let subtitle {
+                Text(subtitle)
+                    .font(.footnote)
+                    .foregroundStyle(.tint)
+                    .multilineTextAlignment(.center)
+            }
+            if let details {
+                Text(details)
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "2010 · 9 songs · 42 min"
+    private var details: String? {
+        var parts: [String] = []
+        if let year { parts.append(String(year)) }
+        if let tracks, !tracks.isEmpty {
+            parts.append(String(localized: "\(tracks.count) songs"))
+            let seconds = tracks.compactMap(\.durationSeconds).reduce(0, +)
+            if seconds >= 60 {
+                parts.append(Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated)))
+            }
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private func row(_ track: PlexMetadata, number: Int) -> some View {
+        let isCurrent = player.current?.id == track.id
+        return HStack(spacing: 8) {
+            Group {
+                if isCurrent {
+                    PlayingGlyph(isPlaying: player.isPlaying)
+                } else if isAlbum {
+                    Text(number, format: .number)
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                } else {
+                    WatchArtwork(path: track.artworkPath, size: 30)
+                }
+            }
+            .frame(minWidth: isAlbum ? 18 : 30)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(track.title)
+                    .lineLimit(2)
+                    .foregroundStyle(isCurrent ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                if let line = secondLine(track) {
+                    Text(line)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            Spacer(minLength: 2)
+            indicator(for: track)
+        }
+    }
+
+    /// The artist when it isn't the album's, then the length: "Fabrizio De André · 3:42".
+    private func secondLine(_ track: PlexMetadata) -> String? {
+        var parts: [String] = []
+        if let artist = isAlbum ? track.originalTitle : track.artistName { parts.append(artist) }
+        if let seconds = track.durationSeconds {
+            parts.append(Duration.seconds(seconds).formatted(.time(pattern: .minuteSecond)))
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     @ViewBuilder
@@ -505,8 +567,9 @@ struct WatchTrackListView: View {
         switch downloads.state(of: track) {
         case .downloaded:
             Image(systemName: "arrow.down.circle.fill")
-                .font(.footnote)
-                .foregroundStyle(.secondary)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
+                .accessibilityLabel(Text("Downloaded"))
         case .downloading:
             ProgressView()
                 .controlSize(.mini)

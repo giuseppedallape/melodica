@@ -11,6 +11,7 @@
 		A1000000000000000000B002 /* PlexKit in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000D003 /* PlexKit */; };
 		A1000000000000000000B003 /* Melodica Watch App.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F002 /* Melodica Watch App.app */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A1000000000000000000B004 /* MelodicaWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F003 /* MelodicaWidgets.appex */; platformFilter = ios; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		A1000000000000000000B005 /* MelodicaWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A1000000000000000000F004 /* MelodicaWatchWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -27,6 +28,13 @@
 			proxyType = 1;
 			remoteGlobalIDString = A10000000000000000001003;
 			remoteInfo = MelodicaWidgets;
+		};
+		A10000000000000000006003 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000001004;
+			remoteInfo = MelodicaWatchWidgets;
 		};
 /* End PBXContainerItemProxy section */
 
@@ -53,12 +61,24 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E00F /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				A1000000000000000000B005 /* MelodicaWatchWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A1000000000000000000F001 /* Melodica.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Melodica.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F002 /* Melodica Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Melodica Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F003 /* MelodicaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MelodicaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000F004 /* MelodicaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = MelodicaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -87,6 +107,11 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		A1000000000000000000C006 /* MelodicaWatchWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = MelodicaWatchWidgets;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -113,6 +138,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E00D /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -123,6 +155,7 @@
 				A1000000000000000000C002 /* Config */,
 				A1000000000000000000C003 /* MelodicaWatch */,
 				A1000000000000000000C004 /* MelodicaWidgets */,
+				A1000000000000000000C006 /* MelodicaWatchWidgets */,
 				A1000000000000000000C005 /* Shared */,
 				A1000000000000000000A003 /* Products */,
 			);
@@ -134,6 +167,7 @@
 				A1000000000000000000F001 /* Melodica.app */,
 				A1000000000000000000F002 /* Melodica Watch App.app */,
 				A1000000000000000000F003 /* MelodicaWidgets.appex */,
+				A1000000000000000000F004 /* MelodicaWatchWidgets.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -176,10 +210,12 @@
 				A1000000000000000000E004 /* Sources */,
 				A1000000000000000000E005 /* Frameworks */,
 				A1000000000000000000E006 /* Resources */,
+				A1000000000000000000E00F /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				A10000000000000000005003 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000C003 /* MelodicaWatch */,
@@ -215,6 +251,28 @@
 			productReference = A1000000000000000000F003 /* MelodicaWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A10000000000000000001004 /* MelodicaWatchWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000002005 /* Build configuration list for PBXNativeTarget "MelodicaWatchWidgets" */;
+			buildPhases = (
+				A1000000000000000000E00C /* Sources */,
+				A1000000000000000000E00D /* Frameworks */,
+				A1000000000000000000E00E /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000C006 /* MelodicaWatchWidgets */,
+			);
+			name = MelodicaWatchWidgets;
+			packageProductDependencies = (
+			);
+			productName = MelodicaWatchWidgets;
+			productReference = A1000000000000000000F004 /* MelodicaWatchWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -232,6 +290,9 @@
 						CreatedOnToolsVersion = 27.2;
 					};
 					A10000000000000000001003 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+					A10000000000000000001004 = {
 						CreatedOnToolsVersion = 27.2;
 					};
 				};
@@ -257,6 +318,7 @@
 				A10000000000000000001001 /* Melodica */,
 				A10000000000000000001002 /* Melodica Watch App */,
 				A10000000000000000001003 /* MelodicaWidgets */,
+				A10000000000000000001004 /* MelodicaWatchWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -277,6 +339,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1000000000000000000E00A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000E00E /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -307,6 +376,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E00C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -322,9 +398,76 @@
 			target = A10000000000000000001003 /* MelodicaWidgets */;
 			targetProxy = A10000000000000000006002 /* PBXContainerItemProxy */;
 		};
+		A10000000000000000005003 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000001004 /* MelodicaWatchWidgets */;
+			targetProxy = A10000000000000000006003 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		A10000000000000000004007 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Melodica;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.melodica.Melodica.watchkitapp.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		A10000000000000000004008 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = Melodica;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.melodica.Melodica.watchkitapp.Widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
 		A10000000000000000003001 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -554,6 +697,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
 				INFOPLIST_FILE = "Config/Watch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Melodica;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -588,6 +732,7 @@
 				CURRENT_PROJECT_VERSION = 1;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
 				INFOPLIST_FILE = "Config/Watch-Info.plist";
 				INFOPLIST_KEY_CFBundleDisplayName = Melodica;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown";
@@ -682,6 +827,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A10000000000000000002005 /* Build configuration list for PBXNativeTarget "MelodicaWatchWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000004007 /* Debug */,
+				A10000000000000000004008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		A10000000000000000002001 /* Build configuration list for PBXProject "Melodica" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
