@@ -107,6 +107,11 @@
 			path = Shared;
 			sourceTree = "<group>";
 		};
+		A1000000000000000000C007 /* WatchShared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = WatchShared;
+			sourceTree = "<group>";
+		};
 		A1000000000000000000C006 /* MelodicaWatchWidgets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = MelodicaWatchWidgets;
@@ -156,6 +161,7 @@
 				A1000000000000000000C003 /* MelodicaWatch */,
 				A1000000000000000000C004 /* MelodicaWidgets */,
 				A1000000000000000000C006 /* MelodicaWatchWidgets */,
+				A1000000000000000000C007 /* WatchShared */,
 				A1000000000000000000C005 /* Shared */,
 				A1000000000000000000A003 /* Products */,
 			);
@@ -219,6 +225,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000C003 /* MelodicaWatch */,
+				A1000000000000000000C007 /* WatchShared */,
 			);
 			name = "Melodica Watch App";
 			packageProductDependencies = (
@@ -265,6 +272,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A1000000000000000000C006 /* MelodicaWatchWidgets */,
+				A1000000000000000000C007 /* WatchShared */,
 			);
 			name = MelodicaWatchWidgets;
 			packageProductDependencies = (

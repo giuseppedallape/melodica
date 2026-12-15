@@ -1,6 +1,16 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "Album" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album"
+          }
+        }
+      }
+    },
     "Artist" : {
       "localizations" : {
         "it" : {
@@ -11,12 +21,12 @@
         }
       }
     },
-    "Open Melodica, and see what's playing." : {
+    "Last Played" : {
       "localizations" : {
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Apri Melodica e guarda cosa sta suonando."
+            "value" : "Ultimo ascolto"
           }
         }
       }
@@ -27,6 +37,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Brano"
+          }
+        }
+      }
+    },
+    "What's playing on your Watch, or the last album you heard." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cosa suona sul Watch, o l'ultimo album che hai ascoltato."
           }
         }
       }

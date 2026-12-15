@@ -5,11 +5,14 @@ import WatchKit
 struct WatchHomeView: View {
     @Environment(WatchModel.self) private var model
     @Environment(WatchPlayer.self) private var player
+    @Environment(PlexDownloadManager.self) private var downloads
     @State private var recentlyPlayed: [PlexMetadata] = []
     @State private var recentlyAdded: [PlexMetadata] = []
+    /// Set by a complication tap; the library's own links push on top of it.
+    @State private var path: [HomeRoute] = []
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if let track = player.current {
                     NavigationLink {
@@ -72,6 +75,35 @@ struct WatchHomeView: View {
             }
             .navigationTitle("Melodica")
             .task(id: model.server?.id) { await loadShelves() }
+            .navigationDestination(for: HomeRoute.self) { route in
+                switch route {
+                case .nowPlaying: WatchNowPlayingView()
+                case .album(.remote(let item)): WatchTrackListView(album: item)
+                case .album(.local(let album)):
+                    WatchTrackListView(title: album.title, subtitle: album.artist, artworkPath: album.artworkPath,
+                                       source: .local(album.tracks))
+                }
+            }
+        }
+        .onChange(of: model.pendingLink, initial: true) {
+            Task { await openPendingLink() }
+        }
+    }
+
+    /// A tap on a complication: Now Playing, or the album to play again (downloaded or
+    /// from the server).
+    private func openPendingLink() async {
+        guard let link = model.pendingLink else { return }
+        model.pendingLink = nil
+        switch link {
+        case .nowPlaying:
+            if player.current != nil { path = [.nowPlaying] }
+        case .album(let id):
+            if let album = downloads.albums.first(where: { $0.id == id }) {
+                path = [.album(.local(album))]
+            } else if let item = try? await model.server?.item(id) {
+                path = [.album(.remote(item))]
+            }
         }
     }
 
@@ -220,4 +252,25 @@ struct WatchArtwork: View {
             image = await ArtworkCache.shared.image(for: path, pixels: pixels, server: model.server)
         }
     }
+}
+
+private enum HomeRoute: Hashable {
+    case nowPlaying
+    case album(LinkedAlbum)
+}
+
+/// An album opened from a complication.
+private enum LinkedAlbum: Hashable, Identifiable {
+    case remote(PlexMetadata)
+    case local(PlexDownloadManager.Album)
+
+    var id: String {
+        switch self {
+        case .remote(let item): item.ratingKey
+        case .local(let album): album.id
+        }
+    }
+
+    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
 }

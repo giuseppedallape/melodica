@@ -23,6 +23,8 @@ final class WatchModel {
 
     private(set) var phase: Phase = .launching
     private(set) var server: (any MusicServer)?
+    /// A tap on a complication, until Home opens it.
+    var pendingLink: WatchDeepLink?
 
     let settings: WatchSettings
     let downloads: PlexDownloadManager
@@ -177,6 +179,7 @@ final class WatchModel {
 
     func signOut() {
         linkTask?.cancel()
+        WatchWidgetSnapshot.clear()
         player.stop()
         keychain.set(nil, for: Keys.token)
         keychain.set(nil, for: Keys.connection)
@@ -387,5 +390,21 @@ extension PlexClientInfo {
             device: "Apple Watch",
             deviceName: WKInterfaceDevice.current().name
         )
+    }
+}
+
+/// Where a complication tap leads: melodica://watch/nowplaying or melodica://watch/album/<id>.
+enum WatchDeepLink: Equatable {
+    case nowPlaying
+    case album(String)
+
+    init?(_ url: URL) {
+        guard url.scheme == "melodica", url.host() == "watch" else { return nil }
+        let parts = url.pathComponents.filter { $0 != "/" }
+        switch parts.first {
+        case "nowplaying": self = .nowPlaying
+        case "album" where parts.count > 1: self = .album(parts[1])
+        default: return nil
+        }
     }
 }

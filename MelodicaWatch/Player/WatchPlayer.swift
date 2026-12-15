@@ -34,6 +34,7 @@ final class WatchPlayer {
     @ObservationIgnored private var generation = 0
     @ObservationIgnored private var itemIndices: [ObjectIdentifier: Int] = [:]
     @ObservationIgnored private var endObserver: NSObjectProtocol?
+    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var artwork: (path: String, value: MPMediaItemArtwork)?
 
     init() {
@@ -47,6 +48,11 @@ final class WatchPlayer {
         timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 5, preferredTimescale: 1), queue: .main) {
             [weak self] time in
             MainActor.assumeIsolated { self?.count(at: time.seconds) }
+        }
+        // The complication's progress starts when the sound does, not when the song is picked.
+        statusObservation = player.observe(\.timeControlStatus, options: [.new]) { [weak self] player, _ in
+            guard player.timeControlStatus == .playing else { return }
+            Task { @MainActor in self?.shareNowPlaying() }
         }
         Self.registerRemoteCommands(for: self)
     }
@@ -108,6 +114,7 @@ final class WatchPlayer {
             player.pause()
             isPlaying = false
             updateNowPlaying()
+            shareNowPlaying()
         } else if current != nil {
             isPlaying = true
             Task {
@@ -121,6 +128,7 @@ final class WatchPlayer {
                     player.play()
                 }
                 updateNowPlaying()
+                shareNowPlaying()
             }
         }
     }
@@ -138,7 +146,9 @@ final class WatchPlayer {
     func previous() {
         guard let index else { return }
         if player.currentTime().seconds > 3 || index == 0 {
-            player.seek(to: .zero)
+            player.seek(to: .zero) { [weak self] _ in
+                MainActor.assumeIsolated { self?.shareNowPlaying() }
+            }
             updateNowPlaying()
         } else {
             Task { await load(index: index - 1) }
@@ -157,15 +167,39 @@ final class WatchPlayer {
         shareNowPlaying()
     }
 
-    /// The song for the watch face complication (MelodicaWatchWidgets).
+    /// The song for the watch face complications (MelodicaWatchWidgets). After a stop the
+    /// last song stays, paused, so the face can offer it again.
     private func shareNowPlaying() {
-        guard let defaults = UserDefaults(suiteName: "group.dev.melodica.Melodica") else { return }
-        let title = current?.title, artist = current?.artistName
-        guard defaults.string(forKey: "watch.nowPlaying.title") != title
-                || defaults.string(forKey: "watch.nowPlaying.artist") != artist else { return }
-        defaults.set(title, forKey: "watch.nowPlaying.title")
-        defaults.set(artist, forKey: "watch.nowPlaying.artist")
-        WidgetCenter.shared.reloadTimelines(ofKind: "dev.melodica.watch.complication")
+        let previous = WatchWidgetSnapshot.read()
+        guard let track = current else {
+            guard var snapshot = previous, snapshot.isPlaying else { return }
+            snapshot.isPlaying = false
+            snapshot.writtenAt = .now
+            snapshot.write()
+            reloadComplications()
+            return
+        }
+        let sameCover = previous?.albumID == track.parentRatingKey && track.parentRatingKey != nil
+        let snapshot = WatchWidgetSnapshot(
+            title: track.title, artist: track.artistName, albumTitle: track.parentTitle, albumID: track.parentRatingKey,
+            isPlaying: isPlaying, position: position(), duration: track.durationSeconds, writtenAt: .now,
+            artworkFile: sameCover ? previous?.artworkFile : nil
+        )
+        snapshot.write()
+        reloadComplications()
+    }
+
+    /// The cover, once loaded, for the complications.
+    private func shareArtwork(_ image: UIImage, path: String) {
+        guard var snapshot = WatchWidgetSnapshot.read(), let track = current, track.artworkPath == path,
+              let file = WatchWidgetSnapshot.saveArtwork(image, key: path) else { return }
+        snapshot.artworkFile = file
+        snapshot.write()
+        reloadComplications()
+    }
+
+    private func reloadComplications() {
+        WidgetCenter.shared.reloadTimelines(ofKind: WatchWidgetSnapshot.widgetKind)
     }
 
     // MARK: Engine
@@ -233,6 +267,7 @@ final class WatchPlayer {
         } else {
             isPlaying = false
             updateNowPlaying()
+            shareNowPlaying()
         }
     }
 
@@ -266,6 +301,7 @@ final class WatchPlayer {
             guard let data, let image = UIImage(data: data), current?.artworkPath == path else { return }
             artwork = (path, Self.makeArtwork(image))
             updateNowPlaying()
+            shareArtwork(image, path: path)
         }
     }
 

@@ -13,6 +13,7 @@ struct MelodicaWatchApp: App {
                 .environment(model.downloads)
                 .environment(model.settings)
                 .task { await model.start() }
+                .onOpenURL { url in model.pendingLink = WatchDeepLink(url) }
         }
         // Relaunched in the background to finish downloads; the manager reconnects to its
         // session as soon as the model is created.
