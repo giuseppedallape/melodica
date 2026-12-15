@@ -117,7 +117,9 @@ final class WatchModel {
     /// From the iPhone: the Plex account, and the Jellyfin or Subsonic server when that's
     /// what the iPhone has open. Neither means the iPhone signed out.
     private func receive(token: String?, serverID: String?, session: RemoteServerSession?) {
+        var serverChanged = false
         if let serverID, !serverID.isEmpty {
+            serverChanged = serverID != UserDefaults.standard.string(forKey: Keys.serverID)
             UserDefaults.standard.set(serverID, forKey: Keys.serverID)
         }
         let token = token.flatMap { $0.isEmpty ? nil : $0 }
@@ -137,7 +139,7 @@ final class WatchModel {
             if keychain.string(for: Keys.token) != nil || leftRemote { signOut() }
             return
         }
-        guard tokenChanged || leftRemote || phase != .ready else { return }
+        guard tokenChanged || serverChanged || leftRemote || phase != .ready else { return }
         linkTask?.cancel()
         Task { await connect(token: token) }
     }
@@ -204,14 +206,18 @@ final class WatchModel {
                 phase = .failed(String(localized: "\(resource.name) has no music library."))
                 return
             }
+            // The iPhone switched to Jellyfin or Navidrome while this ran: that one stays.
+            guard savedSession() == nil else { return }
             use(PlexMusicServer(client: server, section: section))
             if let url = connection.url {
                 save(SavedConnection(name: resource.name, machineIdentifier: resource.clientIdentifier, url: url,
                                      token: resource.accessToken ?? token, section: section))
             }
         } catch PlexError.unauthorized {
+            guard savedSession() == nil else { return }
             signOut()
         } catch {
+            guard savedSession() == nil else { return }
             phase = DownloadFiles.hasCompletedDownloads ? .offline : .failed(error.localizedDescription)
         }
     }

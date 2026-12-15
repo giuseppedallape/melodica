@@ -13,7 +13,9 @@ struct WatchRootView: View {
         case .linking(let code):
             LinkCodeView(code: code)
         case .ready, .offline:
+            // Rebuilt when the iPhone switches server: every list reloads from the new one.
             WatchHomeView()
+                .id(model.server?.id)
         case .failed(let message):
             ScrollView {
                 VStack(spacing: 10) {
