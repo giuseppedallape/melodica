@@ -2663,7 +2663,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Medio"
+            "value" : "Media"
           }
         }
       }
@@ -2843,7 +2843,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Piccolo"
+            "value" : "Piccola"
           }
         }
       }
@@ -4413,7 +4413,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esponi"
+            "value" : "Espandi"
           }
         }
       }
@@ -4708,16 +4708,6 @@
         }
       }
     },
-    "Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home and the library's lists." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Temi, sfondo del player, copertina, barra di avanzamento e visualizzatore, testi, colori, Home e liste della libreria."
-          }
-        }
-      }
-    },
     "Drag to change the order. Control-click a section to hide, duplicate or remove it. The same section can be added more than once: two genres, this month's albums and this year's artists." : {
       "localizations" : {
         "it" : {
@@ -4773,7 +4763,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Monocromatiche"
+            "value" : "Monocrome"
           }
         }
       }
@@ -4984,6 +4974,56 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rimuovi da Successivi"
+          }
+        }
+      }
+    },
+    "Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home, the library's lists and the sidebar." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi, sfondo del player, copertina, barra di avanzamento e visualizzatore, testi, colori, Home, liste della libreria e barra laterale."
+          }
+        }
+      }
+    },
+    "Plays" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduzioni"
+          }
+        }
+      }
+    },
+    "None" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno"
+          }
+        }
+      }
+    },
+    "Now Playing" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In riproduzione"
+          }
+        }
+      }
+    },
+    "Playlists made in Plex, or in another app on your server, show up here." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui compaiono le playlist create in Plex o in un’altra app collegata al tuo server."
           }
         }
       }

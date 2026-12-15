@@ -18,7 +18,10 @@ struct LibrarySettings: View {
                 Text("How tall songs, artists and albums are in lists: album pages, playlists, Songs.")
             }
 
+            // On the Mac Artists is always the column with the artist beside it.
+            #if os(iOS)
             collection("Artists", \.artists, sorts: LibrarySort.forArtists)
+            #endif
             collection("Albums", \.albums, sorts: LibrarySort.forAlbums)
         }
         .formStyle(.grouped)

@@ -142,7 +142,7 @@ private struct MacAppearanceSettings: View {
                     Text("\(settings.look.homeComponents.filter { !$0.isHidden }.count) sections")
                 }
             } footer: {
-                Text("Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home and the library's lists.")
+                Text("Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home, the library's lists and the sidebar.")
             }
             Section {
                 Button("Personalize…") { openWindow(id: MacPersonalization.windowID) }
