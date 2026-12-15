@@ -9,6 +9,7 @@ struct MacNowPlayingView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(Library.self) private var library: Library?
     @Environment(MacWindowModel.self) private var window
+    @Environment(AppSettings.self) private var settings
 
     @State private var palette: ArtworkPalette?
     @State private var quality: AudioQuality?
@@ -16,8 +17,15 @@ struct MacNowPlayingView: View {
 
     var body: some View {
         ZStack {
-            MacArtworkBackdrop(path: player.current?.artworkPath, palette: palette)
-                .ignoresSafeArea()
+            // The theme chosen in Personalization, as on the iPhone.
+            PlayerBackdrop(
+                style: settings.look.background,
+                palette: palette,
+                artworkPath: player.current?.artworkPath,
+                isPlaying: player.isPlaying,
+                visualizer: settings.look.visualizer
+            )
+            .ignoresSafeArea()
 
             if let track = player.current {
                 ViewThatFits(in: .horizontal) {
@@ -76,9 +84,16 @@ struct MacNowPlayingView: View {
 
     private func playerColumn(_ track: PlexMetadata) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            ArtworkView(path: track.artworkPath, size: 900, cornerRadius: 12, showsBorder: false)
+            PlayerArtwork(
+                path: track.artworkPath,
+                style: settings.look.artwork,
+                isPlaying: player.isPlaying,
+                halo: settings.look.visualizer == .halo,
+                haloColor: (palette?.backgroundColor ?? .white).mix(with: .white, by: 0.3)
+            )
+                .aspectRatio(1, contentMode: .fit)
                 .shadow(color: .black.opacity(0.45), radius: 30, y: 18)
-                .scaleEffect(player.isPlaying ? 1 : 0.92)
+                .scaleEffect(player.isPlaying || settings.look.artwork == .vinyl ? 1 : 0.92)
                 .animation(.spring(duration: 0.5, bounce: 0.3), value: player.isPlaying)
                 .id(track.ratingKey)
                 .transition(.opacity)

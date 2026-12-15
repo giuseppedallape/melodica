@@ -27,6 +27,11 @@ final class AppSettings {
         didSet { save(crossfade, Keys.crossfade) }
     }
 
+    /// Mac: the player in the menu bar.
+    var showsMenuBarPlayer: Bool {
+        didSet { save(showsMenuBarPlayer, Keys.menuBarPlayer) }
+    }
+
     /// The player's styles, the accent colour, Home's shelves: see `Look`.
     var look: Look {
         didSet {
@@ -45,6 +50,7 @@ final class AppSettings {
         static let normalizesVolume = "settings.playback.normalize"
         static let crossfade = "settings.playback.crossfade"
         static let look = "settings.look"
+        static let menuBarPlayer = "settings.mac.menuBarPlayer"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -58,6 +64,7 @@ final class AppSettings {
         downloadOverCellular = defaults.object(forKey: Keys.downloadOverCellular) as? Bool ?? false
         normalizesVolume = defaults.object(forKey: Keys.normalizesVolume) as? Bool ?? true
         crossfade = defaults.object(forKey: Keys.crossfade) as? Double ?? 0
+        showsMenuBarPlayer = defaults.object(forKey: Keys.menuBarPlayer) as? Bool ?? true
         look = defaults.data(forKey: Keys.look).flatMap { try? JSONDecoder().decode(Look.self, from: $0) } ?? Look()
     }
 

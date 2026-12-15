@@ -14,6 +14,11 @@ struct MacCommands: Commands {
         SidebarCommands()
         ToolbarCommands()
 
+        CommandGroup(after: .appSettings) {
+            Button("Personalize…") { openWindow(id: MacPersonalization.windowID) }
+                .keyboardShortcut(",", modifiers: [.command, .option])
+        }
+
         // One library window, as Music: no File ▸ New Window.
         CommandGroup(replacing: .newItem) {}
 
@@ -43,6 +48,16 @@ struct MacCommands: Commands {
             .disabled(window == nil)
 
             Divider()
+        }
+
+        CommandMenu("Go") {
+            go("Home", .home, key: "1")
+            go("Recently Added", .recentlyAdded, key: "2")
+            go("Artists", .artists, key: "3")
+            go("Albums", .albums, key: "4")
+            go("Songs", .songs, key: "5")
+            go("Playlists", .playlists, key: "6")
+            go("Downloaded", .downloaded, key: "7")
         }
 
         CommandMenu("Controls") {
@@ -90,6 +105,17 @@ struct MacCommands: Commands {
             Button("MiniPlayer") { openWindow(id: MacScenes.miniPlayer) }
                 .keyboardShortcut("m", modifiers: [.command, .shift])
         }
+    }
+
+    /// A sidebar section, from the keyboard, as Music's ⌘1…⌘7.
+    private func go(_ title: LocalizedStringKey, _ destination: MacDestination, key: KeyEquivalent) -> some View {
+        Button(title) {
+            window?.searchText = ""
+            window?.showsNowPlaying = false
+            window?.destination = destination
+        }
+        .keyboardShortcut(key)
+        .disabled(window == nil)
     }
 
     /// Opens the album of the song playing, from wherever the window was.

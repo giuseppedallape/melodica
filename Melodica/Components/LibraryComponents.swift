@@ -297,7 +297,7 @@ struct TrackListRow: View {
     var body: some View {
         content
             .padding(.horizontal, 8)
-            .padding(.vertical, (showsArtwork ? 3 : 5) * settings.look.library.density.rowInset / 8)
+            .padding(.vertical, (showsArtwork ? 2 : 3) * settings.look.library.density.rowInset / 8)
             .background(highlight)
             .contentShape(.rect)
             .onHover { isHovered = $0 }
@@ -405,6 +405,18 @@ struct PlayCapsuleButton: View {
     let action: () -> Void
 
     var body: some View {
+        #if os(macOS)
+        // As Music on the Mac: the accent colour, whatever the cover.
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .font(Self.font)
+                .frame(minWidth: Self.minWidth - 24)
+                .padding(.vertical, 3)
+        }
+        .buttonStyle(.borderedProminent)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        #else
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(Self.font)
@@ -415,6 +427,7 @@ struct PlayCapsuleButton: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.pressableCard)
+        #endif
     }
 
     #if os(macOS)

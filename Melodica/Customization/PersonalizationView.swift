@@ -132,7 +132,7 @@ private struct SettingsRow<Value: View>: View {
 
 /// Themes and every piece of the player, under the real player, live and shrunk: it
 /// stays put above the options so every change shows while choosing.
-private struct PlayerLookSettings: View {
+struct PlayerLookSettings: View {
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerModel.self) private var player
 
@@ -197,7 +197,7 @@ private struct PlayerLookSettings: View {
 // MARK: Lyrics
 
 /// The lyrics' size, with a few lines at that size over the cover's colour.
-private struct LyricsSettings: View {
+struct LyricsSettings: View {
     @Environment(AppSettings.self) private var settings
     @Environment(PlayerModel.self) private var player
 
@@ -243,7 +243,7 @@ private struct LyricsSettings: View {
 // MARK: Accent colour
 
 /// The app's colour: buttons, links, the selected tab, the progress in lists.
-private struct AccentSettings: View {
+struct AccentSettings: View {
     @Environment(AppSettings.self) private var settings
 
     var body: some View {

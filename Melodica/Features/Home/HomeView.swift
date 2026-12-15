@@ -41,13 +41,25 @@ struct HomeView: View {
         }
         #endif
         // New or changed components load as they appear in the list.
-        .task(id: components.map(\.query)) { await library.home.load(components) }
+        // Keyed by the library too: a new connection brings a new feed, and a load cut
+        // short (the window rebuilt while signing in) is tried again.
+        .task(id: HomeLoad(library: ObjectIdentifier(library), queries: components.map(\.query))) {
+            await library.home.load(components)
+        }
         // Stars change elsewhere (the player): refresh them whenever Home comes back.
         .onAppear {
+            if library.home.isWaiting(for: components) {
+                Task { await library.home.load(components) }
+            }
             let favorites = components.filter { $0.kind == .favorites }
             guard !favorites.isEmpty else { return }
             Task { await library.home.load(favorites, force: true) }
         }
         .refreshable { await library.home.load(components, force: true) }
     }
+}
+
+private struct HomeLoad: Equatable {
+    let library: ObjectIdentifier
+    let queries: [HomeQuery]
 }

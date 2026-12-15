@@ -83,7 +83,8 @@ struct MacRootView: View {
         .environment(window)
         .focusedSceneValue(\.macWindow, window)
         .frame(minWidth: 900, minHeight: 580)
-        .task {
+        // Per library: a new connection (or server) brings its own list.
+        .task(id: ObjectIdentifier(library)) {
             playlists = (try? await library.server.playlists()) ?? []
         }
         // Typing a search leaves whatever page was open; clearing it goes back there.
@@ -100,7 +101,7 @@ struct MacRootView: View {
             switch window.destination ?? .home {
             case .home: PlexStack { HomeView() }.id(MacDestination.home)
             case .recentlyAdded: PlexStack { MacRecentlyAddedView() }.id(MacDestination.recentlyAdded)
-            case .artists: PlexStack { ArtistsView() }.id(MacDestination.artists)
+            case .artists: MacArtistsBrowser().id(MacDestination.artists)
             case .albums: PlexStack { AlbumsView() }.id(MacDestination.albums)
             case .songs: PlexStack { SongsView() }.id(MacDestination.songs)
             case .playlists: PlexStack { PlaylistsView() }.id(MacDestination.playlists)

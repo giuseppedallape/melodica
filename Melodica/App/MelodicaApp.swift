@@ -10,6 +10,9 @@ struct MelodicaApp: App {
     @State private var downloads: DownloadManager
     @State private var watchLink: WatchLink
     private let services: AppServices
+    #if os(macOS)
+    @NSApplicationDelegateAdaptor private var appDelegate: MacAppDelegate
+    #endif
 
     init() {
         let app = AppModel()
@@ -39,6 +42,9 @@ struct MelodicaApp: App {
         watchLink.activate()
         services.observePlayerForWatch { [weak watchLink] state in watchLink?.sendRemoteState(state) }
         _watchLink = State(initialValue: watchLink)
+        #if os(macOS)
+        MacAppDelegate.player = player
+        #endif
     }
 
     var body: some Scene {
@@ -71,13 +77,39 @@ struct MelodicaApp: App {
 
         // Melodica ▸ Settings… (⌘,), as every Mac app, rather than a button in the window.
         Settings {
-            NavigationStack { SettingsView() }
-                .frame(width: 520, height: 620)
+            MacSettingsView()
+                .tint(settings.look.accent.color)
                 .environment(app)
+                .environment(player)
                 .environment(settings)
                 .environment(downloads)
                 .environment(watchLink)
         }
+
+        // Melodica ▸ Personalize…: the iPhone's Personalization, in a window of its own.
+        Window("Personalization", id: MacPersonalization.windowID) {
+            MacPersonalizationWindow()
+                .tint(settings.look.accent.color)
+                .environment(app)
+                .environment(player)
+                .environment(settings)
+                .environment(downloads)
+                .environment(watchLink)
+        }
+        .defaultSize(width: 860, height: 640)
+        .restorationBehavior(.disabled)
+
+        // The player in the menu bar, from any app (Settings ▸ General).
+        MenuBarExtra("Melodica", systemImage: "music.note", isInserted: $settings.showsMenuBarPlayer) {
+            MacMenuBarPlayer()
+                .tint(settings.look.accent.color)
+                .environment(app)
+                .environment(player)
+                .environment(settings)
+                .environment(downloads)
+                .environment(watchLink)
+        }
+        .menuBarExtraStyle(.window)
         #else
         WindowGroup {
             root

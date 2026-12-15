@@ -125,11 +125,20 @@ nonisolated enum RowDensity: String, LookOption {
 
     /// Rows with nothing but a number and a title (an album's songs).
     var minRowHeight: CGFloat {
+        #if os(macOS)
+        // A pointer needs less than a finger: Mac lists are denser, as Music's are.
+        switch self {
+        case .compact: 24
+        case .standard: 32
+        case .roomy: 44
+        }
+        #else
         switch self {
         case .compact: 30
         case .standard: 44
         case .roomy: 56
         }
+        #endif
     }
 }
 

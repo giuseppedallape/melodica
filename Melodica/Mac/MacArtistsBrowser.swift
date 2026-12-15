@@ -1,0 +1,100 @@
+#if os(macOS)
+import SwiftUI
+import PlexKit
+
+/// Library ▸ Artists, as in Music on the Mac: every artist in a column, the one selected
+/// beside it as its full page. The arrow keys walk the column; typing filters it.
+struct MacArtistsBrowser: View {
+    @Environment(Library.self) private var library
+    @Environment(AppSettings.self) private var settings
+
+    @SceneStorage("mac.artists.selected") private var selectedKey: String?
+    @State private var filter = ""
+    @State private var seed = UInt64.random(in: .min ... .max)
+
+    var body: some View {
+        CachedList(name: "artists") {
+            try await library.server.artists(limit: nil)
+        } content: { all in
+            let artists = shown(all)
+            HStack(spacing: 0) {
+                column(artists)
+                    .frame(width: 250)
+                Divider()
+                detail(all)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .onAppear {
+                if selectedKey == nil || !all.contains(where: { $0.ratingKey == selectedKey }) {
+                    selectedKey = artists.first?.ratingKey
+                }
+            }
+        }
+        .navigationTitle("Artists")
+    }
+
+    private func shown(_ all: [PlexMetadata]) -> [PlexMetadata] {
+        let sorted = settings.look.library.artists.apply(to: all, seed: seed, isFavorite: library.isFavorite)
+        let text = filter.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return sorted }
+        return sorted.filter { $0.title.localizedStandardContains(text) }
+    }
+
+    private func column(_ artists: [PlexMetadata]) -> some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 6) {
+                Image(systemName: "line.3.horizontal.decrease")
+                    .foregroundStyle(.secondary)
+                TextField("Filter Artists", text: $filter)
+                    .textFieldStyle(.plain)
+                if !filter.isEmpty {
+                    Button { filter = "" } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text("Clear"))
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(.fill.tertiary, in: .rect(cornerRadius: 8))
+            .padding(.horizontal, 12)
+            .padding(.top, 10)
+            .padding(.bottom, 6)
+
+            List(selection: $selectedKey) {
+                ForEach(artists) { artist in
+                    HStack(spacing: 10) {
+                        ArtworkView(path: artist.thumb, size: 64, isCircle: true, showsBorder: false)
+                            .frame(width: 28, height: 28)
+                        Text(artist.title)
+                            .lineLimit(1)
+                    }
+                    .padding(.vertical, 1)
+                    .tag(artist.ratingKey)
+                    .contextMenu { PlaybackMenu(item: artist) }
+                }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .overlay {
+                if artists.isEmpty {
+                    ContentUnavailableView.search(text: filter)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func detail(_ all: [PlexMetadata]) -> some View {
+        if let key = selectedKey, let artist = all.first(where: { $0.ratingKey == key }) {
+            PlexStack { ArtistDetailView(artist: artist) }
+                .id(key)
+        } else {
+            ContentUnavailableView("No Artist Selected", systemImage: "music.microphone")
+                .macPlayerToolbar()
+        }
+    }
+}
+#endif

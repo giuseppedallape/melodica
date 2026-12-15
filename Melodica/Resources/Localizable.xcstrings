@@ -4537,6 +4537,216 @@
           }
         }
       }
+    },
+    "General" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generale"
+          }
+        }
+      }
+    },
+    "Appearance" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aspetto"
+          }
+        }
+      }
+    },
+    "Show Player in Menu Bar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra il player nella barra dei menu"
+          }
+        }
+      }
+    },
+    "The song playing and its controls, a click away from any app." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il brano in riproduzione e i suoi controlli, a un clic da qualsiasi app."
+          }
+        }
+      }
+    },
+    "Sign Out…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esci…"
+          }
+        }
+      }
+    },
+    "Melodica %@. Not affiliated with Plex Inc., Jellyfin or Navidrome." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica %@. Non affiliata a Plex Inc., Jellyfin o Navidrome."
+          }
+        }
+      }
+    },
+    "Streaming" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Streaming"
+          }
+        }
+      }
+    },
+    "On a Metered Network" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su rete a consumo"
+          }
+        }
+      }
+    },
+    "Original plays your files untouched, lossless when they are. Lower qualities are converted by your server. A metered network is a Personal Hotspot or one marked Low Data Mode." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Originale riproduce i file così come sono, lossless se lo sono. Le qualità inferiori vengono convertite dal server. Una rete a consumo è un hotspot personale o una rete con la modalità Dati ridotti."
+          }
+        }
+      }
+    },
+    "Remove All Downloads…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi tutti i download…"
+          }
+        }
+      }
+    },
+    "Personalize…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizza…"
+          }
+        }
+      }
+    },
+    "Player Theme" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tema del player"
+          }
+        }
+      }
+    },
+    "Server Type" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tipo di server"
+          }
+        }
+      }
+    },
+    "Change…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia…"
+          }
+        }
+      }
+    },
+    "Go" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai"
+          }
+        }
+      }
+    },
+    "Filter Artists" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra artisti"
+          }
+        }
+      }
+    },
+    "Reset to Default…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina predefiniti…"
+          }
+        }
+      }
+    },
+    "Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home and the library's lists." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temi, sfondo del player, copertina, barra di avanzamento e visualizzatore, testi, colori, Home e liste della libreria."
+          }
+        }
+      }
+    },
+    "Drag to change the order. Control-click a section to hide, duplicate or remove it. The same section can be added more than once: two genres, this month's albums and this year's artists." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per cambiare l'ordine. Fai Ctrl-clic su una sezione per nasconderla, duplicarla o rimuoverla. La stessa sezione può essere aggiunta più volte: due generi, gli album del mese e gli artisti dell'anno."
+          }
+        }
+      }
+    },
+    "Melodica forgets your servers on this Mac. Downloaded music stays until you remove it." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica dimentica i tuoi server su questo Mac. La musica scaricata resta finché non la rimuovi."
+          }
+        }
+      }
+    },
+    "The player, lyrics, accent colour, Home and the library's lists go back to how Melodica comes." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player, testi, colore principale, Home e liste della libreria tornano come sono di serie in Melodica."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

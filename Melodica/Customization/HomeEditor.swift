@@ -41,7 +41,11 @@ struct HomeEditor: View {
                     withAnimation { settings.look.homeComponents.remove(atOffsets: offsets) }
                 }
             } footer: {
+                #if os(macOS)
+                Text("Drag to change the order. Control-click a section to hide, duplicate or remove it. The same section can be added more than once: two genres, this month's albums and this year's artists.")
+                #else
                 Text("Hold and drag to change the order. Swipe right to hide one, left to remove it. The same section can be added more than once: two genres, this month's albums and this year's artists.")
+                #endif
             }
 
             Section {

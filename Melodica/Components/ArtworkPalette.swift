@@ -260,6 +260,26 @@ private struct ArtworkTint: ViewModifier {
     let palette: ArtworkPalette
 
     func body(content: Content) -> some View {
+        #if os(macOS)
+        // On the Mac the page keeps the window's colours: the cover's colour washes down
+        // from the top of the page and fades into it, without reaching under the sidebar.
+        content
+            .scrollContentBackground(.hidden)
+            .background(alignment: .top) {
+                LinearGradient(
+                    stops: [
+                        .init(color: palette.backgroundColor.opacity(0.55), location: 0),
+                        .init(color: palette.backgroundColor.opacity(0.18), location: 0.55),
+                        .init(color: .clear, location: 1),
+                    ],
+                    startPoint: .top, endPoint: .bottom
+                )
+                .frame(height: 520)
+                .ignoresSafeArea(edges: .top)
+                .allowsHitTesting(false)
+            }
+            .animation(.easeInOut(duration: 0.4), value: palette)
+        #else
         let scheme: ColorScheme = palette.isLight ? .light : .dark
         content
             .scrollContentBackground(.hidden)
@@ -273,5 +293,6 @@ private struct ArtworkTint: ViewModifier {
             .toolbarColorScheme(scheme, for: .navigationBar)
             #endif
             .animation(.easeInOut(duration: 0.4), value: palette)
+        #endif
     }
 }
