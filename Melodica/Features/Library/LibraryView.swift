@@ -80,6 +80,7 @@ struct SongsTable: View {
 
     @State private var selection: Set<PlexMetadata.ID> = []
     @State private var order: [KeyPathComparator<PlexMetadata>] = []
+    @SceneStorage("songs.columns") private var columns = TableColumnCustomization<PlexMetadata>()
 
     private var sorted: [PlexMetadata] {
         order.isEmpty ? tracks : tracks.sorted(using: order)
@@ -119,31 +120,60 @@ struct SongsTable: View {
     }
 
     private func table(_ rows: [PlexMetadata]) -> some View {
-        Table(rows, selection: $selection, sortOrder: $order) {
+        // Right-click a column's header to choose the columns; the choice is kept.
+        Table(rows, selection: $selection, sortOrder: $order, columnCustomization: $columns) {
             TableColumn("Title", value: \.title) { track in
                 HStack(spacing: 10) {
                     ArtworkView(path: track.artworkPath, size: 32, cornerRadius: 3)
                         .frame(width: 28)
+                    // The song playing in the accent, unless selected: on the selection's
+                    // own accent it would vanish. A speaker says it either way.
                     Text(track.title)
-                        .foregroundStyle(player.current?.id == track.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                        .foregroundStyle(player.current?.id == track.id && !selection.contains(track.id) ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                         .lineLimit(1)
+                    if player.current?.id == track.id {
+                        Image(systemName: "speaker.wave.2.fill")
+                            .font(.caption)
+                            .foregroundStyle(selection.contains(track.id) ? AnyShapeStyle(.primary) : AnyShapeStyle(.tint))
+                            .accessibilityLabel(Text("Now Playing"))
+                    }
                 }
             }
             .width(min: 180, ideal: 320)
+            .customizationID("title")
+            .disabledCustomizationBehavior(.visibility)
             TableColumn("Artist", value: \.sortArtist) { track in
                 Text(track.artistName ?? "").lineLimit(1)
             }
             .width(min: 120, ideal: 200)
+            .customizationID("artist")
             TableColumn("Album", value: \.sortAlbum) { track in
                 Text(track.parentTitle ?? "").lineLimit(1)
             }
             .width(min: 120, ideal: 220)
+            .customizationID("album")
+            TableColumn("Year", value: \.sortYear) { track in
+                Text(track.parentYear.map { String($0) } ?? "")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .width(min: 44, ideal: 52)
+            .customizationID("year")
+            TableColumn("Plays", value: \.sortPlays) { track in
+                Text(track.viewCount.map { String($0) } ?? "")
+                    .monospacedDigit()
+                    .foregroundStyle(.secondary)
+            }
+            .width(min: 44, ideal: 56)
+            .customizationID("plays")
+            .defaultVisibility(.hidden)
             TableColumn("Time", value: \.sortDuration) { track in
                 Text(track.durationSeconds?.minutesSeconds ?? "")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
             .width(56)
+            .customizationID("time")
         }
         .contextMenu(forSelectionType: PlexMetadata.ID.self) { ids in
             if let id = ids.first, let track = rows.first(where: { $0.id == id }) {
@@ -160,4 +190,6 @@ private extension PlexMetadata {
     var sortArtist: String { artistName ?? "" }
     var sortAlbum: String { parentTitle ?? "" }
     var sortDuration: Double { durationSeconds ?? 0 }
+    var sortYear: Int { parentYear ?? 0 }
+    var sortPlays: Int { viewCount ?? 0 }
 }

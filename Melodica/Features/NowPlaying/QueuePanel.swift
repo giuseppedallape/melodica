@@ -64,7 +64,7 @@ struct QueuePanel: View {
         }
     }
 
-    /// iPhone: tap to play. Mac, as Music's Up Next: double-click to play, drag to
+    /// A click plays it, as a song's row everywhere else in the app; on the Mac drag to
     /// reorder, the × on hover or the context menu to take it out.
     @ViewBuilder
     private func row(_ entry: QueueEntry, index: Int) -> some View {
@@ -72,7 +72,7 @@ struct QueuePanel: View {
         MacQueueRow(track: entry.track) {
             withAnimation { player.removeUpNext(atOffsets: IndexSet(integer: index)) }
         }
-        .onTapGesture(count: 2) { player.jump(to: entry.id) }
+        .onTapGesture { player.jump(to: entry.id) }
         .contextMenu {
             Button("Play Now", systemImage: "play") { player.jump(to: entry.id) }
             Button("Move to Top", systemImage: "arrow.up.to.line") {

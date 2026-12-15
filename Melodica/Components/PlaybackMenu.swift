@@ -21,6 +21,7 @@ struct PlaybackMenu: View {
     @Environment(PlayerModel.self) private var player
     @Environment(DownloadManager.self) private var downloads
     @Environment(WatchLink.self) private var watchLink
+    @Environment(\.openPage) private var openPage
 
     let item: PlexMetadata
 
@@ -39,6 +40,28 @@ struct PlaybackMenu: View {
         }
         Button("Add to Queue", systemImage: "text.append") {
             perform { player.addToQueue($0) }
+        }
+        if item.kind == .track, let library {
+            Divider()
+            let favorite = library.isFavorite(item)
+            Button(favorite ? "Remove from Favorites" : "Add to Favorites", systemImage: favorite ? "star.slash" : "star") {
+                library.toggleFavorite(item)
+            }
+            if let albumKey = item.parentRatingKey {
+                Button("Go to Album", systemImage: "square.stack") {
+                    Task { if let album = try? await library.server.item(albumKey) { openPage(album) } }
+                }
+            }
+            if let artistKey = item.grandparentRatingKey {
+                Button("Go to Artist", systemImage: "music.microphone") {
+                    let artwork = item.artworkPath
+                    Task {
+                        if let artist = try? await library.server.item(artistKey) {
+                            openPage(ArtistPage(artist: artist, fallbackArtwork: artwork))
+                        }
+                    }
+                }
+            }
         }
         Divider()
         if downloads.state(of: item) == nil || item.kind != .track {
