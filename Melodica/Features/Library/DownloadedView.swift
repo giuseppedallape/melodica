@@ -8,6 +8,9 @@ struct DownloadedView: View {
 
     var body: some View {
         let albums = downloads.albums
+        VStack(spacing: 0) {
+        // The Mac's large title, as every other page (nothing on the iPhone).
+        PageTitle("Downloaded")
         List {
             ForEach(albums) { album in
                 Section {
@@ -37,6 +40,7 @@ struct DownloadedView: View {
                     description: Text("Download albums and playlists to listen without a connection.")
                 )
             }
+        }
         }
         .tabTitle("Downloaded")
         .toolbar {

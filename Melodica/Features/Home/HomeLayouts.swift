@@ -349,6 +349,11 @@ private struct CoverFlowLayout: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
+            #if os(macOS)
+            // Tilted covers may grow above and below, not past the page's sides:
+            // the first one would slide under the sidebar.
+            .mask { Rectangle().padding(.vertical, -80) }
+            #endif
             // The tilted covers grow past their frame: room so they don't cover the title.
             .padding(.top, 22)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }

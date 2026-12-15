@@ -6,6 +6,7 @@ import PlexKit
 /// Played…), as a grid.
 struct MacAlbumsPage: View {
     @Environment(Library.self) private var library
+    @Environment(PlayerModel.self) private var player
 
     let title: LocalizedStringKey
     let context: String
@@ -17,7 +18,21 @@ struct MacAlbumsPage: View {
         } content: { albums in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    PageTitle(title)
+                    HStack(alignment: .firstTextBaseline) {
+                        PageTitle(title)
+                            .fixedSize()
+                        if !albums.isEmpty {
+                            Text("\(albums.count) albums")
+                                .foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Play", systemImage: "play.fill") { play(albums, shuffled: false) }
+                                .buttonStyle(.glassProminent)
+                            Button("Shuffle", systemImage: "shuffle") { play(albums, shuffled: true) }
+                                .buttonStyle(.glass)
+                        }
+                    }
+                    .controlSize(.large)
+                    .padding(.trailing, ShelfMetrics.margin)
                     if albums.isEmpty {
                         ContentUnavailableView("Nothing Here Yet", systemImage: "square.stack")
                             .padding(.top, 60)
@@ -30,23 +45,36 @@ struct MacAlbumsPage: View {
         }
         .navigationTitle(title)
     }
+
+    /// The songs of the albums shown (the first 60), album after album, or all mixed.
+    private func play(_ albums: [PlexMetadata], shuffled: Bool) {
+        let library = library
+        Task {
+            var tracks: [PlexMetadata] = []
+            for album in albums.prefix(60) {
+                tracks += (try? await library.tracks(for: album)) ?? []
+            }
+            guard !tracks.isEmpty else { return }
+            player.play(tracks, shuffled: shuffled)
+        }
+    }
 }
 
 extension MacAlbumsPage {
     static func recentlyAdded() -> Self {
-        Self(title: "Recently Added", context: "recentlyAddedPage") { try await $0.albums(.recentlyAdded, limit: 120) }
+        Self(title: "Recently Added", context: "recentlyAddedPage") { try await $0.albums(.recentlyAdded, limit: 300) }
     }
     static func recentlyPlayed() -> Self {
-        Self(title: "Recently Played", context: "recentlyPlayedPage") { try await $0.albums(.recentlyPlayed, limit: 120) }
+        Self(title: "Recently Played", context: "recentlyPlayedPage") { try await $0.albums(.recentlyPlayed, limit: 300) }
     }
     static func mostPlayed() -> Self {
-        Self(title: "Most Played", context: "mostPlayedPage") { try await $0.mostPlayed(.album, limit: 120) }
+        Self(title: "Most Played", context: "mostPlayedPage") { try await $0.mostPlayed(.album, limit: 300) }
     }
     static func rediscover() -> Self {
-        Self(title: "Rediscover", context: "rediscoverPage") { try await $0.albums(.rediscover, limit: 120) }
+        Self(title: "Rediscover", context: "rediscoverPage") { try await $0.albums(.rediscover, limit: 300) }
     }
     static func neverPlayed() -> Self {
-        Self(title: "Never Played", context: "neverPlayedPage") { try await $0.albums(.neverPlayed, limit: 120) }
+        Self(title: "Never Played", context: "neverPlayedPage") { try await $0.albums(.neverPlayed, limit: 300) }
     }
 }
 
@@ -120,9 +148,7 @@ struct MacFilterBrowser: View {
         }
         return VStack(spacing: 0) {
             if filter == .genre {
-                TextField("Filter Genres", text: $query)
-                    .textFieldStyle(.roundedBorder)
-                    .padding(10)
+                ColumnFilterField(prompt: "Filter Genres", text: $query)
             }
             // Only a click changes it: the list clears it when a page covers it.
             List(selection: Binding(get: { selection.wrappedValue }, set: { if let new = $0 { selection.wrappedValue = new } })) {

@@ -42,26 +42,7 @@ struct MacArtistsBrowser: View {
 
     private func column(_ artists: [PlexMetadata]) -> some View {
         VStack(spacing: 0) {
-            HStack(spacing: 6) {
-                Image(systemName: "line.3.horizontal.decrease")
-                    .foregroundStyle(.secondary)
-                TextField("Filter Artists", text: $filter)
-                    .textFieldStyle(.plain)
-                if !filter.isEmpty {
-                    Button { filter = "" } label: {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundStyle(.secondary)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(Text("Clear"))
-                }
-            }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
-            .background(.fill.tertiary, in: .rect(cornerRadius: 8))
-            .padding(.horizontal, 12)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
+            ColumnFilterField(prompt: "Filter Artists", text: $filter)
 
             // The list clears its selection when a page covers it: only a click
             // changes the artist, so Back finds the same one.
@@ -99,6 +80,34 @@ struct MacArtistsBrowser: View {
         } else {
             ContentUnavailableView("No Artist Selected", systemImage: "music.microphone")
         }
+    }
+}
+/// The filter at the top of a browser's column (Artists, Genres).
+struct ColumnFilterField: View {
+    let prompt: LocalizedStringKey
+    @Binding var text: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "line.3.horizontal.decrease")
+                .foregroundStyle(.secondary)
+            TextField(prompt, text: $text)
+                .textFieldStyle(.plain)
+            if !text.isEmpty {
+                Button { text = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear"))
+            }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
+        .background(.fill.tertiary, in: .rect(cornerRadius: 8))
+        .padding(.horizontal, 12)
+        .padding(.top, 10)
+        .padding(.bottom, 6)
     }
 }
 #endif

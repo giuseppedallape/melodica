@@ -38,7 +38,11 @@ struct PlaylistsView: View {
             }
             .overlay {
                 if playlists.isEmpty {
-                    ContentUnavailableView("No Playlists", systemImage: "music.note.list")
+                    ContentUnavailableView(
+                        "No Playlists",
+                        systemImage: "music.note.list",
+                        description: Text("Playlists made in Plex, or in another app on your server, show up here.")
+                    )
                 }
             }
         }
