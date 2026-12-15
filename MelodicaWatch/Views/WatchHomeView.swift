@@ -4,7 +4,7 @@ import WatchKit
 
 struct WatchHomeView: View {
     @Environment(WatchModel.self) private var model
-    @Environment(WatchPlayer.self) private var player
+    @Environment(PlayerController.self) private var player
     @Environment(PlexDownloadManager.self) private var downloads
     @State private var recentlyPlayed: [PlexMetadata] = []
     @State private var recentlyAdded: [PlexMetadata] = []
@@ -18,7 +18,7 @@ struct WatchHomeView: View {
                     NavigationLink {
                         WatchNowPlayingView()
                     } label: {
-                        NowPlayingRow(track: track, isPlaying: player.isPlaying)
+                        NowPlayingRow(track: track, isPlaying: player.isPlaying, onPhone: player.isOnPhone)
                     }
                 }
 
@@ -125,6 +125,7 @@ struct WatchHomeView: View {
 private struct NowPlayingRow: View {
     let track: PlexMetadata
     let isPlaying: Bool
+    var onPhone = false
 
     var body: some View {
         HStack(spacing: 10) {
@@ -132,12 +133,17 @@ private struct NowPlayingRow: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(track.title)
                     .lineLimit(1)
-                if let artist = track.artistName {
-                    Text(artist)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                HStack(spacing: 3) {
+                    if onPhone {
+                        Image(systemName: "iphone")
+                            .accessibilityLabel(Text("On iPhone"))
+                    }
+                    if let artist = track.artistName {
+                        Text(artist).lineLimit(1)
+                    }
                 }
+                .font(.footnote)
+                .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
             PlayingGlyph(isPlaying: isPlaying)

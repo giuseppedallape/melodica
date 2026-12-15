@@ -17,6 +17,8 @@ nonisolated struct WatchWidgetSnapshot: Codable, Sendable, Equatable {
     var writtenAt: Date
     /// The cover's file in the App Group (nil until it's loaded).
     var artworkFile: String?
+    /// Playing on the iPhone, with the Watch as its remote.
+    var onPhone: Bool? = nil
 
     static let group = "group.dev.melodica.Melodica"
     static let widgetKind = "dev.melodica.watch.complication"

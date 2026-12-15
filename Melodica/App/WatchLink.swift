@@ -22,16 +22,28 @@ final class WatchLink {
         }
     }
 
+    /// Carries out the Watch's remote commands (AppServices), answering with the state.
+    @ObservationIgnored var remoteHandler: ((RemoteCommand) async -> WatchRemoteMessage)?
+
     #if os(iOS)
     @ObservationIgnored private var delegate: PhoneSessionDelegate?
     /// Last account sent; re-sent once the session activates.
     @ObservationIgnored private var credentials: [String: String] = [:]
+    @ObservationIgnored private var isActivated = false
 
+    /// Called at launch, before any window: the Watch can wake the app in the background
+    /// with a command, which only arrives once the session is active.
     func activate() {
-        guard WCSession.isSupported() else { return }
-        let delegate = PhoneSessionDelegate { @Sendable [weak self] event in
+        guard WCSession.isSupported(), !isActivated else { return }
+        isActivated = true
+        let delegate = PhoneSessionDelegate(onEvent: { @Sendable [weak self] event in
             Task { @MainActor in self?.handle(event) }
-        }
+        }, onCommand: { @Sendable [weak self] command, reply in
+            Task { @MainActor in
+                let answer = await self?.remoteHandler?(command) ?? .failure(.noLibrary)
+                reply.send(answer)
+            }
+        })
         self.delegate = delegate
         WCSession.default.delegate = delegate
         WCSession.default.activate()
@@ -43,6 +55,14 @@ final class WatchLink {
         let json = session.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) }
         credentials = [WatchSync.token: token ?? "", WatchSync.serverID: serverID ?? "", WatchSync.session: json ?? ""]
         pushCredentials()
+    }
+
+    /// The iPhone's player changed: tell the Watch, if its app is open to hear it.
+    func sendRemoteState(_ state: RemotePlaybackState) {
+        let session = WCSession.default
+        guard session.activationState == .activated, session.isReachable,
+              let data = WatchRemoteMessage.state(state).encoded() else { return }
+        session.sendMessageData(data, replyHandler: nil, errorHandler: nil)
     }
 
     func download(_ keys: [String]) {
@@ -83,6 +103,7 @@ final class WatchLink {
     // No Watch on the Mac.
     func activate() {}
     func sendCredentials(token: String?, serverID: String?, session: RemoteServerSession? = nil) {}
+    func sendRemoteState(_ state: RemotePlaybackState) {}
     func download(_ keys: [String]) {}
     func remove(_ keys: [String]) {}
     #endif
@@ -106,10 +127,28 @@ nonisolated final class PhoneSessionDelegate: NSObject, WCSessionDelegate, Senda
         case played([LocalPlay], server: String)
     }
 
-    private let onEvent: @Sendable (Event) -> Void
+    /// Answers a Watch command, once, with a `WatchRemoteMessage`.
+    struct Reply: @unchecked Sendable {
+        let handler: (Data) -> Void
+        func send(_ message: WatchRemoteMessage) {
+            handler(message.encoded() ?? Data())
+        }
+    }
 
-    init(onEvent: @escaping @Sendable (Event) -> Void) {
+    private let onEvent: @Sendable (Event) -> Void
+    private let onCommand: @Sendable (RemoteCommand, Reply) -> Void
+
+    init(onEvent: @escaping @Sendable (Event) -> Void, onCommand: @escaping @Sendable (RemoteCommand, Reply) -> Void) {
         self.onEvent = onEvent
+        self.onCommand = onCommand
+    }
+
+    func session(_ session: WCSession, didReceiveMessageData messageData: Data, replyHandler: @escaping (Data) -> Void) {
+        guard case .command(let command) = WatchRemoteMessage.decode(messageData) else {
+            replyHandler(Data())
+            return
+        }
+        onCommand(command, Reply(handler: replyHandler))
     }
 
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {

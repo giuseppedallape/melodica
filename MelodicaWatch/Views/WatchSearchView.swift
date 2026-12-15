@@ -4,7 +4,7 @@ import PlexKit
 /// Search the library: type with Scribble, the keyboard or dictation.
 struct WatchSearchView: View {
     @Environment(WatchModel.self) private var model
-    @Environment(WatchPlayer.self) private var player
+    @Environment(PlayerController.self) private var player
 
     @State private var query = ""
     @State private var hubs: [PlexHub]?

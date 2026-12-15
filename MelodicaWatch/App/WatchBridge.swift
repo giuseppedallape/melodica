@@ -10,6 +10,40 @@ final class WatchBridge {
     var onCredentials: ((String?, String?, RemoteServerSession?) -> Void)?
     var onDownloadRequest: (([String]) -> Void)?
     var onRemoveRequest: (([String]) -> Void)?
+    /// The iPhone came in or went out of reach.
+    var onReachability: ((Bool) -> Void)?
+    /// The iPhone's player changed (while it plays for the Watch).
+    var onRemoteState: ((RemotePlaybackState) -> Void)?
+
+    var isReachable: Bool {
+        WCSession.default.activationState == .activated && WCSession.default.isReachable
+    }
+
+    /// A command for the iPhone's player; the answer is its state afterwards. Wakes the
+    /// iPhone app in the background if it isn't running.
+    func send(_ command: RemoteCommand) async throws -> RemotePlaybackState {
+        guard isReachable, let data = WatchRemoteMessage.command(command).encoded() else { throw RemoteError.unreachable }
+        let reply = try await Self.sendMessageData(data)
+        switch WatchRemoteMessage.decode(reply) {
+        case .state(let state): return state
+        case .failure(let failure): throw failure
+        default: throw RemoteError.unreachable
+        }
+    }
+
+    enum RemoteError: Error { case unreachable }
+
+    /// The reply and error handlers run on WatchConnectivity's own queue: nothing here
+    /// may assume the main actor.
+    nonisolated private static func sendMessageData(_ data: Data) async throws -> Data {
+        try await withCheckedThrowingContinuation { continuation in
+            WCSession.default.sendMessageData(data, replyHandler: { @Sendable reply in
+                continuation.resume(returning: reply)
+            }, errorHandler: { @Sendable error in
+                continuation.resume(throwing: error)
+            })
+        }
+    }
 
     private var delegate: WatchSessionDelegate?
 
@@ -45,6 +79,8 @@ final class WatchBridge {
         case let .credentials(token, serverID, session): onCredentials?(token, serverID, session)
         case let .download(keys): onDownloadRequest?(keys)
         case let .remove(keys): onRemoveRequest?(keys)
+        case let .reachability(reachable): onReachability?(reachable)
+        case let .remoteState(state): onRemoteState?(state)
         }
     }
 }
@@ -56,6 +92,8 @@ nonisolated final class WatchSessionDelegate: NSObject, WCSessionDelegate, Senda
         case credentials(token: String?, serverID: String?, session: RemoteServerSession?)
         case download([String])
         case remove([String])
+        case reachability(Bool)
+        case remoteState(RemotePlaybackState)
     }
 
     private let onEvent: @Sendable (Event) -> Void
@@ -67,6 +105,17 @@ nonisolated final class WatchSessionDelegate: NSObject, WCSessionDelegate, Senda
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: (any Error)?) {
         guard activationState == .activated else { return }
         deliver(session.receivedApplicationContext)
+        onEvent(.reachability(session.isReachable))
+    }
+
+    func sessionReachabilityDidChange(_ session: WCSession) {
+        onEvent(.reachability(session.isReachable))
+    }
+
+    func session(_ session: WCSession, didReceiveMessageData messageData: Data) {
+        if case .state(let state) = WatchRemoteMessage.decode(messageData) {
+            onEvent(.remoteState(state))
+        }
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {

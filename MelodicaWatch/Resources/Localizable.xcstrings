@@ -530,6 +530,106 @@
           }
         }
       }
+    },
+    "Play On" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci su"
+          }
+        }
+      }
+    },
+    "Not in reach" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non raggiungibile"
+          }
+        }
+      }
+    },
+    "Downloaded music always plays on the Watch." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La musica scaricata suona sempre sul Watch."
+          }
+        }
+      }
+    },
+    "Selected" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Selezionato"
+          }
+        }
+      }
+    },
+    "On iPhone" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su iPhone"
+          }
+        }
+      }
+    },
+    "With your iPhone in reach, the Watch can be its remote: the music plays from the iPhone. Downloaded music always plays on the Watch." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con l'iPhone vicino, il Watch può fargli da telecomando: la musica suona dall'iPhone. La musica scaricata suona sempre sul Watch."
+          }
+        }
+      }
+    },
+    "Your iPhone has another server open." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sull'iPhone è aperto un altro server."
+          }
+        }
+      }
+    },
+    "Melodica on your iPhone isn't connected." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica sull'iPhone non è connessa."
+          }
+        }
+      }
+    },
+    "Your iPhone couldn't find these songs." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'iPhone non trova questi brani."
+          }
+        }
+      }
+    },
+    "Your iPhone isn't answering." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'iPhone non risponde."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -5,8 +5,9 @@ import WatchKit
 /// Melodica's own Now Playing: the cover's colour behind, the song, its progress, the
 /// controls, and the system volume on the Digital Crown.
 struct WatchNowPlayingView: View {
-    @Environment(WatchPlayer.self) private var player
+    @Environment(PlayerController.self) private var player
     @State private var showsQueue = false
+    @State private var showsTargets = false
 
     var body: some View {
         Group {
@@ -29,6 +30,31 @@ struct WatchNowPlayingView: View {
         .sheet(isPresented: $showsQueue) {
             WatchQueueView()
         }
+        .sheet(isPresented: $showsTargets) {
+            PlaybackTargetPicker()
+        }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showsTargets = true } label: {
+                    Image(systemName: player.isOnPhone ? "iphone" : "applewatch")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .accessibilityLabel(Text("Play On"))
+                .accessibilityValue(player.isOnPhone ? Text("iPhone") : Text("Apple Watch"))
+            }
+        }
+        .overlay(alignment: .bottom) {
+            if let failure = player.failure {
+                Text(failure)
+                    .font(.footnote)
+                    .multilineTextAlignment(.center)
+                    .padding(8)
+                    .background(.ultraThinMaterial, in: .rect(cornerRadius: 12))
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .animation(.default, value: player.failure)
+        .onAppear { player.refresh() }
     }
 
     private func header(_ track: PlexMetadata) -> some View {
@@ -102,7 +128,9 @@ struct WatchNowPlayingView: View {
             }
             .accessibilityLabel(Text("Up Next"))
             Spacer()
-            SystemVolumeControl()
+            // The Crown turns the iPhone's volume while it plays.
+            SystemVolumeControl(onPhone: player.isOnPhone)
+                .id(player.isOnPhone)
                 .frame(width: 32, height: 32)
             Spacer()
             Button { player.shuffleUpNext() } label: {
@@ -138,9 +166,57 @@ private struct ProgressBar: View {
     }
 }
 
+/// iPhone or Apple Watch: where the music plays.
+struct PlaybackTargetPicker: View {
+    @Environment(PlayerController.self) private var player
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        List {
+            Section {
+                row(.iPhone, title: "iPhone", systemImage: "iphone",
+                    detail: player.isPhoneReachable ? nil : String(localized: "Not in reach"))
+                    .disabled(!player.isPhoneReachable)
+                row(.watch, title: "Apple Watch", systemImage: "applewatch", detail: nil)
+            } footer: {
+                Text("Downloaded music always plays on the Watch.")
+            }
+        }
+        .navigationTitle("Play On")
+    }
+
+    private func row(_ target: PlaybackTarget, title: LocalizedStringKey, systemImage: String, detail: String?) -> some View {
+        Button {
+            player.target = target
+            dismiss()
+        } label: {
+            HStack {
+                Label {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title)
+                        if let detail {
+                            Text(detail)
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                } icon: {
+                    Image(systemName: systemImage)
+                }
+                Spacer()
+                if player.target == target {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(.tint)
+                        .accessibilityLabel(Text("Selected"))
+                }
+            }
+        }
+    }
+}
+
 /// The queue: what played, what's on, what's next. A tap jumps there.
 struct WatchQueueView: View {
-    @Environment(WatchPlayer.self) private var player
+    @Environment(PlayerController.self) private var player
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
@@ -178,8 +254,10 @@ struct WatchQueueView: View {
 
 /// The system volume (the one the Digital Crown turns in the Music app).
 struct SystemVolumeControl: WKInterfaceObjectRepresentable {
+    var onPhone = false
+
     func makeWKInterfaceObject(context: Context) -> WKInterfaceVolumeControl {
-        let control = WKInterfaceVolumeControl(origin: .local)
+        let control = WKInterfaceVolumeControl(origin: onPhone ? .companion : .local)
         control.setTintColor(.white)
         // The Crown turns the volume as soon as the screen is up.
         DispatchQueue.main.async { control.focus() }

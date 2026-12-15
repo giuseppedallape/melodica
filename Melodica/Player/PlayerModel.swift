@@ -23,6 +23,8 @@ final class PlayerModel {
     private(set) var elapsed: TimeInterval = 0
     private(set) var isShuffled = false
     private(set) var notice: QueueNotice?
+    /// Bumped on every seek, for those that follow the position from afar (the Watch).
+    private(set) var seekCount = 0
 
     var repeatMode: RepeatMode = .off {
         didSet {
@@ -195,6 +197,7 @@ final class PlayerModel {
         // Exact, to the sample: the engine jumps straight to the frame holding it.
         engine.seek(to: time)
         elapsed = time
+        seekCount += 1
         updateNowPlaying()
         scheduleSave()
     }

@@ -107,10 +107,15 @@ struct ComplicationView: View {
                         Text(snapshot.title)
                             .font(.headline)
                             .widgetAccentable()
-                        if let artist = snapshot.artist {
-                            Text(artist)
-                                .foregroundStyle(.secondary)
+                        HStack(spacing: 3) {
+                            if snapshot.onPhone == true {
+                                Image(systemName: "iphone")
+                            }
+                            if let artist = snapshot.artist {
+                                Text(artist)
+                            }
                         }
+                        .foregroundStyle(.secondary)
                         ProgressBar(snapshot: snapshot)
                             .padding(.top, 2)
                     } else {

@@ -59,12 +59,22 @@ struct WatchSettingsView: View {
     @Environment(WatchModel.self) private var model
     @Environment(WatchSettings.self) private var settings
     @Environment(PlexDownloadManager.self) private var downloads
+    @Environment(PlayerController.self) private var player
 
     @State private var confirmsRemoveAll = false
 
     var body: some View {
         @Bindable var settings = settings
+        @Bindable var player = player
         List {
+            Section {
+                Picker("Play On", selection: $player.target) {
+                    Label("iPhone", systemImage: "iphone").tag(PlaybackTarget.iPhone)
+                    Label("Apple Watch", systemImage: "applewatch").tag(PlaybackTarget.watch)
+                }
+            } footer: {
+                Text("With your iPhone in reach, the Watch can be its remote: the music plays from the iPhone. Downloaded music always plays on the Watch.")
+            }
             Section("Downloads") {
                 Picker("Quality", selection: $settings.downloadQuality) {
                     ForEach(PlaybackQuality.allCases) { Text($0.watchTitle).tag($0) }

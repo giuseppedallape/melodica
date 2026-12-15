@@ -29,6 +29,8 @@ final class WatchModel {
     let settings: WatchSettings
     let downloads: PlexDownloadManager
     let player: WatchPlayer
+    /// What the screens drive: the iPhone's player or this one.
+    let controller: PlayerController
 
     @ObservationIgnored let bridge = WatchBridge()
     @ObservationIgnored let clientInfo = PlexClientInfo.watch()
@@ -64,6 +66,7 @@ final class WatchModel {
             quality: { settings.downloadQuality }
         )
         player = WatchPlayer()
+        controller = PlayerController(local: player, bridge: bridge)
 
         player.urlResolver = { [downloads, settings, weak self] track in
             if let local = downloads.localURL(for: track) { return local }
@@ -80,6 +83,7 @@ final class WatchModel {
         }
         bridge.onRemoveRequest = { [weak self] keys in self?.requestRemovals(keys) }
         trackDownloadsForStatus()
+        controller.server = { [weak self] in self?.server }
     }
 
     // MARK: Lifecycle

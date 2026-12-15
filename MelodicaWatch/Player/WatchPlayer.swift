@@ -2,7 +2,6 @@ import AVFoundation
 import MediaPlayer
 import PlexKit
 import UIKit
-import WidgetKit
 
 /// Playback on the Watch, to Bluetooth headphones.
 ///
@@ -35,6 +34,7 @@ final class WatchPlayer {
     @ObservationIgnored private var itemIndices: [ObjectIdentifier: Int] = [:]
     @ObservationIgnored private var endObserver: NSObjectProtocol?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
+    @ObservationIgnored private var pendingSeek: TimeInterval?
     @ObservationIgnored private var artwork: (path: String, value: MPMediaItemArtwork)?
 
     init() {
@@ -64,8 +64,10 @@ final class WatchPlayer {
 
     // MARK: Controls
 
-    func play(_ tracks: [PlexMetadata], startingAt start: Int = 0, shuffled: Bool = false) {
+    /// `position`: seconds into the first song (a hand-off from the iPhone).
+    func play(_ tracks: [PlexMetadata], startingAt start: Int = 0, shuffled: Bool = false, position: TimeInterval = 0) {
         guard !tracks.isEmpty else { return }
+        pendingSeek = position > 1 ? position : nil
         queue = shuffled ? tracks.shuffled() : tracks
         let first = shuffled ? 0 : min(max(start, 0), tracks.count - 1)
         isPlaying = true
@@ -167,39 +169,17 @@ final class WatchPlayer {
         shareNowPlaying()
     }
 
-    /// The song for the watch face complications (MelodicaWatchWidgets). After a stop the
-    /// last song stays, paused, so the face can offer it again.
+    /// While the iPhone plays for the Watch, the complications follow it instead.
+    @ObservationIgnored var sharesNowPlaying: () -> Bool = { true }
+
     private func shareNowPlaying() {
-        let previous = WatchWidgetSnapshot.read()
-        guard let track = current else {
-            guard var snapshot = previous, snapshot.isPlaying else { return }
-            snapshot.isPlaying = false
-            snapshot.writtenAt = .now
-            snapshot.write()
-            reloadComplications()
-            return
-        }
-        let sameCover = previous?.albumID == track.parentRatingKey && track.parentRatingKey != nil
-        let snapshot = WatchWidgetSnapshot(
-            title: track.title, artist: track.artistName, albumTitle: track.parentTitle, albumID: track.parentRatingKey,
-            isPlaying: isPlaying, position: position(), duration: track.durationSeconds, writtenAt: .now,
-            artworkFile: sameCover ? previous?.artworkFile : nil
-        )
-        snapshot.write()
-        reloadComplications()
+        guard sharesNowPlaying() else { return }
+        ComplicationSync.share(current, isPlaying: isPlaying, position: position(), onPhone: false)
     }
 
-    /// The cover, once loaded, for the complications.
     private func shareArtwork(_ image: UIImage, path: String) {
-        guard var snapshot = WatchWidgetSnapshot.read(), let track = current, track.artworkPath == path,
-              let file = WatchWidgetSnapshot.saveArtwork(image, key: path) else { return }
-        snapshot.artworkFile = file
-        snapshot.write()
-        reloadComplications()
-    }
-
-    private func reloadComplications() {
-        WidgetCenter.shared.reloadTimelines(ofKind: WatchWidgetSnapshot.widgetKind)
+        guard sharesNowPlaying(), let track = current else { return }
+        ComplicationSync.shareArtwork(image, path: path, for: track)
     }
 
     // MARK: Engine
@@ -224,6 +204,10 @@ final class WatchPlayer {
         updateNowPlaying()
         guard let item = await makeItem(at: index), generation == current else { return }
         player.insert(item, after: nil)
+        if let seconds = pendingSeek {
+            pendingSeek = nil
+            await player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600))
+        }
         if isPlaying { player.play() }
         didMove(to: index)
     }

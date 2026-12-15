@@ -33,7 +33,7 @@ struct WatchArtistsView: View {
 /// An artist: play everything, or pick one of the albums (newest first).
 struct WatchArtistView: View {
     @Environment(WatchModel.self) private var model
-    @Environment(WatchPlayer.self) private var player
+    @Environment(PlayerController.self) private var player
     let artist: PlexMetadata
 
     @State private var albums: [PlexMetadata]?
@@ -94,7 +94,7 @@ struct WatchArtistView: View {
             let tracks = await model.items("artist-tracks-\(artist.ratingKey)", maxAge: CachePolicy.artist) {
                 try await $0.allTracks(of: artist.ratingKey)
             }
-            player.play(tracks, shuffled: shuffled)
+            player.play(tracks, shuffled: shuffled, source: .artist(artist.ratingKey))
             isStarting = false
         }
     }
@@ -358,7 +358,7 @@ struct WatchItemRow: View {
 
 /// An album, playlist or downloaded album: play, shuffle, download, and the tracks.
 struct WatchTrackListView: View {
-    @Environment(WatchPlayer.self) private var player
+    @Environment(PlayerController.self) private var player
     @Environment(PlexDownloadManager.self) private var downloads
     @Environment(WatchModel.self) private var model
 
@@ -376,6 +376,8 @@ struct WatchTrackListView: View {
     /// Albums number their songs; playlists show each song's cover.
     var isAlbum = true
     let source: Source
+    /// For the iPhone, when it plays: where the list comes from.
+    var remoteSource: RemoteQueueSource = .songs
 
     @State private var tracks: [PlexMetadata]?
 
@@ -392,12 +394,14 @@ struct WatchTrackListView: View {
         self.init(title: album.title, subtitle: album.artistName, artworkPath: album.artworkPath, year: album.year, source: .remote(
             key: "album-\(album.ratingKey)", maxAge: CachePolicy.album, fetch: { try await $0.children(of: album.ratingKey) }
         ))
+        remoteSource = .album(album.ratingKey)
     }
 
     init(playlist: PlexMetadata) {
         self.init(title: playlist.title, subtitle: nil, artworkPath: playlist.artworkPath, isAlbum: false, source: .remote(
             key: "playlist-\(playlist.ratingKey)", maxAge: CachePolicy.playlist, fetch: { try await $0.playlistItems(playlist.ratingKey) }
         ))
+        remoteSource = .playlist(playlist.ratingKey)
     }
 
     var body: some View {
@@ -409,13 +413,13 @@ struct WatchTrackListView: View {
                 if let tracks, !tracks.isEmpty {
                     HStack {
                         Button {
-                            player.play(tracks)
+                            play(tracks)
                         } label: {
                             Image(systemName: "play.fill")
                         }
                         .accessibilityLabel(Text("Play"))
                         Button {
-                            player.play(tracks, shuffled: true)
+                            play(tracks, shuffled: true)
                         } label: {
                             Image(systemName: "shuffle")
                         }
@@ -430,7 +434,7 @@ struct WatchTrackListView: View {
             if let tracks {
                 ForEach(Array(tracks.enumerated()), id: \.element.id) { index, track in
                     Button {
-                        player.play(tracks, startingAt: index)
+                        play(tracks, startingAt: index)
                     } label: {
                         row(track, number: track.index ?? index + 1)
                     }
@@ -452,6 +456,13 @@ struct WatchTrackListView: View {
                 }
             }
         }
+    }
+
+    /// Downloads play on the Watch; the rest where the Watch plays.
+    private func play(_ tracks: [PlexMetadata], startingAt index: Int = 0, shuffled: Bool = false) {
+        var localOnly = false
+        if case .local = source { localOnly = true }
+        player.play(tracks, startingAt: index, shuffled: shuffled, source: remoteSource, localOnly: localOnly)
     }
 
     private var header: some View {

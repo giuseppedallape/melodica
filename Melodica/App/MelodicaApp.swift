@@ -8,7 +8,7 @@ struct MelodicaApp: App {
     @State private var settings: AppSettings
     @State private var network: NetworkMonitor
     @State private var downloads: DownloadManager
-    @State private var watchLink = WatchLink()
+    @State private var watchLink: WatchLink
     private let services: AppServices
 
     init() {
@@ -31,6 +31,14 @@ struct MelodicaApp: App {
         let services = AppServices(app: app, player: player, settings: settings, downloads: downloads, network: network)
         self.services = services
         PlaybackBridge.shared.handler = { command in await services.handle(command) }
+        // The Watch, as a remote for this player: active from launch, since a command can
+        // wake the app in the background, before any window.
+        let watchLink = WatchLink()
+        app.watchLink = watchLink
+        watchLink.remoteHandler = { command in await services.handleWatch(command) }
+        watchLink.activate()
+        services.observePlayerForWatch { [weak watchLink] state in watchLink?.sendRemoteState(state) }
+        _watchLink = State(initialValue: watchLink)
     }
 
     var body: some Scene {
@@ -95,8 +103,6 @@ struct MelodicaApp: App {
                 if let link = DeepLink(url) { app.pendingLink = link }
             }
             .task {
-                app.watchLink = watchLink
-                watchLink.activate()
                 await app.start()
             }
     }
