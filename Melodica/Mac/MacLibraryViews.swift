@@ -95,7 +95,7 @@ struct MacFilterBrowser: View {
                 .frame(width: 230)
             Divider()
             if let key = selection.wrappedValue, let value = values?.first(where: { $0.key == key }) {
-                PlexStack { MacFilteredAlbums(filter: filter, value: value) }
+                MacFilteredAlbums(filter: filter, value: value)
                     .id(key)
             } else {
                 ContentUnavailableView(
@@ -124,7 +124,8 @@ struct MacFilterBrowser: View {
                     .textFieldStyle(.roundedBorder)
                     .padding(10)
             }
-            List(selection: selection) {
+            // Only a click changes it: the list clears it when a page covers it.
+            List(selection: Binding(get: { selection.wrappedValue }, set: { if let new = $0 { selection.wrappedValue = new } })) {
                 ForEach(shown) { value in
                     Text(value.title)
                         .lineLimit(1)

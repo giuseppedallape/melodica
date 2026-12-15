@@ -63,7 +63,9 @@ struct MacArtistsBrowser: View {
             .padding(.top, 10)
             .padding(.bottom, 6)
 
-            List(selection: $selectedKey) {
+            // The list clears its selection when a page covers it: only a click
+            // changes the artist, so Back finds the same one.
+            List(selection: Binding(get: { selectedKey }, set: { if let new = $0 { selectedKey = new } })) {
                 ForEach(artists) { artist in
                     HStack(spacing: 10) {
                         ArtworkView(path: artist.thumb, size: 64, isCircle: true, showsBorder: false)
@@ -89,11 +91,13 @@ struct MacArtistsBrowser: View {
     @ViewBuilder
     private func detail(_ all: [PlexMetadata]) -> some View {
         if let key = selectedKey, let artist = all.first(where: { $0.ratingKey == key }) {
-            PlexStack { ArtistDetailView(artist: artist) }
+            // In the window's stack (the split view takes any stack of the detail as
+            // its own): a page opened from here covers the browser, and Back finds it
+            // as it was, the artist selected and the column where it was scrolled.
+            ArtistDetailView(artist: artist)
                 .id(key)
         } else {
             ContentUnavailableView("No Artist Selected", systemImage: "music.microphone")
-                .macPlayerToolbar()
         }
     }
 }

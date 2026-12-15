@@ -118,13 +118,13 @@ struct MacRootView: View {
         switch item {
         case .recentlyAdded: PlexStack { MacAlbumsPage.recentlyAdded() }
         case .recentlyPlayed: PlexStack { MacAlbumsPage.recentlyPlayed() }
-        case .artists: MacArtistsBrowser()
+        case .artists: PlexStack { MacArtistsBrowser() }
         case .albums: PlexStack { AlbumsView() }
         case .songs: PlexStack { SongsView() }
         case .favorites: PlexStack { MacFavoritesView() }
-        case .genres: MacFilterBrowser(filter: .genre)
+        case .genres: PlexStack { MacFilterBrowser(filter: .genre) }
         case .mostPlayed: PlexStack { MacAlbumsPage.mostPlayed() }
-        case .decades: MacFilterBrowser(filter: .decade)
+        case .decades: PlexStack { MacFilterBrowser(filter: .decade) }
         case .rediscover: PlexStack { MacAlbumsPage.rediscover() }
         case .neverPlayed: PlexStack { MacAlbumsPage.neverPlayed() }
         case .downloaded: PlexStack { DownloadedView() }
