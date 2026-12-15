@@ -87,6 +87,7 @@ struct MelodicaApp: App {
                 .environment(downloads)
                 .environment(watchLink)
         }
+        .windowResizability(.contentSize)
 
         // Melodica ▸ Personalize…: the iPhone's Personalization, in a window of its own.
         Window("Personalization", id: MacPersonalization.windowID) {

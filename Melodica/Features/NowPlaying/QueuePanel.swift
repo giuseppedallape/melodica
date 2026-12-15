@@ -115,8 +115,10 @@ struct QueuePanel: View {
                     .font(.title3.bold())
                 if !isEmpty {
                     let upNext = player.upNext
-                    let minutes = Int(upNext.compactMap(\.track.durationSeconds).reduce(0, +) / 60)
-                    Text("\(upNext.count) songs, \(minutes) minutes")
+                    // Rounded to the minute, in hours and minutes once past an hour.
+                    let seconds = (upNext.compactMap(\.track.durationSeconds).reduce(0, +) / 60).rounded() * 60
+                    let length = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+                    Text("\(upNext.count) songs, \(length)")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

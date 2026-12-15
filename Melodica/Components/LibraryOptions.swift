@@ -18,7 +18,7 @@ struct LibraryOptionsMenu: View {
         let current = options.wrappedValue
         Menu {
             if layouts.count > 1 {
-                Section {
+                Section("View As") {
                     Picker(selection: options.layout.animation(.smooth)) {
                         ForEach(layouts) { layout in
                             Label(layout.title, systemImage: layout.systemImage).tag(layout)
@@ -27,6 +27,7 @@ struct LibraryOptionsMenu: View {
                         Text("View As")
                     }
                     .pickerStyle(.inline)
+                    .labelsHidden()
                 }
             }
             Section {
@@ -53,6 +54,8 @@ struct LibraryOptionsMenu: View {
                     Text("Sort By")
                 }
                 .pickerStyle(.inline)
+                // The section says it already: on the Mac the label would be a second header.
+                .labelsHidden()
             }
             if let directions = current.sort.directions {
                 Section {
@@ -63,6 +66,7 @@ struct LibraryOptionsMenu: View {
                         Text("Order")
                     }
                     .pickerStyle(.inline)
+                    .labelsHidden()
                 }
             }
             Section("Show") {
@@ -72,6 +76,7 @@ struct LibraryOptionsMenu: View {
                     Text("Show")
                 }
                 .pickerStyle(.inline)
+                .labelsHidden()
                 if !decades.isEmpty {
                     Picker(selection: options.decade.animation(.smooth)) {
                         Text("Any Decade").tag(Int?.none)

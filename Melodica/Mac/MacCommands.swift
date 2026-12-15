@@ -20,6 +20,9 @@ struct MacCommands: Commands {
                 .keyboardShortcut(",", modifiers: [.command, .option])
         }
 
+        // There is no help book: an item that only says so is worse than none.
+        CommandGroup(replacing: .help) {}
+
         // One library window, as Music: no File ▸ New Window.
         CommandGroup(replacing: .newItem) {}
 

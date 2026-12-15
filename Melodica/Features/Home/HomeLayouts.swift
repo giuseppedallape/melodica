@@ -766,7 +766,12 @@ private struct SpotlightCard: View {
         PlexLink(item: album, context: "spotlight") {
             Group {
                 if isWide {
-                    HStack(spacing: 28) { record; details }
+                    // Side by side needs some 660 points: a narrow window (the Mac's
+                    // inspector open) stacks them instead of pushing the page wider.
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 28) { record; details }
+                        VStack(spacing: 18) { record; details }
+                    }
                 } else {
                     VStack(spacing: 18) { record; details }
                 }

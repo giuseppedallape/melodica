@@ -163,9 +163,13 @@ private struct MacPlaybackSettings: View {
                 Picker("Streaming", selection: $settings.wifiQuality) {
                     QualityOptions()
                 }
+                // A pop-up in a grouped form gets no name of its own.
+                .accessibilityLabel(Text("Streaming"))
                 Picker("On a Metered Network", selection: $settings.cellularQuality) {
                     QualityOptions()
                 }
+                // A pop-up in a grouped form gets no name of its own.
+                .accessibilityLabel(Text("On a Metered Network"))
             } header: {
                 Text("Quality")
             } footer: {
@@ -180,6 +184,8 @@ private struct MacPlaybackSettings: View {
                         Text("\(Int(seconds)) s").tag(seconds)
                     }
                 }
+                // A pop-up in a grouped form gets no name of its own.
+                .accessibilityLabel(Text("Crossfade"))
             } header: {
                 Text("Playback")
             } footer: {
@@ -204,10 +210,18 @@ private struct MacDownloadSettings: View {
                 Picker("Quality", selection: $settings.downloadQuality) {
                     QualityOptions()
                 }
+                // A pop-up in a grouped form gets no name of its own.
+                .accessibilityLabel(Text("Quality"))
                 LabeledContent("Storage Used") {
-                    Text(downloads.totalBytes, format: .byteCount(style: .file))
+                    if downloads.totalBytes > 0 {
+                        Text(downloads.totalBytes, format: .byteCount(style: .file))
+                    } else {
+                        Text("None")
+                    }
                 }
                 LabeledContent("Songs", value: downloads.completed.count, format: .number)
+            } header: {
+                Text("Downloads")
             } footer: {
                 Text("A lossless album can take more than 1 GB. Changing the quality applies to new downloads.")
             }

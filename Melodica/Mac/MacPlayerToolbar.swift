@@ -10,11 +10,17 @@ private struct MacPlayerToolbar: ViewModifier {
 
     func body(content: Content) -> some View {
         content.toolbar {
+            // Now Playing has the controls itself; hiding the whole toolbar instead
+            // would take the window's buttons away with it.
+            if window?.showsNowPlaying != true {
             ToolbarItemGroup(placement: .navigation) {
                 MacTransportControls()
             }
             ToolbarItem(placement: .principal) {
                 MacPlayerDisplay()
+                    // Its own room when the window narrows (the inspector open), never
+                    // touching the transport or the volume.
+                    .padding(.horizontal, 8)
             }
             .sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .primaryAction) {
@@ -29,6 +35,7 @@ private struct MacPlayerToolbar: ViewModifier {
                     panelToggle(.lyrics, symbol: "quote.bubble", label: "Lyrics", window: window)
                     panelToggle(.queue, symbol: "list.bullet", label: "Up Next", window: window)
                 }
+            }
             }
         }
     }
@@ -137,7 +144,7 @@ struct MacPlayerDisplay: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .trailing) { trailingAccessory }
         }
-        .frame(minWidth: 320, idealWidth: 440, maxWidth: 520)
+        .frame(minWidth: 260, idealWidth: 440, maxWidth: 520)
         .frame(height: Self.height)
         .overlay(alignment: .bottom) { progress }
         .background(.background.opacity(0.55), in: Self.shape)
@@ -178,16 +185,37 @@ struct MacPlayerDisplay: View {
         .accessibilityLabel(Text("Show Now Playing"))
     }
 
+    /// On hover the times flank the second line, in the same row: they can't run into it.
     private func titles(_ track: PlexMetadata) -> some View {
-        VStack(spacing: 1) {
+        let duration = player.duration
+        let fraction = dragFraction ?? (duration > 0 ? min(max(player.elapsed / duration, 0), 1) : 0)
+        return VStack(spacing: 1) {
             Text(track.title)
                 .font(.system(size: 12.5, weight: .semibold))
-            Text([track.artistName, track.parentTitle].compactMap(\.self).joined(separator: " — "))
-                .font(.system(size: 11.5))
-                .foregroundStyle(.secondary)
+                .padding(.horizontal, 50)
+            HStack(spacing: 8) {
+                if isHovered {
+                    Text((fraction * duration).minutesSeconds)
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
+                Text([track.artistName, track.parentTitle].compactMap(\.self).joined(separator: " — "))
+                    .font(.system(size: 11.5))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+                if isHovered {
+                    Text("-" + ((1 - fraction) * duration).minutesSeconds)
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                        .transition(.opacity)
+                }
+            }
+            .padding(.leading, isHovered ? 8 : 50)
+            // Room for the quality badge and the "…" at the right end.
+            .padding(.trailing, 50)
         }
         .lineLimit(1)
-        .padding(.horizontal, 64)
         .padding(.bottom, 3)
         .contextMenu { trackMenu(track) }
     }
@@ -265,18 +293,6 @@ struct MacPlayerDisplay: View {
         let duration = player.duration
         let fraction = dragFraction ?? (duration > 0 ? min(max(player.elapsed / duration, 0), 1) : 0)
         return VStack(spacing: 0) {
-            if isHovered, player.current != nil {
-                HStack {
-                    Text((fraction * duration).minutesSeconds)
-                    Spacer()
-                    Text("-" + ((1 - fraction) * duration).minutesSeconds)
-                }
-                .font(.system(size: 9.5, weight: .medium).monospacedDigit())
-                .foregroundStyle(.secondary)
-                .padding(.leading, Self.height + 6)
-                .padding(.trailing, 6)
-                .transition(.opacity)
-            }
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Rectangle().fill(.primary.opacity(0.08))
