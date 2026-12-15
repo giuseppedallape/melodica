@@ -2,23 +2,169 @@
 import SwiftUI
 import PlexKit
 
-/// Library ▸ Recently Added: the newest albums, as a grid.
-struct MacRecentlyAddedView: View {
+/// A section of albums from the sidebar (Recently Added, Recently Played, Most
+/// Played…), as a grid.
+struct MacAlbumsPage: View {
     @Environment(Library.self) private var library
+
+    let title: LocalizedStringKey
+    let context: String
+    let load: (any MusicServer) async throws -> [PlexMetadata]
 
     var body: some View {
         AsyncContent {
-            try await library.server.albums(.recentlyAdded, limit: 120)
+            try await load(library.server)
         } content: { albums in
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    PageTitle("Recently Added")
-                    AlbumGrid(albums: albums, context: "recentlyAddedPage")
+                    PageTitle(title)
+                    if albums.isEmpty {
+                        ContentUnavailableView("Nothing Here Yet", systemImage: "square.stack")
+                            .padding(.top, 60)
+                    } else {
+                        AlbumGrid(albums: albums, context: context)
+                    }
                 }
                 .padding(.vertical, 20)
             }
         }
-        .navigationTitle("Recently Added")
+        .navigationTitle(title)
+    }
+}
+
+extension MacAlbumsPage {
+    static func recentlyAdded() -> Self {
+        Self(title: "Recently Added", context: "recentlyAddedPage") { try await $0.albums(.recentlyAdded, limit: 120) }
+    }
+    static func recentlyPlayed() -> Self {
+        Self(title: "Recently Played", context: "recentlyPlayedPage") { try await $0.albums(.recentlyPlayed, limit: 120) }
+    }
+    static func mostPlayed() -> Self {
+        Self(title: "Most Played", context: "mostPlayedPage") { try await $0.mostPlayed(.album, limit: 120) }
+    }
+    static func rediscover() -> Self {
+        Self(title: "Rediscover", context: "rediscoverPage") { try await $0.albums(.rediscover, limit: 120) }
+    }
+    static func neverPlayed() -> Self {
+        Self(title: "Never Played", context: "neverPlayedPage") { try await $0.albums(.neverPlayed, limit: 120) }
+    }
+}
+
+/// Library ▸ Favorite Songs: the five-star songs in the Songs table.
+struct MacFavoritesView: View {
+    @Environment(Library.self) private var library
+
+    var body: some View {
+        AsyncContent {
+            try await library.server.favoriteTracks(limit: 2000)
+        } content: { tracks in
+            SongsTable(tracks: tracks, title: "Favorite Songs")
+                .overlay {
+                    if tracks.isEmpty {
+                        ContentUnavailableView(
+                            "No Favorite Songs",
+                            systemImage: "star",
+                            description: Text("Songs you mark as favorites show up here.")
+                        )
+                    }
+                }
+        }
+        .navigationTitle("Favorite Songs")
+    }
+}
+
+/// Library ▸ Genres (or Decades): the values in a column, the albums of the one chosen
+/// beside it, as the artists.
+struct MacFilterBrowser: View {
+    @Environment(Library.self) private var library
+
+    let filter: AlbumFilter
+
+    @State private var values: [PlexFilterValue]?
+    @State private var query = ""
+    @SceneStorage("mac.filter.selected") private var selectedGenre: String?
+    @SceneStorage("mac.decade.selected") private var selectedDecade: String?
+
+    private var selection: Binding<String?> {
+        filter == .genre ? $selectedGenre : $selectedDecade
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            column
+                .frame(width: 230)
+            Divider()
+            if let key = selection.wrappedValue, let value = values?.first(where: { $0.key == key }) {
+                PlexStack { MacFilteredAlbums(filter: filter, value: value) }
+                    .id(key)
+            } else {
+                ContentUnavailableView(
+                    filter == .genre ? "Choose a Genre" : "Choose a Decade",
+                    systemImage: filter == .genre ? "guitars" : "calendar"
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .task(id: ObjectIdentifier(library)) {
+            let all = (try? await library.server.filterValues(filter)) ?? []
+            values = filter == .decade ? all.sorted { $0.title > $1.title } : all
+            if selection.wrappedValue == nil || !all.contains(where: { $0.key == selection.wrappedValue }) {
+                selection.wrappedValue = values?.first?.key
+            }
+        }
+    }
+
+    private var column: some View {
+        let shown = (values ?? []).filter {
+            query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
+        }
+        return VStack(spacing: 0) {
+            if filter == .genre {
+                TextField("Filter Genres", text: $query)
+                    .textFieldStyle(.roundedBorder)
+                    .padding(10)
+            }
+            List(selection: selection) {
+                ForEach(shown) { value in
+                    Text(value.title)
+                        .lineLimit(1)
+                        .tag(value.key)
+                }
+            }
+            .listStyle(.sidebar)
+            .scrollContentBackground(.hidden)
+            .overlay {
+                if values == nil { ProgressView() }
+            }
+        }
+    }
+}
+
+private struct MacFilteredAlbums: View {
+    @Environment(Library.self) private var library
+    let filter: AlbumFilter
+    let value: PlexFilterValue
+
+    var body: some View {
+        AsyncContent {
+            try await library.server.albums(.filtered(filter, value), limit: 400)
+                .sorted { ($0.parentTitle ?? "", $0.title) < ($1.parentTitle ?? "", $1.title) }
+        } content: { albums in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    HStack(alignment: .firstTextBaseline) {
+                        PageTitle(LocalizedStringKey(value.title))
+                            .fixedSize()
+                        Text("\(albums.count) albums")
+                            .foregroundStyle(.secondary)
+                        Spacer()
+                    }
+                    AlbumGrid(albums: albums, context: "filter-\(value.key)")
+                }
+                .padding(.vertical, 20)
+            }
+        }
+        .navigationTitle(Text(value.title))
     }
 }
 

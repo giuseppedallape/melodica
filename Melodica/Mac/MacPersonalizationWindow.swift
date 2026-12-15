@@ -7,7 +7,7 @@ import PlexKit
 /// the pages can have their toolbar (Home's +) and push their options.
 struct MacPersonalizationWindow: View {
     enum Page: String, Hashable, CaseIterable, Identifiable {
-        case player, lyrics, accent, home, library
+        case player, lyrics, accent, home, library, sidebar
         var id: Self { self }
 
         var title: LocalizedStringKey {
@@ -17,6 +17,7 @@ struct MacPersonalizationWindow: View {
             case .accent: "Accent Color"
             case .home: "Home"
             case .library: "Library"
+            case .sidebar: "Sidebar"
             }
         }
 
@@ -27,6 +28,7 @@ struct MacPersonalizationWindow: View {
             case .accent: "paintpalette.fill"
             case .home: "rectangle.grid.1x2.fill"
             case .library: "square.stack.fill"
+            case .sidebar: "sidebar.left"
             }
         }
 
@@ -37,6 +39,7 @@ struct MacPersonalizationWindow: View {
             case .accent: .orange
             case .home: .red
             case .library: .indigo
+            case .sidebar: .blue
             }
         }
     }
@@ -56,6 +59,7 @@ struct MacPersonalizationWindow: View {
                     row(.accent)
                     row(.home)
                     row(.library)
+                    row(.sidebar)
                 }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 260)
@@ -102,7 +106,63 @@ struct MacPersonalizationWindow: View {
         case .accent: AccentSettings()
         case .home: HomeEditor()
         case .library: LibrarySettings()
+        case .sidebar: MacSidebarSettings()
         }
+    }
+}
+
+/// Personalize ▸ Sidebar: the icons' style, the rows' size, and which sections show,
+/// in what order.
+private struct MacSidebarSettings: View {
+    @Environment(AppSettings.self) private var settings
+
+    var body: some View {
+        @Bindable var settings = settings
+        let look = settings.look.sidebar
+        Form {
+            Section("Look") {
+                OptionRow(title: "Icons", selection: $settings.look.sidebar.icons)
+                OptionRow(title: "Size", selection: $settings.look.sidebar.rowSize)
+                Toggle("Playlist Covers", isOn: $settings.look.sidebar.showsPlaylistArtwork)
+            }
+            Section {
+                List {
+                    ForEach(look.all) { item in
+                        HStack {
+                            Toggle(isOn: Binding(
+                                get: { look.isShown(item) },
+                                set: { settings.look.sidebar.setShown(item, $0) }
+                            )) {
+                                SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons)
+                            }
+                            .toggleStyle(.checkbox)
+                            Spacer()
+                            Image(systemName: "line.3.horizontal")
+                                .foregroundStyle(.tertiary)
+                                .accessibilityHidden(true)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    .onMove { settings.look.sidebar.move(fromOffsets: $0, toOffset: $1) }
+                }
+                .frame(height: CGFloat(look.all.count) * 30 + 12)
+                .scrollDisabled(true)
+                .scrollContentBackground(.hidden)
+            } header: {
+                Text("Library Sections")
+            } footer: {
+                Text("Drag to reorder. ⌘2, ⌘3… in the Go menu follow this order. You can also hover over Library in the sidebar and click Edit.")
+            }
+            Section {
+                Button("Restore Default Sidebar") {
+                    withAnimation(.smooth) { settings.look.sidebar = SidebarLook() }
+                }
+                .disabled(look == SidebarLook())
+            }
+        }
+        .formStyle(.grouped)
+        .navigationTitle("Sidebar")
+        .animation(.smooth, value: look)
     }
 }
 

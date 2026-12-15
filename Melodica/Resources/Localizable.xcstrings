@@ -4747,6 +4747,246 @@
           }
         }
       }
+    },
+    "Genres" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Generi"
+          }
+        }
+      }
+    },
+    "Decades" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Decenni"
+          }
+        }
+      }
+    },
+    "Monochrome" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monocromatiche"
+          }
+        }
+      }
+    },
+    "Colorful" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colorate"
+          }
+        }
+      }
+    },
+    "Tiles" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tessere"
+          }
+        }
+      }
+    },
+    "Sidebar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Barra laterale"
+          }
+        }
+      }
+    },
+    "Playlist Covers" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copertine delle playlist"
+          }
+        }
+      }
+    },
+    "Library Sections" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sezioni della libreria"
+          }
+        }
+      }
+    },
+    "Drag to reorder. ⌘2, ⌘3… in the Go menu follow this order. You can also hover over Library in the sidebar and click Edit." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trascina per riordinare. ⌘2, ⌘3… nel menu Vai seguono quest'ordine. Puoi anche passare sopra «Libreria» nella barra laterale e fare clic su Modifica."
+          }
+        }
+      }
+    },
+    "Restore Default Sidebar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ripristina la barra laterale"
+          }
+        }
+      }
+    },
+    "Hide from Sidebar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nascondi dalla barra laterale"
+          }
+        }
+      }
+    },
+    "Edit Sidebar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica barra laterale"
+          }
+        }
+      }
+    },
+    "Personalize Sidebar…" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personalizza barra laterale…"
+          }
+        }
+      }
+    },
+    "Edit" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifica"
+          }
+        }
+      }
+    },
+    "Filter Genres" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Filtra generi"
+          }
+        }
+      }
+    },
+    "Choose a Genre" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un genere"
+          }
+        }
+      }
+    },
+    "Choose a Decade" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un decennio"
+          }
+        }
+      }
+    },
+    "Nothing Here Yet" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ancora niente qui"
+          }
+        }
+      }
+    },
+    "No Favorite Songs" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessun brano preferito"
+          }
+        }
+      }
+    },
+    "Songs you mark as favorites show up here." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qui compaiono i brani che segni come preferiti."
+          }
+        }
+      }
+    },
+    "%lld albums" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld album"
+          }
+        }
+      }
+    },
+    "Play Now" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riproduci ora"
+          }
+        }
+      }
+    },
+    "Move to Top" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sposta in cima"
+          }
+        }
+      }
+    },
+    "Remove from Up Next" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi da Successivi"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

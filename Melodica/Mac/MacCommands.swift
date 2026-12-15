@@ -7,6 +7,7 @@ import PlexKit
 struct MacCommands: Commands {
     let player: PlayerModel
     let app: AppModel
+    let settings: AppSettings
     @FocusedValue(\.macWindow) private var window
     @Environment(\.openWindow) private var openWindow
 
@@ -50,14 +51,19 @@ struct MacCommands: Commands {
             Divider()
         }
 
+        // Home and the sections in the sidebar's order, ⌘1 onwards, as Music.
         CommandMenu("Go") {
             go("Home", .home, key: "1")
-            go("Recently Added", .recentlyAdded, key: "2")
-            go("Artists", .artists, key: "3")
-            go("Albums", .albums, key: "4")
-            go("Songs", .songs, key: "5")
-            go("Playlists", .playlists, key: "6")
-            go("Downloaded", .downloaded, key: "7")
+            let sections = settings.look.sidebar.shown
+            ForEach(Array(sections.enumerated()), id: \.element) { index, item in
+                if index < 8 {
+                    go(item.title, .section(item), key: KeyEquivalent(Character(String(index + 2))))
+                } else {
+                    go(item.title, .section(item), key: nil)
+                }
+            }
+            Divider()
+            go("Playlists", .playlists, key: nil)
         }
 
         CommandMenu("Controls") {
@@ -103,13 +109,13 @@ struct MacCommands: Commands {
     }
 
     /// A sidebar section, from the keyboard, as Music's ⌘1…⌘7.
-    private func go(_ title: LocalizedStringKey, _ destination: MacDestination, key: KeyEquivalent) -> some View {
+    private func go(_ title: LocalizedStringKey, _ destination: MacDestination, key: KeyEquivalent?) -> some View {
         Button(title) {
             window?.searchText = ""
             window?.showsNowPlaying = false
             window?.destination = destination
         }
-        .keyboardShortcut(key)
+        .keyboardShortcut(key.map { KeyboardShortcut($0) })
         .disabled(window == nil)
     }
 

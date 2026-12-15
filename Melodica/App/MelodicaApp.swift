@@ -53,7 +53,7 @@ struct MelodicaApp: App {
         Window("Melodica", id: "main") {
             root
         }
-        .commands { MacCommands(player: player, app: app) }
+        .commands { MacCommands(player: player, app: app, settings: settings) }
         .defaultSize(width: 1180, height: 780)
         .windowToolbarStyle(.unified)
 

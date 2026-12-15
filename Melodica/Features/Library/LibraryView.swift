@@ -76,6 +76,7 @@ struct LibraryView: View {
 struct SongsTable: View {
     @Environment(PlayerModel.self) private var player
     let tracks: [PlexMetadata]
+    var title: LocalizedStringKey = "Songs"
 
     @State private var selection: Set<PlexMetadata.ID> = []
     @State private var order: [KeyPathComparator<PlexMetadata>] = []
@@ -90,7 +91,7 @@ struct SongsTable: View {
             #if os(macOS)
             // Title and buttons above the columns: the toolbar is the player's.
             HStack(alignment: .firstTextBaseline) {
-                PageTitle("Songs")
+                PageTitle(title)
                     .fixedSize()
                 Text("\(rows.count) songs")
                     .foregroundStyle(.secondary)
