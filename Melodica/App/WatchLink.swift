@@ -75,6 +75,8 @@ final class WatchLink {
             downloadedAlbums = Set(status.albums)
             pending = Set(status.pending)
             bytes = status.bytes
+        case let .played(plays, server):
+            Task { await LocalPlayHistory.shared.record(plays, server: server) }
         }
     }
     #else
@@ -101,6 +103,7 @@ nonisolated final class PhoneSessionDelegate: NSObject, WCSessionDelegate, Senda
     enum Event: Sendable {
         case state(available: Bool)
         case status(Status)
+        case played([LocalPlay], server: String)
     }
 
     private let onEvent: @Sendable (Event) -> Void
@@ -131,6 +134,12 @@ nonisolated final class PhoneSessionDelegate: NSObject, WCSessionDelegate, Senda
 
     private func report(_ session: WCSession) {
         onEvent(.state(available: session.activationState == .activated && session.isPaired && session.isWatchAppInstalled))
+    }
+
+    func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        guard let data = userInfo[WatchSync.played] as? Data, let server = userInfo[WatchSync.playedServer] as? String,
+              let plays = try? JSONDecoder().decode([LocalPlay].self, from: data) else { return }
+        onEvent(.played(plays, server: server))
     }
 
     private func deliver(_ context: [String: Any]) {

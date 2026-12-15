@@ -13,6 +13,12 @@ final class WatchBridge {
 
     private var delegate: WatchSessionDelegate?
 
+    /// Songs heard here, for the iPhone's listening history (queued until it's around).
+    func sendPlayed(_ plays: [LocalPlay], server: String) {
+        guard WCSession.default.activationState == .activated, let data = try? JSONEncoder().encode(plays) else { return }
+        WCSession.default.transferUserInfo([WatchSync.played: data, WatchSync.playedServer: server])
+    }
+
     func activate() {
         guard WCSession.isSupported() else { return }
         let delegate = WatchSessionDelegate { @Sendable [weak self] event in

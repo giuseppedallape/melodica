@@ -54,7 +54,7 @@ struct HomeComponentView: View {
     }
 
     private func header(_ shelf: HomeShelf) -> some View {
-        let heading = component.heading(resolved: shelf.resolved)
+        let heading = component.heading(resolved: shelf.resolved, allTime: shelf.isAllTime)
         return HomeHeader(eyebrow: heading.eyebrow, title: heading.title, songs: component.itemKind == .songs ? shelf.items : nil)
     }
 
@@ -93,9 +93,9 @@ struct HomeComponentView: View {
 
 extension HomeComponent {
     /// The small line above the title and the title: "Genre of the Day" / "Rock".
-    func heading(resolved: String?) -> (eyebrow: LocalizedStringKey?, title: Text) {
+    func heading(resolved: String?, allTime: Bool = false) -> (eyebrow: LocalizedStringKey?, title: Text) {
         let automatic: (LocalizedStringKey?, Text) = switch kind {
-        case .mostPlayed: ("Most Played", Text(rankedTitle))
+        case .mostPlayed: ("Most Played", Text(allTime ? rankedTitle(.allTime) : rankedTitle))
         case .onThisDay: ("On This Day", Text(Date.now.formatted(.dateTime.day().month(.wide))))
         case .genre:
             (genre == nil ? "Genre of the Day" : "Genre", resolved.map { Text(verbatim: $0) } ?? Text("Genre"))
@@ -118,7 +118,9 @@ extension HomeComponent {
         }
     }
 
-    private var rankedTitle: LocalizedStringKey {
+    private var rankedTitle: LocalizedStringKey { rankedTitle(period) }
+
+    private func rankedTitle(_ period: HomePeriod) -> LocalizedStringKey {
         switch (content, period) {
         case (.artists, .week): "This Week's Artists"
         case (.artists, .month): "This Month's Artists"

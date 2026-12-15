@@ -17,6 +17,17 @@ public struct PlexPlay: Decodable, Sendable, Hashable {
     /// The artist, for a track.
     public var artistKey: String? { grandparentRatingKey ?? Self.ratingKey(in: grandparentKey) }
 
+    public init(ratingKey: String?, parentRatingKey: String?, grandparentRatingKey: String?,
+                parentKey: String? = nil, grandparentKey: String? = nil, type: String?, viewedAt: Int?) {
+        self.ratingKey = ratingKey
+        self.parentRatingKey = parentRatingKey
+        self.grandparentRatingKey = grandparentRatingKey
+        self.parentKey = parentKey
+        self.grandparentKey = grandparentKey
+        self.type = type
+        self.viewedAt = viewedAt
+    }
+
     static func ratingKey(in key: String?) -> String? {
         guard let key, key.hasPrefix("/library/metadata/") else { return nil }
         let id = key.dropFirst("/library/metadata/".count)

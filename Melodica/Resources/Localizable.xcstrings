@@ -788,6 +788,16 @@
         }
       }
     },
+    "From the songs you listen to with Melodica on this device and your Apple Watch. Until there are some, the server's play counts." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dai brani che ascolti con Melodica su questo dispositivo e sull'Apple Watch. Finché non ce ne sono, dai conteggi di ascolto del server."
+          }
+        }
+      }
+    },
     "Go to Album" : {
       "localizations" : {
         "it" : {

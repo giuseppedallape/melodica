@@ -254,7 +254,11 @@ private struct HomeComponentSettings: View {
                 } header: {
                     Text("Ranking")
                 } footer: {
-                    Text("From your listening history on this server.")
+                    if library?.server.capabilities.contains(.playHistory) == false {
+                        Text("From the songs you listen to with Melodica on this device and your Apple Watch. Until there are some, the server's play counts.")
+                    } else {
+                        Text("From your listening history on this server.")
+                    }
                 }
             }
 

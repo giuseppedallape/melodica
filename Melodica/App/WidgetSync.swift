@@ -74,6 +74,7 @@ final class WidgetSync {
             snapshot.recent = await items.asyncMap { await self.widgetAlbum($0, library: library) }
             albums += items
         }
+        snapshot.topIsAllTime = library.home.shelf(for: top)?.isAllTime ?? false
         if let shelf = library.home.shelf(for: top), !shelf.items.isEmpty {
             snapshot.top = await shelf.items.asyncMap { album in
                 var item = await self.widgetAlbum(album, library: library)
@@ -82,7 +83,6 @@ final class WidgetSync {
             }
             albums += shelf.items
         }
-        snapshot.topIsAllTime = !library.server.capabilities.contains(.playHistory)
         if let favorites = try? await library.server.favoriteTracks(limit: 500) {
             snapshot.favoritesCount = favorites.count
         }

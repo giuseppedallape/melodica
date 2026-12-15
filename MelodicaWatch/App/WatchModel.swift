@@ -71,6 +71,11 @@ final class WatchModel {
             self?.receive(token: token, serverID: serverID, session: session)
         }
         bridge.onDownloadRequest = { [weak self] keys in self?.requestDownloads(keys) }
+        // Plex keeps its own history; Jellyfin and Subsonic plays go to the iPhone's.
+        player.onPlayed = { [weak self] track in
+            guard let self, let server, !server.capabilities.contains(.playHistory) else { return }
+            bridge.sendPlayed([LocalPlay(track)], server: server.id)
+        }
         bridge.onRemoveRequest = { [weak self] keys in self?.requestRemovals(keys) }
         trackDownloadsForStatus()
     }

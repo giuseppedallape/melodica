@@ -33,6 +33,8 @@ nonisolated struct HomeShelf: Codable, Sendable {
     var resolved: String?
     /// Plays in the period, by rating key (Most Played).
     var plays: [String: Int] = [:]
+    /// Most Played counted over all time, as no plays were kept for the period yet.
+    var isAllTime = false
     /// When each item was played around this date (On This Day), by rating key.
     var dates: [String: Date] = [:]
     /// The dates are months ago, not years: shown with their month.
@@ -230,13 +232,16 @@ final class HomeFeed {
         case .songs: .track
         default: .album
         }
-        // Without a play history (Jellyfin, Subsonic) every period counts all plays.
-        guard let days = query.period.days, server.capabilities.contains(.playHistory) else {
+        let since = query.period.days.flatMap { Calendar.current.date(byAdding: .day, value: -$0, to: .now) }
+        var plays: [PlexPlay] = []
+        if let since { plays = try await self.plays(since: since, until: nil, limit: 5000) }
+        // All time, or a period with nothing kept yet (a history just started on this
+        // device): the server's own play counts.
+        guard !plays.isEmpty else {
             let items = try await server.mostPlayed(kind, limit: query.count)
-            return HomeShelf(items: items, plays: Dictionary(items.map { ($0.ratingKey, $0.viewCount ?? 0) }, uniquingKeysWith: max))
+            return HomeShelf(items: items, plays: Dictionary(items.map { ($0.ratingKey, $0.viewCount ?? 0) }, uniquingKeysWith: max),
+                             isAllTime: query.period.days != nil)
         }
-        let since = Calendar.current.date(byAdding: .day, value: -days, to: .now) ?? .now
-        let plays = try await server.plays(since: since, until: nil, limit: 5000)
         var counts: [String: Int] = [:]
         for play in plays where play.type == nil || play.type == "track" {
             let key = switch kind {
@@ -258,10 +263,17 @@ final class HomeFeed {
         return HomeShelf(items: top.compactMap { byKey[$0] }, plays: counts)
     }
 
+    /// The listening history: the server's (Plex), or the one kept on this device.
+    nonisolated private func plays(since: Date, until: Date?, limit: Int) async throws -> [PlexPlay] {
+        if server.capabilities.contains(.playHistory) {
+            return try await server.plays(since: since, until: until, limit: limit)
+        }
+        return await LocalPlayHistory.shared.plays(server: server.id, since: since, until: until, limit: limit)
+    }
+
     /// Albums played around today's date in years past, the latest year first. A
     /// history younger than a year looks back month by month instead.
     private func onThisDay(_ count: Int) async throws -> HomeShelf {
-        guard server.capabilities.contains(.playHistory) else { return HomeShelf() }
         let years = try await playsAround(back: 1...10, unit: .year)
         let found = years.isEmpty ? try await playsAround(back: 1...11, unit: .month) : years
         var keys: [String] = []
@@ -290,8 +302,8 @@ final class HomeFeed {
                       let start = calendar.date(byAdding: .day, value: -3, to: day),
                       let end = calendar.date(byAdding: .day, value: 4, to: day)
                 else { continue }
-                group.addTask { [server] in
-                    (day, try await server.plays(since: start, until: end, limit: 300))
+                group.addTask {
+                    (day, try await self.plays(since: start, until: end, limit: 300))
                 }
             }
             var all: [(Date, [PlexPlay])] = []

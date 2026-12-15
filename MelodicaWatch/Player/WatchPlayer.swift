@@ -22,6 +22,10 @@ final class WatchPlayer {
     @ObservationIgnored var server: (any MusicServer)?
     /// The downloaded file, or a stream at the Watch's streaming quality.
     @ObservationIgnored var urlResolver: ((PlexMetadata) async -> URL?)?
+    /// A song was heard (half of it, or four minutes).
+    @ObservationIgnored var onPlayed: ((PlexMetadata) -> Void)?
+    @ObservationIgnored private var playCounter = PlayCounter()
+    @ObservationIgnored private var timeObserver: Any?
 
     @ObservationIgnored private let player = AVQueuePlayer()
     /// Bumped whenever the queue or position is reset, so slow item preparation
@@ -39,7 +43,16 @@ final class WatchPlayer {
             let finished = (note.object as AnyObject?).map(ObjectIdentifier.init)
             MainActor.assumeIsolated { self?.itemDidFinish(finished) }
         }
+        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 5, preferredTimescale: 1), queue: .main) {
+            [weak self] time in
+            MainActor.assumeIsolated { self?.count(at: time.seconds) }
+        }
         Self.registerRemoteCommands(for: self)
+    }
+
+    private func count(at position: TimeInterval) {
+        guard let track = current, position.isFinite, playCounter.heard(track, at: position) else { return }
+        onPlayed?(track)
     }
 
     // MARK: Controls
@@ -170,6 +183,7 @@ final class WatchPlayer {
     private func itemDidFinish(_ finished: ObjectIdentifier?) {
         guard let index, let finished, itemIndices[finished] == index else { return }
         itemIndices[finished] = nil
+        count(at: .greatestFiniteMagnitude)
         if index + 1 < queue.count {
             didMove(to: index + 1)
         } else {

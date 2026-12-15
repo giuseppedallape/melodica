@@ -53,7 +53,7 @@ own audio engine for gapless, bit-perfect playback. Every page takes its colours
 | Star ratings | ✅ | — | ✅ |
 | Synced lyrics | ✅ | ✅ | ✅ |
 | Volume normalization | ✅ loudness analysis | ✅ | ✅ ReplayGain |
-| Listening history & stats | ✅ | — | — |
+| Listening history & stats | ✅ | ✅ kept on the device | ✅ kept on the device |
 | Plays reported to the server | ✅ | ✅ | ✅ scrobbles |
 | Apple Watch | ✅ | ✅ | ✅ |
 
@@ -142,12 +142,12 @@ The Mac app is getting a proper redesign; see the [roadmap](#roadmap).
 - [x] Personalization: themes, player looks, Home made of components, library layouts
 - [x] Widgets, Control Center controls, App Intents
 - [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept separate per server
+- [x] Listening history for Jellyfin and Navidrome, kept on the device (Watch plays included)
 
 **Next**
 - [ ] 💻 A Mac app redesigned from scratch
 - [ ] 🚗 CarPlay
 - [ ] 🔍 Search with filters and recent searches, on every server
-- [ ] 📊 Listening history and stats for Jellyfin and Navidrome, tracked on the device
 - [ ] 🧱 Split `PlexKit` into modules: a shared core plus Plex, Jellyfin and Subsonic
 - [ ] 🌍 More languages
 - [ ] 🧪 TestFlight beta

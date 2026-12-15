@@ -95,6 +95,8 @@ final class PlayerModel {
     @ObservationIgnored private var sessionObservers: [NSObjectProtocol] = []
     @ObservationIgnored private var resumeAfterInterruption = false
     @ObservationIgnored private var lastTimelineReport = Date.distantPast
+    /// When a song counts as heard, for servers whose history lives on this device.
+    @ObservationIgnored private var playCounter = PlayCounter()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored var artworkTask: Task<Void, Never>?
     /// Keyed by Plex artwork path, so a whole album downloads its cover once.
@@ -580,6 +582,10 @@ final class PlayerModel {
         lastTimelineReport = .now
         let position = position ?? elapsed
         Task { try? await server.reportPlayback(track, state: state, position: position) }
+        if !server.capabilities.contains(.playHistory), playCounter.heard(track, at: position) {
+            let id = server.id
+            Task { await LocalPlayHistory.shared.record([LocalPlay(track)], server: id) }
+        }
     }
 }
 

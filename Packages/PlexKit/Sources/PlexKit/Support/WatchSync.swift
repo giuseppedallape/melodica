@@ -17,6 +17,12 @@ public enum WatchSync {
     /// `[String]` rating keys to remove from the Watch.
     public static let remove = "remove"
 
+    // Watch → iPhone, user info.
+    /// JSON `[LocalPlay]`: songs heard on the Watch, for the iPhone's listening history.
+    public static let played = "played"
+    /// The `MusicServer.id` those songs came from.
+    public static let playedServer = "playedServer"
+
     // Watch → iPhone, application context.
     /// `[String]` rating keys downloaded on the Watch.
     public static let downloaded = "downloaded"
