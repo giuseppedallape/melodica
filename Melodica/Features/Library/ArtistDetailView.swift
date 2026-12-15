@@ -84,7 +84,10 @@ struct ArtistDetailView: View {
             .padding(.bottom, 32)
             .animation(.easeOut(duration: 0.3), value: page == nil)
         }
+        #if os(iOS)
+        // The photo runs up under the bar.
         .ignoresSafeArea(edges: .top)
+        #endif
         .scrollEdgeEffectHidden(!showsTitle, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .top)
         .sheet(isPresented: $showsAbout) {
@@ -137,7 +140,57 @@ struct ArtistDetailView: View {
 
     // MARK: Hero
 
+    @ViewBuilder
     private var hero: some View {
+        #if os(macOS)
+        macHero
+        #else
+        phoneHero
+        #endif
+    }
+
+    #if os(macOS)
+    /// As in Music on the Mac when there's no banner: the portrait in a circle, sharp at
+    /// any size of photo, the name and the buttons beside it; the photo's colour behind
+    /// (the page's wash) rather than the photo blown up.
+    private var macHero: some View {
+        HStack(alignment: .center, spacing: 28) {
+            ArtworkView(path: heroPath, size: 400, isCircle: true, showsBorder: false)
+                .frame(width: 190, height: 190)
+                .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
+            VStack(alignment: .leading, spacing: 14) {
+                Text(artist.title)
+                    .font(.system(size: Self.wideTitleSize, weight: .bold))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.6)
+                if let summary = page?.summary {
+                    Text(summary)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .frame(maxWidth: 560, alignment: .leading)
+                }
+                HStack(spacing: 12) {
+                    PlayCapsuleButton(palette: palette) { playAll(shuffled: false) }
+                    RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
+                        playAll(shuffled: true)
+                    }
+                    aboutButton(diameter: RoundGlassButton.defaultDiameter)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, margin)
+        .padding(.top, 12)
+        .onGeometryChange(for: Bool.self) { proxy in
+            proxy.frame(in: .scrollView(axis: .vertical)).maxY < 100
+        } action: { scrolledPast in
+            withAnimation(.easeInOut(duration: 0.2)) { showsTitle = scrolledPast }
+        }
+    }
+    #endif
+
+    private var phoneHero: some View {
         VStack(spacing: 18) {
             ArtworkView(path: heroPath, size: isWide ? 1200 : 440, cornerRadius: 0, showsBorder: false, aspectRatio: heroAspectRatio, cropAlignment: .top)
                 .frame(maxWidth: .infinity)
