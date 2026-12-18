@@ -171,7 +171,7 @@ final class PaletteCache {
     func immediate(_ path: String?) -> ArtworkPalette? {
         guard let path else { return nil }
         if let palette = palettes[path] { return palette }
-        guard let cgImage = ImageCache.shared.anySize(for: path)?.cgImageForPalette,
+        guard let cgImage = ImageCache.shared.anySize(for: path)?.asCGImage,
               let palette = ArtworkPalette(image: cgImage) else { return nil }
         palettes[path] = palette
         return palette
@@ -180,7 +180,7 @@ final class PaletteCache {
     /// Computed in the background from a cover just shown, ready for when it's opened.
     func learn(_ path: String?, from image: PlatformImage) {
         guard let path, palettes[path] == nil, inFlight[path] == nil,
-              let cgImage = image.cgImageForPalette else { return }
+              let cgImage = image.asCGImage else { return }
         let task = Task { await Self.compute(cgImage) }
         inFlight[path] = task
         Task {
@@ -203,7 +203,7 @@ final class PaletteCache {
             if image == nil, let file = DownloadFiles.existingArtworkFile(for: path) {
                 image = await ImageCache.shared.image(contentsOf: file)
             }
-            guard let cgImage = image?.cgImageForPalette else { return nil }
+            guard let cgImage = image?.asCGImage else { return nil }
             return await Self.compute(cgImage)
         }
         inFlight[path] = task
@@ -219,8 +219,8 @@ final class PaletteCache {
     }
 }
 
-private extension PlatformImage {
-    var cgImageForPalette: CGImage? {
+extension PlatformImage {
+    var asCGImage: CGImage? {
         #if canImport(UIKit)
         cgImage
         #else

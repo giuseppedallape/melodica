@@ -42,6 +42,23 @@
           }
         }
       }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "Privacy - Photo Library Additions Usage Description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica saves the wallpapers you create to your photo library."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica salva nella tua libreria foto gli sfondi che crei."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

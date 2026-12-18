@@ -52,6 +52,7 @@ struct NowPlayingView: View {
             }
         }
         .ignoresSafeArea()
+        .presentsStudio()
         .fontDesign(look.typeface.design)
         .background { background }
         // Also the presentation's own background, so the zoom never shows white.

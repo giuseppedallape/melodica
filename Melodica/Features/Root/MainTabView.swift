@@ -314,6 +314,7 @@ private struct PlayerChrome: ViewModifier {
             #endif
             // On the Mac the player is in the toolbar (`MacRootView`); only the HUD is shared.
             .overlay { noticeHUD }
+            .presentsStudio()
             // Widgets: an album, an artist, or the player.
             .task(id: app.pendingLink) {
                 guard let link = app.pendingLink else { return }

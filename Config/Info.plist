@@ -13,6 +13,8 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Melodica connects to your Plex Media Server on your local network.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Melodica saves the wallpapers you create to your photo library.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

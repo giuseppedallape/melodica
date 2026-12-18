@@ -22,6 +22,7 @@ struct PlaybackMenu: View {
     @Environment(DownloadManager.self) private var downloads
     @Environment(WatchLink.self) private var watchLink
     @Environment(\.openPage) private var openPage
+    @Environment(StudioPresenter.self) private var studio: StudioPresenter?
 
     let item: PlexMetadata
 
@@ -62,6 +63,10 @@ struct PlaybackMenu: View {
                     }
                 }
             }
+        }
+        if let studio, item.kind == .track || item.kind == .album {
+            Divider()
+            Button("Create Wallpaper…", systemImage: "photo.badge.plus") { studio.item = item }
         }
         Divider()
         if downloads.state(of: item) == nil || item.kind != .track {

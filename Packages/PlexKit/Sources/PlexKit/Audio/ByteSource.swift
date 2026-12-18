@@ -106,7 +106,7 @@ public actor HTTPByteSource: ByteSource {
         guard range.lowerBound < upper else { return }
         for index in (range.lowerBound / Self.chunkSize)...((upper - 1) / Self.chunkSize)
         where chunks[index] == nil && inFlight[index] == nil {
-            let task = Task { try await self.fetch(index) }
+            let task = Task { try await self.fetchPatiently(index) }
             inFlight[index] = task
             Task { _ = try? await task.value; self.finishFetch(index, task) }
         }
@@ -118,10 +118,23 @@ public actor HTTPByteSource: ByteSource {
             return data
         }
         if let task = inFlight[index] { return try await task.value }
-        let task = Task { try await self.fetch(index) }
+        let task = Task { try await self.fetchPatiently(index) }
         inFlight[index] = task
         defer { finishFetch(index, task) }
         return try await task.value
+    }
+
+    /// Servers drop a kept-alive connection now and then: asking again is all it takes,
+    /// and a chunk can be asked for any number of times.
+    private func fetchPatiently(_ index: Int64) async throws -> Data {
+        for wait in [0.3, 1.5] {
+            do {
+                return try await fetch(index)
+            } catch let error as URLError where error.code == .networkConnectionLost || error.code == .timedOut {
+                try await Task.sleep(for: .seconds(wait))
+            }
+        }
+        return try await fetch(index)
     }
 
     private func finishFetch(_ index: Int64, _ task: Task<Data, Error>) {
