@@ -272,10 +272,10 @@ public struct PlexServerClient: Sendable {
     }
 
     /// The platform a transcode request names. Plex Media Server answers 400 Bad Request
-    /// to music transcodes for "watchOS" (seen December 2026; the same request as "iOS"
-    /// works), so the Watch asks as iOS: it takes the same formats.
+    /// to music transcodes for "watchOS" and "macOS" (seen December 2026; the same request
+    /// as "iOS" works), so both ask as iOS: they take the same formats.
     static func transcodePlatform(_ platform: String) -> String {
-        platform == "watchOS" ? "iOS" : platform
+        ["watchOS", "macOS"].contains(platform) ? "iOS" : platform
     }
 
     /// Plex only starts serving a transcode once a `decision` request was made for its

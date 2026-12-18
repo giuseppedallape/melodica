@@ -25,11 +25,14 @@ public struct SongPrint: Codable, Sendable, Equatable {
 
     /// Listens to `source` from start to end, as fast as it can be read.
     ///
-    /// - Parameter progress: 0…1, called off the main thread, at most once per slice.
+    /// - Parameters:
+    ///   - requiresWhole: throws `incomplete` when the stream ends well before `duration`
+    ///     (a conversion cut short looks like a song that ends early).
+    ///   - progress: 0…1, called off the main thread, at most once per slice.
     @concurrent
     public static func listen(
         to source: any AudioTrackSource, duration: TimeInterval, columns: Int = 240, bands: Int = 96,
-        progress: @escaping @Sendable (Double) -> Void = { _ in }
+        requiresWhole: Bool = false, progress: @escaping @Sendable (Double) -> Void = { _ in }
     ) async throws -> SongPrint {
         guard duration > 0, columns > 0, bands > 0 else { throw PrintError.empty }
         var sums = [Float](repeating: 0, count: columns * bands)
@@ -75,6 +78,7 @@ public struct SongPrint: Codable, Sendable, Equatable {
             }
         }
         guard counts.contains(where: { $0 > 0 }) else { throw PrintError.empty }
+        if requiresWhole, time < duration * 0.95 { throw PrintError.incomplete }
 
         var values = Data(count: columns * bands)
         var last = 0
@@ -89,6 +93,6 @@ public struct SongPrint: Codable, Sendable, Equatable {
         return SongPrint(columns: columns, bands: bands, values: values)
     }
 
-    public enum PrintError: Error { case empty }
+    public enum PrintError: Error { case empty, incomplete }
 }
 #endif

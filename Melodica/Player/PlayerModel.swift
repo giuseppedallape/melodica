@@ -70,6 +70,8 @@ final class PlayerModel {
     struct ResolvedSource {
         let open: @Sendable () async throws -> any AudioTrackSource
         let quality: PlaybackQuality
+        /// A download: nothing to fetch.
+        var isLocal = false
     }
 
     /// Normalization and crossfade, read from the settings by the app shell.

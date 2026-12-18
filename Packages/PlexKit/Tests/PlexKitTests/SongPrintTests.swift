@@ -35,4 +35,11 @@ struct SongPrintTests {
         #expect(edges[loudest(12)].contains(5_000))
         #expect(print.values.count == 16 * 32)
     }
+
+    @Test func refusesASongCutShort() async throws {
+        await #expect(throws: SongPrint.PrintError.incomplete) {
+            try await SongPrint.listen(to: TwoTones(), duration: 16, columns: 16, bands: 32, requiresWhole: true)
+        }
+        _ = try await SongPrint.listen(to: TwoTones(), duration: 8, columns: 16, bands: 32, requiresWhole: true)
+    }
 }

@@ -272,7 +272,7 @@ enum PlaybackWiring {
         player.sourceResolver = { [downloads, settings, network, server = library.server] track in
             // Downloaded beats streaming; otherwise the quality for the current network.
             if let local = downloads.localFile(for: track) {
-                return .init(open: server.audioSource(for: track, quality: local.quality, localFile: local.url), quality: local.quality)
+                return .init(open: server.audioSource(for: track, quality: local.quality, localFile: local.url), quality: local.quality, isLocal: true)
             }
             let quality = network.isExpensive ? settings.cellularQuality : settings.wifiQuality
             return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality)

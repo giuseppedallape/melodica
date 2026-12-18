@@ -126,8 +126,38 @@ final class StudioModel {
 
     // MARK: Listening
 
-    /// Reads every song from start to end (from its download, else from the server at the
-    /// streaming quality in Settings) and keeps its spectrogram for next time.
+    private typealias Opener = @Sendable () async throws -> any AudioTrackSource
+
+    /// How to read `track`, best first: its download; else a light conversion from the
+    /// server, asked for twice, then what the player would stream.
+    ///
+    /// 128 kbps and not less: a picture can't tell it from the original, and the server
+    /// takes as long to make a smaller one, which would lose the highest notes.
+    private static func openers(for track: PlexMetadata, player: PlayerModel, library: Library?) -> [Opener] {
+        let streamed = player.sourceResolver?(track)
+        if let streamed, streamed.isLocal { return [streamed.open] }
+        guard let server = library?.server else { return [] }
+        let light = server.audioSource(for: track, quality: .low, localFile: nil)
+        return [light, light] + (streamed.map { [$0.open] } ?? [])
+    }
+
+    @concurrent
+    private static func print(
+        from openers: [Opener], duration: TimeInterval, progress: @escaping @Sendable (Double) -> Void
+    ) async throws -> SongPrint {
+        for open in openers.dropLast() {
+            do {
+                return try await SongPrint.listen(to: try await open(), duration: duration, requiresWhole: true, progress: progress)
+            } catch {
+                // Dropped, cut short or a conversion the server won't do: on to the next.
+                try Task.checkCancellation()
+            }
+        }
+        guard let last = openers.last else { throw SongPrint.PrintError.empty }
+        return try await SongPrint.listen(to: try await last(), duration: duration, progress: progress)
+    }
+
+    /// Reads every song from start to end and keeps its spectrogram for next time.
     func listen(player: PlayerModel, library: Library?) {
         guard listening == nil, !tracks.isEmpty else { return }
         listening = 0
@@ -138,20 +168,21 @@ final class StudioModel {
                 var prints = tracks.map { PrintStore.print(for: $0, library: library) }
                 parts = prints.map { $0 == nil ? 0 : 1 }
                 let missing = try prints.indices.filter { prints[$0] == nil }.map { index in
-                    guard let source = player.sourceResolver?(tracks[index]), let duration = tracks[index].durationSeconds else {
+                    let openers = Self.openers(for: tracks[index], player: player, library: library)
+                    guard !openers.isEmpty, let duration = tracks[index].durationSeconds else {
                         throw SongPrint.PrintError.empty
                     }
-                    return (index: index, source: source, duration: duration)
+                    return (index: index, openers: openers, duration: duration)
                 }
-                // A few at a time: decoding is what takes long, and there are cores to spare.
+                // A few at a time: most of the wait is the server converting.
                 var next = 0
                 try await withThrowingTaskGroup(of: (Int, SongPrint).self) { group in
                     while next < missing.count || !group.isEmpty {
-                        while next < missing.count, next - prints.count(where: { $0 != nil }) + (tracks.count - missing.count) < 3 {
+                        while next < missing.count, next - prints.count(where: { $0 != nil }) + (tracks.count - missing.count) < 6 {
                             let song = missing[next]
                             next += 1
                             group.addTask {
-                                (song.index, try await SongPrint.listen(to: try await song.source.open(), duration: song.duration) { part in
+                                (song.index, try await Self.print(from: song.openers, duration: song.duration) { part in
                                     Task { @MainActor in self.advance(song.index, to: part) }
                                 })
                             }
