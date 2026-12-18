@@ -66,7 +66,7 @@ private struct SmallAlbumOfTheDay: View {
             CoverImage(albumKey: album.key, colors: album.colors, pixels: 500)
                 .overlay {
                     LinearGradient(
-                        stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.75), location: 1)],
+                        gradient: .fade(to: .black, opacity: 0.78, in: 0.25...1),
                         startPoint: .top, endPoint: .bottom
                     )
                 }

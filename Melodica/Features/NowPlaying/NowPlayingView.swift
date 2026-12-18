@@ -546,7 +546,7 @@ struct NowPlayingView: View {
 
     // MARK: Background & dismissal
 
-    private var pageColor: Color { (palette ?? .neutral).backgroundColor }
+    private var pageColor: Color { (palette ?? .neutral).playerColor }
 
     /// The chosen backdrop (Settings ▸ Personalization), with its visualizer.
     private var background: some View {

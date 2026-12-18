@@ -191,8 +191,8 @@ struct MacArtworkBackdrop: View {
                 ArtworkView(path: path, size: 200, cornerRadius: 0, showsBorder: false)
                     .frame(width: side, height: side)
                     .rotationEffect(.degrees(turned ? 360 : 0))
-                    .blur(radius: 90)
                     .saturation(1.4)
+                    .blur(radius: 90)
                     .opacity(0.9)
                 ArtworkView(path: path, size: 200, cornerRadius: 0, showsBorder: false)
                     .frame(width: side * 0.7, height: side * 0.7)
@@ -201,12 +201,13 @@ struct MacArtworkBackdrop: View {
                     .blur(radius: 70)
                     .blendMode(.plusLighter)
                     .opacity(0.35)
-                Color.black.opacity(0.32)
+                Color.black.opacity((palette ?? .neutral).shade(0.32))
             }
             .frame(width: proxy.size.width, height: proxy.size.height)
             .clipped()
             .drawingGroup()
         }
+        .overlay { AntiBandingGrain() }
         .onAppear {
             withAnimation(.linear(duration: 90).repeatForever(autoreverses: false)) { turned = true }
         }

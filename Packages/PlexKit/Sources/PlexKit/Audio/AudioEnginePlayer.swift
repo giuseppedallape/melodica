@@ -138,7 +138,8 @@ public final class AudioEnginePlayer {
     public func setNext(_ item: Item?) {
         guard item?.id != (lineup.count > 1 ? lineup[1].item.id : nil) else { return }
         guard !lineup.isEmpty else { return }
-        let alreadyFed = feedIndex > 0
+        // Already past the current track, or done feeding it with nothing to follow.
+        let alreadyFed = feedIndex > 0 || allScheduled
         if lineup.count > 1 {
             Self.close(lineup.removeLast().track)
         }

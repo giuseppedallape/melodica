@@ -86,6 +86,7 @@ struct DownloadToolbarButton: View {
             Image(systemName: systemImage)
                 .font(diameter < 40 ? .body.weight(.semibold) : .title3.weight(.semibold))
                 .frame(width: diameter, height: diameter)
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .contentShape(.circle)
                 .accessibilityLabel(Text(title))
         } else {

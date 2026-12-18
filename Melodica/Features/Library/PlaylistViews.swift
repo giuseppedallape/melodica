@@ -18,13 +18,15 @@ struct PlaylistsView: View {
                                 ArtworkView(path: playlist.artworkPath, size: 360)
                                     .zoomSourceHere()
                                     .cardHoverControls(for: playlist)
-                                Text(playlist.title)
-                                    .font(AlbumCard.font)
-                                    .lineLimit(1)
-                                if let count = playlist.leafCount {
-                                    Text("\(count) songs")
+                                VStack(alignment: .leading, spacing: 1) {
+                                    Text(playlist.title)
                                         .font(AlbumCard.font)
-                                        .foregroundStyle(.secondary)
+                                        .lineLimit(1)
+                                    if let count = playlist.leafCount {
+                                        Text("\(count) songs")
+                                            .font(AlbumCard.font)
+                                            .foregroundStyle(.secondary)
+                                    }
                                 }
                             }
                             .contentShape(.rect)

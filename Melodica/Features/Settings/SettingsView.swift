@@ -143,7 +143,7 @@ struct SettingsView: View {
 
         #if os(iOS)
         .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
+            ToolbarItem(placement: .topBarTrailing) {
                 Button(role: .close) { dismiss() }
             }
         }

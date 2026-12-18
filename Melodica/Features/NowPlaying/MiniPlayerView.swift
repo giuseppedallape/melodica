@@ -66,6 +66,8 @@ struct MiniPlayerView: View {
         }
         .buttonStyle(.plain)
         .padding(.horizontal, 14)
+        // The bar's height is the system's: larger text would be cut off.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .contentShape(.rect)
         .onTapGesture {
             if player.current != nil { expand() }

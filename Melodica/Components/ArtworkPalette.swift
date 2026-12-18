@@ -17,6 +17,22 @@ nonisolated struct ArtworkPalette: Equatable, Sendable {
     /// Top-left, top-right, bottom-left, bottom-right.
     let corners: [RGB]
     let isLight: Bool
+    /// How bright the whole cover looks, 0…1.
+    let luminance: Double
+
+    /// `backgroundColor` for the player, whose text is always white: a pale cover's page
+    /// colour would swallow it.
+    var playerColor: Color {
+        guard isLight else { return backgroundColor }
+        let hsb = HSB(background)
+        return HSB(hue: hsb.hue, saturation: min(hsb.saturation * 1.6, 0.3), brightness: 0.46).rgb.color
+    }
+
+    /// The black to lay over a picture of the cover so white text reads on it: `base` for
+    /// a dark cover, more the brighter it is.
+    func shade(_ base: Double) -> Double {
+        min(base + max(luminance - 0.3, 0) * 0.65, 0.75)
+    }
 
     var backgroundColor: Color { background.color }
     var cornerColors: [Color] { corners.map(\.color) }
@@ -55,7 +71,10 @@ nonisolated struct ArtworkPalette: Equatable, Sendable {
         }
         let quadrants = [quadrant(0, 0), quadrant(half, 0), quadrant(0, half), quadrant(half, half)]
 
-        let dominant = Self.dominant(pixels)
+        // Mostly white or pale, whatever else is drawn on it: the page is pale too.
+        let pale = pixels.filter { let c = HSB($0); return c.brightness > 0.78 && c.saturation < 0.22 }
+        let isMostlyPale = Double(pale.count) >= Double(pixels.count) * 0.6
+        let dominant = isMostlyPale ? Self.average(pale) : Self.dominant(pixels)
         let hsb = HSB(dominant)
         if hsb.brightness > 0.78 && hsb.saturation < 0.22 {
             // A white or pale cover: light page, like Apple Music does.
@@ -69,6 +88,8 @@ nonisolated struct ArtworkPalette: Equatable, Sendable {
             ).rgb
             isLight = false
         }
+        let mean = Self.average(pixels)
+        luminance = 0.2126 * mean.red + 0.7152 * mean.green + 0.0722 * mean.blue
         corners = quadrants.map {
             let c = HSB($0)
             return HSB(hue: c.hue, saturation: min(c.saturation * 1.25, 0.9), brightness: min(max(c.brightness, 0.16), 0.52)).rgb
@@ -244,6 +265,7 @@ extension ArtworkPalette {
         self.background = background
         self.corners = corners
         self.isLight = isLight
+        luminance = 0.15
     }
 }
 
@@ -266,14 +288,8 @@ private struct ArtworkTint: ViewModifier {
         content
             .scrollContentBackground(.hidden)
             .background(alignment: .top) {
-                LinearGradient(
-                    stops: [
-                        .init(color: palette.backgroundColor.opacity(0.55), location: 0),
-                        .init(color: palette.backgroundColor.opacity(0.18), location: 0.55),
-                        .init(color: .clear, location: 1),
-                    ],
-                    startPoint: .top, endPoint: .bottom
-                )
+                LinearGradient(gradient: .fade(to: palette.backgroundColor, opacity: 0.55, reversed: true),
+                               startPoint: .top, endPoint: .bottom)
                 .frame(height: 520)
                 .ignoresSafeArea(edges: .top)
                 .allowsHitTesting(false)
@@ -291,6 +307,8 @@ private struct ArtworkTint: ViewModifier {
             #if os(iOS)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbarColorScheme(scheme, for: .navigationBar)
+            // Left to itself the glass sometimes stays light over a dark page.
+            .toolbarColorScheme(scheme, for: .tabBar)
             #endif
             .animation(.easeInOut(duration: 0.4), value: palette)
         #endif

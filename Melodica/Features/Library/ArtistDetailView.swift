@@ -201,11 +201,7 @@ struct ArtistDetailView: View {
                 }
                 .overlay(alignment: .bottom) {
                     LinearGradient(
-                        stops: [
-                            .init(color: .clear, location: isWide ? 0.4 : 0.55),
-                            .init(color: pageColor.opacity(0.7), location: 0.82),
-                            .init(color: pageColor, location: 1),
-                        ],
+                        gradient: .fade(to: pageColor, in: (isWide ? 0.35 : 0.5)...0.98),
                         startPoint: .top,
                         endPoint: .bottom
                     )
@@ -521,9 +517,16 @@ private struct AboutArtistSheet: View {
                         }
                     }
                 }
+                #if os(iOS)
+                // Not the tinted button of a confirmation: it only closes.
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(role: .close) { dismiss() }
+                }
+                #else
                 ToolbarItem(placement: .confirmationAction) {
                     Button(role: .close) { dismiss() }
                 }
+                #endif
             }
         }
         .task {

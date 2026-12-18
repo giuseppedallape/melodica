@@ -65,14 +65,14 @@ private struct MeshBackdrop: View {
                 colors: meshColors
             )
         }
-        .overlay(Color.black.opacity(0.12))
+        .overlay(Color.black.opacity(palette?.shade(0.12) ?? 0.12))
     }
 
     /// Corners from the cover's quadrants, edges blended, the dominant colour in the middle.
     private var meshColors: [Color] {
         guard let palette else { return Array(repeating: Color(white: 0.18), count: 9) }
         let c = palette.cornerColors
-        let center = palette.backgroundColor.mix(with: .black, by: 0.25)
+        let center = palette.playerColor.mix(with: .black, by: 0.25)
         return [
             c[0], c[0].mix(with: c[1], by: 0.5), c[1],
             c[0].mix(with: c[2], by: 0.5), center, c[1].mix(with: c[3], by: 0.5),
@@ -98,14 +98,16 @@ private struct UltraBlurBackdrop: View {
                         .frame(width: side, height: side)
                         .scaleEffect(1.1 + 0.08 * sin(t * 2 * .pi / 23))
                         .rotationEffect(.degrees(6 * sin(t * 2 * .pi / 41)))
-                        .blur(radius: 70, opaque: true)
+                        // Before the blur: after it, it would widen the steps between shades.
                         .saturation(1.5)
+                        .blur(radius: 70, opaque: true)
                 }
                 .frame(width: proxy.size.width, height: proxy.size.height)
                 .clipped()
             }
         }
-        .overlay(Color.black.opacity(0.28))
+        .overlay(Color.black.opacity(palette?.shade(0.28) ?? 0.28))
+        .overlay { AntiBandingGrain() }
     }
 }
 
@@ -144,12 +146,13 @@ private struct AuroraBackdrop: View {
             }
         }
         .overlay(Color.black.opacity(0.15))
+        .overlay { AntiBandingGrain() }
     }
 
     private func color(_ index: Int) -> Color {
         guard let palette else { return [Color.purple, .teal, .pink][index].opacity(0.6) }
         let corners = palette.cornerColors
-        let base = index == 1 ? palette.backgroundColor : corners[index == 0 ? 0 : 3]
+        let base = index == 1 ? palette.playerColor : corners[index == 0 ? 0 : 3]
         return base.opacity(0.85)
     }
 }
@@ -159,7 +162,7 @@ private struct SolidBackdrop: View {
     let palette: ArtworkPalette?
 
     var body: some View {
-        let color = palette?.backgroundColor ?? Color(white: 0.16)
+        let color = palette?.playerColor ?? Color(white: 0.16)
         LinearGradient(colors: [color, color.mix(with: .black, by: 0.3)], startPoint: .top, endPoint: .bottom)
     }
 }

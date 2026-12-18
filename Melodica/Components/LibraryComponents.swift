@@ -393,6 +393,8 @@ struct RoundGlassButton: View {
         .buttonStyle(.plain)
         .glassEffect(.regular.interactive(), in: .circle)
         .accessibilityLabel(Text(title))
+        // The circle doesn't grow: larger symbols would spill out of it.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
     }
 }
 
@@ -420,6 +422,8 @@ struct PlayCapsuleButton: View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
                 .font(Self.font)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
                 .foregroundStyle((palette ?? .neutral).backgroundColor)
                 .frame(minWidth: Self.minWidth, minHeight: RoundGlassButton.defaultDiameter)
                 .padding(.horizontal, 12)
@@ -427,6 +431,7 @@ struct PlayCapsuleButton: View {
                 .contentShape(.capsule)
         }
         .buttonStyle(.pressableCard)
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         #endif
     }
 

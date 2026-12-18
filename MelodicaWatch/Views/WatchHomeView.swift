@@ -114,7 +114,7 @@ struct WatchHomeView: View {
         _ = await (played, added)
     }
 
-    private func load(_ key: String, _ shelf: AlbumShelf, into apply: @escaping ([PlexMetadata]) -> Void) async {
+    private func load(_ key: String, _ shelf: AlbumShelf, into apply: @escaping @MainActor ([PlexMetadata]) -> Void) async {
         for await items in model.list(key, maxAge: CachePolicy.shelf, fetch: { try await $0.albums(shelf, limit: 12) }) {
             withAnimation { apply(items) }
         }

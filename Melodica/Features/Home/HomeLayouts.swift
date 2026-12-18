@@ -456,7 +456,7 @@ private struct CoverFlowCover: View {
                 .scaleEffect(y: -1)
                 .frame(width: side, height: side * 0.32, alignment: .top)
                 .clipped()
-                .mask(LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .top, endPoint: .bottom))
+                .mask(LinearGradient(gradient: .fade(to: .black, opacity: 0.35, reversed: true), startPoint: .top, endPoint: .bottom))
                 .accessibilityHidden(true)
         }
         .frame(width: side)
@@ -549,8 +549,10 @@ private struct MosaicLayout: View {
                     .padding(12)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(gradient: .fade(to: .black, opacity: 0.7), startPoint: .top, endPoint: .bottom)
                             .clipShape(.rect(bottomLeadingRadius: 14, bottomTrailingRadius: 14))
+                            // From above the words, so the soft start isn't under them.
+                            .padding(.top, -28)
                     }
                 }
         }

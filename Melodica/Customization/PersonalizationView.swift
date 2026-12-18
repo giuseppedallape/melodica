@@ -221,7 +221,7 @@ struct LyricsSettings: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
                 .frame(height: 200)
-                .background((palette?.backgroundColor ?? Color(white: 0.2)).gradient)
+                .background((palette?.playerColor ?? Color(white: 0.2)).gradient)
                 .clipShape(.rect(cornerRadius: 20, style: .continuous))
                 .listRowInsets(EdgeInsets())
                 .listRowBackground(Color.clear)

@@ -55,6 +55,8 @@ public final class PlexDownloadManager {
     @ObservationIgnored private var waiting: [String] = []
     /// Started: a URLSession task exists (or is being created).
     @ObservationIgnored private var active: Set<String> = []
+    /// The last write of the index.
+    @ObservationIgnored private var saving: Task<Void, Never>?
     /// Few at a time: each transcoded download is a live transcode on the server.
     private let maxConcurrent = 3
 
@@ -227,6 +229,8 @@ public final class PlexDownloadManager {
             pendingByKey.removeValue(forKey: key)
             progress.removeValue(forKey: key)
         }
+        // The places they held go to the downloads still waiting.
+        pump()
         saveIndex()
     }
 
@@ -332,7 +336,12 @@ public final class PlexDownloadManager {
 
     private func saveIndex() {
         let index = DownloadIndex(completed: completedByKey, pending: pendingByKey)
-        Task.detached(priority: .utility) { DownloadFiles.save(index) }
+        // One after the other: an older index must never land on a newer one.
+        let previous = saving
+        saving = Task.detached(priority: .utility) {
+            await previous?.value
+            DownloadFiles.save(index)
+        }
     }
 
     /// Covers are saved next to the music so the Downloaded screen works offline.
@@ -343,7 +352,9 @@ public final class PlexDownloadManager {
         for path in paths {
             guard let url = server.imageURL(for: path, size: 600) else { continue }
             Task.detached(priority: .utility) {
-                guard let (data, _) = try? await URLSession.shared.data(from: url) else { return }
+                guard let (data, response) = try? await URLSession.shared.data(from: url),
+                      (response as? HTTPURLResponse)?.statusCode ?? 200 == 200,
+                      !DownloadSessionDelegate.isErrorPage(response.mimeType) else { return }
                 try? data.write(to: DownloadFiles.artworkFile(for: path), options: .atomic)
             }
         }
@@ -360,6 +371,13 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, Senda
 
     private let onEvent: @Sendable (Event) -> Void
 
+    /// Words where a file was expected: Subsonic reports its errors with HTTP 200, and a
+    /// proxy or a sign-in page in between may answer the same way.
+    static func isErrorPage(_ mimeType: String?) -> Bool {
+        guard let type = mimeType?.lowercased() else { return false }
+        return type.hasPrefix("text/") || type == "application/json" || type == "application/xml"
+    }
+
     init(onEvent: @escaping @Sendable (Event) -> Void) {
         self.onEvent = onEvent
     }
@@ -367,7 +385,7 @@ final class DownloadSessionDelegate: NSObject, URLSessionDownloadDelegate, Senda
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {
         guard let key = downloadTask.taskDescription else { return }
         let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
-        guard (200..<300).contains(status) else {
+        guard (200..<300).contains(status), !Self.isErrorPage(downloadTask.response?.mimeType) else {
             // The server's own words, if it sent some (Plex says why a transcode was refused).
             let body = (try? Data(contentsOf: location)).map { String(decoding: $0.prefix(400), as: UTF8.self) } ?? ""
             onEvent(.failed(key: key, reason: "HTTP \(status) \(body)"))

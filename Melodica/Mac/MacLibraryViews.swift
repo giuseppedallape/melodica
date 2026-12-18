@@ -411,12 +411,21 @@ struct ShelfScrollView<Content: View>: View {
     @ViewBuilder let content: () -> Content
 
     var body: some View {
-        #if os(macOS)
-        MacShelfScrollView(content: content)
-        #else
-        ScrollView(.horizontal, content: content)
-        #endif
+        Group {
+            #if os(macOS)
+            MacShelfScrollView(content: content)
+            #else
+            ScrollView(.horizontal, content: content)
+            #endif
+        }
+        .scrollClipDisabled()
+        .clipShape(ShelfClip())
     }
+}
+
+/// Cuts a shelf at its sides only: the cards' shadows go on above and below it.
+nonisolated private struct ShelfClip: Shape {
+    func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -40)) }
 }
 
 extension View {

@@ -6,6 +6,7 @@ struct HomeView: View {
     @Environment(Library.self) private var library
     @Environment(AppSettings.self) private var settings
 
+    @Environment(\.scenePhase) private var scenePhase
     @State private var showsSettings = false
 
     private var components: [HomeComponent] {
@@ -54,6 +55,10 @@ struct HomeView: View {
             let favorites = components.filter { $0.kind == .favorites }
             guard !favorites.isEmpty else { return }
             Task { await library.home.load(favorites, force: true) }
+        }
+        // Back after a while, maybe on another day: only what's out of date loads.
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await library.home.load(components) } }
         }
         .refreshable { await library.home.load(components, force: true) }
     }

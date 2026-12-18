@@ -114,6 +114,30 @@ import Testing
         #expect(abs(player.currentTime - 3.5) < 0.05)
     }
 
+    /// A song queued in the last moments of the last one, when everything is already
+    /// scheduled, still plays.
+    @Test func playsASongQueuedAtTheVeryEnd() async throws {
+        let a = try file(1), b = try file(2)
+        let length = Double(try FLACTests.reference(a).frameLength) / rate
+        let player = makePlayer()
+        let second = item(b)
+        var advanced: [UUID] = []
+        var finished = false
+        player.onAdvance = { advanced.append($0) }
+        player.onFinish = { finished = true }
+        player.load(item(a))
+        player.play()
+        player.seek(to: length - 1)
+        var output: [[Float]] = [[], []]
+        try await render(player, seconds: 0.4, into: &output)
+        try await Task.sleep(for: .milliseconds(200))
+
+        player.setNext(second)
+        try await render(player, seconds: 1.5, into: &output)
+        #expect(advanced == [second.id])
+        #expect(!finished)
+    }
+
     /// With a crossfade the end of A and the start of B overlap, equal-power, and the
     /// rest of each plays untouched.
     @Test func crossfadesIntoTheNextTrack() async throws {

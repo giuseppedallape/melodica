@@ -473,13 +473,18 @@ private struct StudioPainter {
             context.fill(
                 Path(CGRect(x: 0, y: size.height - height, width: size.width, height: height)),
                 with: .linearGradient(
-                    Gradient(colors: [ink.background.color.opacity(0), ink.background.color.opacity(0.85)]),
+                    .fade(to: ink.background.color, opacity: 0.85),
                     startPoint: CGPoint(x: 0, y: size.height - height), endPoint: CGPoint(x: 0, y: size.height * 0.95)
                 )
             )
         }
         let small = u * (isTall ? 3.7 : 2.6), large = u * (isTall ? 5.4 : 4)
-        _ = words(content.title, size: large, weight: .bold, width: width, at: CGPoint(x: left, y: bottom - small * 1.4 - large * 1.35))
+        // A long title goes on two lines, up from the artist, rather than smaller than it.
+        let oneLine = resolved(content.title, size: large, weight: .bold).measure(in: CGSize(width: 10_000, height: 10_000)).width
+        let isLong = oneLine * 0.8 > width
+        let points = isLong ? large * 0.85 : large
+        _ = words(content.title, size: points, weight: .bold, width: width,
+                  at: CGPoint(x: left, y: bottom - small * 1.4 - points * (isLong ? 2.55 : 1.35)), lines: isLong ? 2 : 1)
         _ = words(content.subtitle, size: small, weight: .medium, width: width, at: CGPoint(x: left, y: bottom - small * 1.3), opacity: 0.72)
     }
 

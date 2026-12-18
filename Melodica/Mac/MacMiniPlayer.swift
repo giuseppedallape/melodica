@@ -60,6 +60,7 @@ private struct MacMiniPlayerContent: View {
                         .blur(radius: 40)
                 }
                 Color.black.opacity(0.55)
+                AntiBandingGrain()
             }
             .clipped()
         }
@@ -162,7 +163,10 @@ private struct MacMiniPlayerContent: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background {
-            LinearGradient(colors: [.black.opacity(0.45), .clear, .clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom)
+            ZStack {
+                LinearGradient(gradient: .fade(to: .black, opacity: 0.45, in: 0...0.4, reversed: true), startPoint: .top, endPoint: .bottom)
+                LinearGradient(gradient: .fade(to: .black, opacity: 0.85, in: 0.45...1), startPoint: .top, endPoint: .bottom)
+            }
         }
         .foregroundStyle(.white)
         .environment(\.colorScheme, .dark)

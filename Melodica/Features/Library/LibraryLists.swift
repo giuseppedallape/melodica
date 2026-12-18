@@ -139,7 +139,8 @@ private struct ArtistGrid: View {
                     .padding(size == .small ? 5 : 8)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(alignment: .bottom) {
-                        LinearGradient(colors: [.clear, .black.opacity(0.65)], startPoint: .top, endPoint: .bottom)
+                        LinearGradient(gradient: .fade(to: .black, opacity: 0.7), startPoint: .top, endPoint: .bottom)
+                            .padding(.top, -20)
                     }
             }
             .clipShape(.rect(cornerRadius: 2))

@@ -122,8 +122,18 @@ final class HomeFeed {
         }
     }
 
+    /// Loaded in this session and today: the app can stay open for days, and the album
+    /// of the day must not. What listening changes is asked again after a few minutes.
+    private func isFresh(_ query: HomeQuery) -> Bool {
+        guard fresh.contains(query), let date = savedAt[query], Calendar.current.isDateInToday(date) else { return false }
+        return switch query.kind {
+        case .recentlyPlayed, .recentlyAdded, .featured, .mostPlayed: Date.now.timeIntervalSince(date) < 600
+        default: true
+        }
+    }
+
     private func load(_ query: HomeQuery, force: Bool) async {
-        guard !loading.contains(query), force || !fresh.contains(query) else { return }
+        guard !loading.contains(query), force || !isFresh(query) else { return }
         loading.insert(query)
         defer { loading.remove(query) }
         do {

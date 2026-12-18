@@ -224,12 +224,23 @@ final class WatchPlayer {
     private func bufferNext(after index: Int) {
         let current = generation
         Task {
-            let buffered = Set(player.items().compactMap { itemIndices[ObjectIdentifier($0)] })
-            guard index + 1 < queue.count, !buffered.contains(index + 1),
-                  let item = await makeItem(at: index + 1),
-                  generation == current, self.index == index else { return }
+            guard index + 1 < queue.count, !isLoaded(index + 1) else { return }
+            let track = queue[index + 1]
+            guard let item = await makeItem(at: index + 1) else { return }
+            // Meanwhile the song may have changed, or the queue been shuffled.
+            guard generation == current, self.index == index, queue.indices.contains(index + 1),
+                  queue[index + 1].ratingKey == track.ratingKey, !isLoaded(index + 1) else {
+                itemIndices[ObjectIdentifier(item)] = nil
+                return
+            }
             player.insert(item, after: nil)
         }
+    }
+
+    /// Whether the player already holds song `index` of the queue.
+    private func isLoaded(_ index: Int) -> Bool {
+        for item in player.items() where itemIndices[ObjectIdentifier(item)] == index { return true }
+        return false
     }
 
     private func makeItem(at index: Int) async -> AVPlayerItem? {
@@ -247,7 +258,12 @@ final class WatchPlayer {
         itemIndices[finished] = nil
         count(at: .greatestFiniteMagnitude)
         if index + 1 < queue.count {
-            didMove(to: index + 1)
+            if isLoaded(index + 1) {
+                didMove(to: index + 1)
+            } else {
+                // Not ready in time (a slow server): load it now rather than skip it.
+                Task { await load(index: index + 1) }
+            }
         } else {
             isPlaying = false
             updateNowPlaying()

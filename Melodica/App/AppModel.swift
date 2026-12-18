@@ -255,6 +255,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: Keys.activeServer)
         QueueStore.clear()
         phase = .signedOut
+        syncWatch() // Only now that nothing is open: the Watch signs out too.
     }
 
     // MARK: Switching
@@ -290,6 +291,7 @@ final class AppModel {
         } else {
             phase = .signedOut
         }
+        syncWatch()
     }
 
     private func forgetCredentials(_ kind: ServerKind) {
@@ -308,7 +310,8 @@ final class AppModel {
             keychain.set(nil, for: Keys.subsonic)
         }
         accountsVersion += 1
-        syncWatch()
+        // The open server's own sign-in: the Watch hears once another one is open, or none.
+        if kind != activeKind { syncWatch() }
     }
 
     /// Tells the Watch which server to use: the one open here, Plex or not.

@@ -53,7 +53,8 @@ struct LibraryView: View {
                     Image(systemName: systemImage)
                         .font(.title3)
                         .foregroundStyle(.tint)
-                        .frame(width: 30)
+                        // Some symbols are taller than the words: the rows stay even.
+                        .frame(width: 30, height: 1)
                     Text(title)
                         .font(.title3)
                     Spacer()

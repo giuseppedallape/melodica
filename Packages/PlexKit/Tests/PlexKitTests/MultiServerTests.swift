@@ -24,6 +24,15 @@ struct MultiServerTests {
         #expect(a != b)
     }
 
+    /// Subsonic answers errors with HTTP 200 and JSON: that's no song.
+    @Test func anErrorIsNotADownload() {
+        #expect(DownloadSessionDelegate.isErrorPage("application/json"))
+        #expect(DownloadSessionDelegate.isErrorPage("text/html"))
+        #expect(!DownloadSessionDelegate.isErrorPage("audio/flac"))
+        #expect(!DownloadSessionDelegate.isErrorPage("application/octet-stream"))
+        #expect(!DownloadSessionDelegate.isErrorPage(nil))
+    }
+
     @Test func watchSessionRoundTrips() throws {
         let session = RemoteServerSession.subsonic(
             url: URL(string: "https://music.example")!, serverName: "Navidrome",
