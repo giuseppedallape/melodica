@@ -27,9 +27,17 @@ final class MacWindowModel {
 
     /// The colours of the tinted pages on screen, the last opened at the end.
     private var washes: [(id: UUID, palette: ArtworkPalette)] = []
+    /// The tinted pages scrolled down, their content under the toolbar.
+    private var scrolled: Set<UUID> = []
 
     /// The page's colour, for what stands beside it. None on the plain pages.
     var pagePalette: ArtworkPalette? { washes.last?.palette }
+
+    var isTintedPageAtTop: Bool { washes.last.map { !scrolled.contains($0.id) } ?? false }
+
+    func setScrolled(_ isScrolled: Bool, for id: UUID) {
+        if isScrolled { scrolled.insert(id) } else { scrolled.remove(id) }
+    }
 
     func showWash(_ palette: ArtworkPalette, for id: UUID) {
         if let index = washes.firstIndex(where: { $0.id == id }) {
@@ -41,6 +49,7 @@ final class MacWindowModel {
 
     func removeWash(for id: UUID) {
         washes.removeAll { $0.id == id }
+        scrolled.remove(id)
     }
 
     var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -93,8 +102,9 @@ struct MacRootView: View {
             .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
             // Under Now Playing, the library is out of reach for VoiceOver too.
             .accessibilityHidden(window.showsNowPlaying)
-            // Now Playing has the controls itself: the toolbar's player would repeat them.
-            .toolbarBackgroundVisibility(window.showsNowPlaying ? .hidden : .automatic, for: .windowToolbar)
+            // Nor at the top of a tinted page: behind another window the system paints a
+            // strip there, which cuts the page's colour. Scrolled, the strip is needed.
+            .toolbarBackgroundVisibility(window.showsNowPlaying || window.isTintedPageAtTop ? .hidden : .automatic, for: .windowToolbar)
 
             if window.showsNowPlaying {
                 MacNowPlayingView()

@@ -121,7 +121,6 @@ struct MacFilterBrowser: View {
         HStack(spacing: 0) {
             column
                 .frame(width: 230)
-            Divider()
             if let key = selection.wrappedValue, let value = values?.first(where: { $0.key == key }) {
                 MacFilteredAlbums(filter: filter, value: value)
                     .id(key)
