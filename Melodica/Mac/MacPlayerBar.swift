@@ -11,6 +11,7 @@ struct MacPlayerBar: View {
 
     /// Room every page leaves under its content, so its end can scroll clear of the bar.
     static let room: CGFloat = 80
+    static let maxWidth: CGFloat = 760
 
     var body: some View {
         GeometryReader { proxy in
@@ -35,7 +36,7 @@ struct MacPlayerBar: View {
         }
         .padding(.leading, 14)
         .padding(.trailing, 12)
-        .frame(maxWidth: 760)
+        .frame(maxWidth: Self.maxWidth)
         .frame(height: 54)
         .glassEffect(.regular, in: .capsule)
         .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
@@ -407,31 +408,6 @@ struct MacVolumeControl: View {
         case ..<0.67: "speaker.wave.2.fill"
         default: "speaker.wave.3.fill"
         }
-    }
-}
-
-/// Lyrics or Up Next, in the window's inspector.
-struct MacSidePanel: View {
-    enum Content: Hashable { case lyrics, queue }
-    @Binding var content: Content
-
-    var body: some View {
-        VStack(spacing: 10) {
-            Picker("", selection: $content) {
-                Text("Lyrics").tag(Content.lyrics)
-                Text("Up Next").tag(Content.queue)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            .fixedSize()
-
-            switch content {
-            case .lyrics: LyricsPanel()
-            case .queue: QueuePanel(isExpanded: .constant(false))
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.top, 10)
     }
 }
 #else

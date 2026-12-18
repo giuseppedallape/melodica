@@ -7,23 +7,43 @@ import PlexKit
 struct QueuePanel: View {
     @Environment(PlayerModel.self) private var player
     @Binding var isExpanded: Bool
+    /// In the Mac's side panel: its header.
+    var isCompact = false
 
     var body: some View {
         let upNext = player.upNext
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: isCompact ? 8 : 14) {
             // On the Mac, Shuffle and Repeat are always beside the transport (toolbar or
             // Now Playing): here they'd only repeat them.
             #if os(iOS)
             toggles
             #endif
+            #if os(macOS)
+            if isCompact {
+                MacPanelHeader(title: "Up Next", subtitle: upNext.isEmpty ? nil : summary) {
+                    if !upNext.isEmpty {
+                        Button { withAnimation { player.clearUpNext() } } label: {
+                            Image(systemName: "trash").macPanelButton()
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text("Clear"))
+                        .accessibilityLabel(Text("Clear"))
+                    }
+                }
+            } else {
+                header(isEmpty: upNext.isEmpty)
+            }
+            #else
             header(isEmpty: upNext.isEmpty)
+            #endif
 
             List {
                 ForEach(upNext) { entry in
                     row(entry, index: upNext.firstIndex { $0.id == entry.id } ?? 0)
                     .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
+                    .listRowInsets(EdgeInsets(top: isCompact ? 2 : 6, leading: 0, bottom: isCompact ? 2 : 6, trailing: 0))
                     .listRowSeparatorTint(.primary.opacity(0.12))
+                    .listRowSeparator(isCompact ? .hidden : .automatic)
                 }
                 .onMove { player.moveUpNext(fromOffsets: $0, toOffset: $1) }
                 .onDelete { player.removeUpNext(atOffsets: $0) }
@@ -31,6 +51,8 @@ struct QueuePanel: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .scrollIndicators(.hidden)
+            // The list's and the rows' own margins: the covers line up with the title.
+            .padding(.horizontal, isCompact ? -14 : 0)
             // Bounces even when the queue fits, so a pull down can bring the controls back.
             .scrollBounceBehavior(.always, axes: .vertical)
             // Scrolling up expands the queue, scrolling back to the top brings the controls
@@ -108,17 +130,21 @@ struct QueuePanel: View {
         }
     }
 
+    /// How many songs and how long, rounded to the minute (hours and minutes past an hour).
+    private var summary: Text {
+        let upNext = player.upNext
+        let seconds = (upNext.compactMap(\.track.durationSeconds).reduce(0, +) / 60).rounded() * 60
+        let length = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))
+        return Text("\(upNext.count) songs, \(length)")
+    }
+
     private func header(isEmpty: Bool) -> some View {
         HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Up Next")
                     .font(.title3.bold())
                 if !isEmpty {
-                    let upNext = player.upNext
-                    // Rounded to the minute, in hours and minutes once past an hour.
-                    let seconds = (upNext.compactMap(\.track.durationSeconds).reduce(0, +) / 60).rounded() * 60
-                    let length = Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .wide))
-                    Text("\(upNext.count) songs, \(length)")
+                    summary
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                 }

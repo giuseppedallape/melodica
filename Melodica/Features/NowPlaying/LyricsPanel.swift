@@ -11,6 +11,8 @@ struct LyricsPanel: View {
 
     /// Fill of the translate button when it's on: the player's colour.
     var accent: Color = .accentColor
+    /// In the Mac's side panel: a header of its own, smaller type.
+    var isCompact = false
 
     /// nil while loading, `.some(nil)` when the song has none.
     @State private var lyrics: Lyrics??
@@ -22,28 +24,25 @@ struct LyricsPanel: View {
     @AppStorage("lyrics.translate") private var translates = false
 
     var body: some View {
-        ZStack(alignment: .bottomLeading) {
-            switch lyrics {
-            case .some(.some(let lyrics)):
-                LyricsView(
-                    lyrics: lyrics,
-                    elapsed: player.elapsed,
-                    translations: translates ? translations : nil
-                ) { player.seek(to: $0) }
-            case .some(.none):
-                Text("No lyrics for this song")
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .none:
-                ProgressView()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+        VStack(spacing: 0) {
+            #if os(macOS)
+            if isCompact {
+                MacPanelHeader(title: "Lyrics", subtitle: player.current.map { Text($0.title) }) {
+                    if language != nil {
+                        Button {
+                            withAnimation(.easeOut(duration: 0.3)) { translates.toggle() }
+                        } label: {
+                            Image(systemName: "translate").macPanelButton(isOn: translates)
+                        }
+                        .buttonStyle(.plain)
+                        .help(Text("Translate Lyrics"))
+                        .accessibilityLabel(Text("Translate Lyrics"))
+                        .accessibilityAddTraits(translates ? .isSelected : [])
+                    }
+                }
             }
-
-            if language != nil {
-                translateButton
-                    .padding(.bottom, 4)
-            }
+            #endif
+            content
         }
         .frame(maxHeight: .infinity)
         .task(id: player.current?.ratingKey) { await load() }
@@ -56,6 +55,33 @@ struct LyricsPanel: View {
             guard key == player.current?.ratingKey, !translated.isEmpty else { return }
             if let key { library?.translations[key] = translated }
             withAnimation(.easeOut(duration: 0.3)) { translations = translated }
+        }
+    }
+
+    private var content: some View {
+        ZStack(alignment: .bottomLeading) {
+            switch lyrics {
+            case .some(.some(let lyrics)):
+                LyricsView(
+                    lyrics: lyrics,
+                    elapsed: player.elapsed,
+                    translations: translates ? translations : nil,
+                    isCompact: isCompact
+                ) { player.seek(to: $0) }
+            case .some(.none):
+                Text("No lyrics for this song")
+                    .font(isCompact ? .subheadline : .title3.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .none:
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+
+            if language != nil, !isCompact {
+                translateButton
+                    .padding(.bottom, 4)
+            }
         }
     }
 

@@ -12,6 +12,8 @@ struct LyricsView: View {
     let elapsed: TimeInterval
     /// Line translations, shown under each line; nil hides them.
     let translations: [Int: String]?
+    /// In a narrow panel: smaller type, and no blur.
+    var isCompact = false
     let onSeek: (TimeInterval) -> Void
 
     /// Optional: the lyrics' size comes from Settings ▸ Personalization when there.
@@ -26,10 +28,26 @@ struct LyricsView: View {
     var body: some View {
         ScrollViewReader { proxy in
             ScrollView {
-                VStack(alignment: .leading, spacing: lyrics.isTimed ? 26 : 12) {
+                let current = current
+                VStack(alignment: .leading, spacing: lyrics.isTimed ? (isCompact ? 16 : 26) : (isCompact ? 8 : 12)) {
                     ForEach(lyrics.lines) { line in
-                        lineView(line)
-                            .id(line.id)
+                        let distance = lyrics.isTimed ? abs(line.id - (current ?? -1)) : 0
+                        LyricsLine(
+                            line: line,
+                            translation: translations?[line.id],
+                            isTimed: lyrics.isTimed,
+                            isCurrent: line.id == current,
+                            // Past the strongest blur all lines look the same.
+                            distance: min(distance, 4),
+                            isScrolling: userScrolling,
+                            isCompact: isCompact,
+                            scale: settings?.look.lyricsSize.scale ?? 1
+                        )
+                        .equatable()
+                        .onTapGesture {
+                            if let time = line.time { onSeek(time) }
+                        }
+                        .id(line.id)
                     }
                     if let credits = lyrics.credits {
                         Text(credits)
@@ -39,7 +57,7 @@ struct LyricsView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, 28)
+                .padding(.top, isCompact ? 22 : 28)
                 .padding(.bottom, 260)
             }
             .scrollIndicators(.hidden)
@@ -82,45 +100,59 @@ struct LyricsView: View {
             proxy.scrollTo(target, anchor: UnitPoint(x: 0, y: 0.18))
         }
     }
+}
 
-    @ViewBuilder
-    private func lineView(_ line: Lyrics.Line) -> some View {
-        let timed = lyrics.isTimed
-        let isCurrent = line.id == current
-        let distance = abs(line.id - (current ?? -1))
-        let sharp = !timed || isCurrent || userScrolling
-        let scale = settings?.look.lyricsSize.scale ?? 1
+/// One line. Compared before drawing: the song's time changes several times a second,
+/// the lines only when another one is sung.
+private struct LyricsLine: View, Equatable {
+    let line: Lyrics.Line
+    let translation: String?
+    let isTimed: Bool
+    let isCurrent: Bool
+    let distance: Int
+    let isScrolling: Bool
+    let isCompact: Bool
+    let scale: CGFloat
 
-        VStack(alignment: .leading, spacing: 6) {
+    private var size: CGFloat {
+        if isCompact { return (isTimed ? 19 : 14.5) * scale }
+        return (isTimed ? 30 : 22) * scale
+    }
+
+    private var translationSize: CGFloat {
+        if isCompact { return (isTimed ? 13.5 : 12.5) * max(scale, 0.85) }
+        return (isTimed ? 19 : 17) * max(scale, 0.85)
+    }
+
+    var body: some View {
+        let sharp = !isTimed || isCurrent || isScrolling || isCompact
+        VStack(alignment: .leading, spacing: isCompact ? 3 : 6) {
             if line.text.isEmpty {
                 // Instrumental pause.
                 Image(systemName: "ellipsis")
-                    .font(.system(size: 28 * scale, weight: .heavy))
+                    .font(.system(size: size * 0.93, weight: .heavy))
                     .symbolEffect(.variableColor.iterative, isActive: isCurrent)
                     .padding(.vertical, 4)
             } else {
                 Text(line.text)
-                    .font(.system(size: (timed ? 30 : 22) * scale, weight: .bold))
+                    .font(.system(size: size, weight: isCompact && !isTimed ? .medium : .bold))
                     .fixedSize(horizontal: false, vertical: true)
             }
-            if let translation = translations?[line.id] {
+            if let translation {
                 Text(translation)
-                    .font(.system(size: (timed ? 19 : 17) * max(scale, 0.85), weight: .semibold))
+                    .font(.system(size: translationSize, weight: .semibold))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                     .transition(.opacity)
             }
         }
         .multilineTextAlignment(.leading)
-        .opacity(!timed || isCurrent ? 1 : (userScrolling ? 0.65 : 0.32))
+        .opacity(!isTimed || isCurrent ? 1 : (isScrolling ? 0.65 : (isCompact ? 0.45 : 0.32)))
         .blur(radius: sharp ? 0 : min(Double(distance) * 0.7, 2.5))
-        .scaleEffect(!timed || isCurrent ? 1 : 0.97, anchor: .leading)
+        .scaleEffect(!isTimed || isCurrent ? 1 : 0.97, anchor: .leading)
         .animation(.easeOut(duration: 0.45), value: isCurrent)
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(.rect)
-        .onTapGesture {
-            if let time = line.time { onSeek(time) }
-        }
         .accessibilityAddTraits(line.time == nil ? [] : .isButton)
     }
 }

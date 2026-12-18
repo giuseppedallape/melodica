@@ -21,8 +21,8 @@ final class MacWindowModel {
     var searchText = ""
     var isSearchFocused = false
 
-    /// Where the page is, between the sidebar and the side panel: the player floats over
-    /// it. In the window's coordinates.
+    /// Where the page is, beside the sidebar: the player and the side panel float over it.
+    /// In the window's coordinates.
     var pageFrame: CGRect?
 
     var isSidePanelShown = false
@@ -70,8 +70,8 @@ extension FocusedValues {
 }
 
 /// The Mac app, as Music on the Mac: a sidebar with the library and every playlist,
-/// the search at its top, the player floating over the page, lyrics and Up Next in an
-/// inspector, and a full-window Now Playing.
+/// the search at its top, the player floating over the page, lyrics and Up Next in a
+/// card of the same glass, and a full-window Now Playing.
 struct MacRootView: View {
     @Environment(Library.self) private var library
     @State private var window = MacWindowModel()
@@ -92,13 +92,7 @@ struct MacRootView: View {
                 detail
                     .navigationSplitViewColumnWidth(min: 540, ideal: 900)
             }
-            // Before the inspector: after it, a second field would show in the toolbar.
             .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
-            // Around the split view, not in it: a page pushed there covers all its column.
-            .inspector(isPresented: $window.isSidePanelShown) {
-                MacSidePanel(content: $window.sideContent)
-                    .inspectorColumnWidth(min: 300, ideal: 350, max: 480)
-            }
             // Under Now Playing, the library is out of reach for VoiceOver too.
             .accessibilityHidden(window.showsNowPlaying)
             // Behind another window the system would also paint a strip there, cutting the
@@ -106,6 +100,8 @@ struct MacRootView: View {
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
 
             if !window.showsNowPlaying {
+                MacSidePanel()
+                    .transition(.opacity)
                 MacPlayerBar()
                     .transition(.opacity)
             }
@@ -121,9 +117,7 @@ struct MacRootView: View {
         .environment(window)
         .environment(router)
         .focusedSceneValue(\.macWindow, window)
-        // With the side panel the window grows if needed: the page keeps room for its
-        // header, and for the player over it.
-        .frame(minWidth: window.isSidePanelShown ? 1140 : 900, minHeight: 580)
+        .frame(minWidth: 900, minHeight: 580)
         // Per library: a new connection (or server) brings its own list.
         .task(id: ObjectIdentifier(library)) {
             playlists = (try? await library.server.playlists()) ?? []
