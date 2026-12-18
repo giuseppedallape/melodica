@@ -1,8 +1,8 @@
 import Foundation
 
 /// A song's lyrics: timed lines (LRC) when the server has them, plain text otherwise.
-public struct Lyrics: Sendable, Equatable {
-    public struct Line: Sendable, Equatable, Identifiable {
+public struct Lyrics: Sendable, Equatable, Codable {
+    public struct Line: Sendable, Equatable, Identifiable, Codable {
         public let id: Int
         /// Seconds from the start; nil for plain lyrics.
         public let time: TimeInterval?

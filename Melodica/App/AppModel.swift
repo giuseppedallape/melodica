@@ -254,6 +254,7 @@ final class AppModel {
         forgetCredentials(.subsonic)
         UserDefaults.standard.removeObject(forKey: Keys.activeServer)
         QueueStore.clear()
+        LyricsStore.clear()
         phase = .signedOut
         syncWatch() // Only now that nothing is open: the Watch signs out too.
     }

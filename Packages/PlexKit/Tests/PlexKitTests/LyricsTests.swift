@@ -1,3 +1,4 @@
+import Foundation
 import Testing
 @testable import PlexKit
 
@@ -31,5 +32,25 @@ import Testing
         #expect(!lyrics.isTimed)
         #expect(lyrics.lines.map(\.text) == ["First line", "", "Second line"])
         #expect(lyrics.lineIndex(at: 10) == nil)
+    }
+
+    @Test func keepsLyricsOnDisk() async throws {
+        let root = URL.temporaryDirectory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+        defer { LyricsStore.clear(root: root) }
+        func track(_ key: String, _ title: String) throws -> PlexMetadata {
+            try JSONDecoder().decode(PlexMetadata.self, from: Data(#"{"ratingKey":"\#(key)","type":"track","title":"\#(title)"}"#.utf8))
+        }
+        let lyrics = Lyrics.parse("[00:01.50]One\n[00:03.00]Two", timed: true)
+        let store = LyricsStore(serverID: "http://a/b", root: root)
+        await store.write(lyrics, for: try track("a/1", "Song"))
+
+        #expect(await store.read(for: try track("a/1", "Song")) == lyrics)
+        // The same key for another song, another key, another server.
+        #expect(await store.read(for: try track("a/1", "Other")) == nil)
+        #expect(await store.read(for: try track("a_1", "Song")) == nil)
+        #expect(await LyricsStore(serverID: "http://a_b", root: root).read(for: try track("a/1", "Song")) == nil)
+
+        LyricsStore.clear(root: root)
+        #expect(await store.read(for: try track("a/1", "Song")) == nil)
     }
 }

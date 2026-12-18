@@ -15,6 +15,9 @@ final class Library {
     @ObservationIgnored var qualityCache: [String: AudioQuality] = [:]
     @ObservationIgnored var lyricsCache: [String: Lyrics] = [:]
     @ObservationIgnored var noLyrics: Set<String> = []
+    /// Songs whose lyrics the server has but didn't hand over the last time.
+    @ObservationIgnored var undeliveredLyrics: Set<String> = []
+    @ObservationIgnored let lyricsStore: LyricsStore
     /// Translations already made (lyrics by track key, biographies by artist key).
     @ObservationIgnored var translations: [String: [Int: String]] = [:]
     /// Favourites changed in this session (the items we hold keep the old rating).
@@ -23,6 +26,7 @@ final class Library {
     init(server: any MusicServer, connection: PlexConnection? = nil) {
         self.server = server
         self.connection = connection
+        self.lyricsStore = LyricsStore(serverID: server.id)
         self.home = HomeFeed(server: server)
         self.pins = SidebarPins(serverID: server.id, libraryID: server.libraryID)
     }

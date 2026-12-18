@@ -39,20 +39,34 @@ enum TranslationSupport {
 }
 
 extension Library {
-    /// Lyrics by track, fetched once per session.
+    /// Lyrics by track: the copy kept on disk at once when there is one, otherwise the
+    /// server's, kept from then on. Asked to the server once per session.
     func lyrics(for track: PlexMetadata) async -> Lyrics? {
-        if let cached = lyricsCache[track.ratingKey] { return cached }
-        if noLyrics.contains(track.ratingKey) { return nil }
+        let key = track.ratingKey
+        if let cached = lyricsCache[key] { return cached }
+        if noLyrics.contains(key) { return nil }
+        if let kept = await lyricsStore.read(for: track) {
+            lyricsCache[key] = kept
+            // A corrected version on the server replaces it, for the next time.
+            Task {
+                guard let fresh = try? await server.lyrics(for: track), fresh != kept else { return }
+                await lyricsStore.write(fresh, for: track)
+            }
+            return kept
+        }
         do {
             let lyrics = try await server.lyrics(for: track)
+            undeliveredLyrics.remove(key)
             if let lyrics {
-                lyricsCache[track.ratingKey] = lyrics
+                lyricsCache[key] = lyrics
+                await lyricsStore.write(lyrics, for: track)
             } else {
-                noLyrics.insert(track.ratingKey)
+                noLyrics.insert(key)
             }
             return lyrics
         } catch {
             // Not remembered: the server may have them a moment later.
+            if !Task.isCancelled { undeliveredLyrics.insert(key) }
             return nil
         }
     }

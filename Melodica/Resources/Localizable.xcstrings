@@ -5467,6 +5467,16 @@
           }
         }
       }
+    },
+    "The server isn't sending the lyrics right now" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server non sta inviando il testo in questo momento"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

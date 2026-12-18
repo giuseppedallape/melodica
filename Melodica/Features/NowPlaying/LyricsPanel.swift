@@ -16,6 +16,8 @@ struct LyricsPanel: View {
 
     /// nil while loading, `.some(nil)` when the song has none.
     @State private var lyrics: Lyrics??
+    /// The server has them but failed to send them: worth another try.
+    @State private var isUndelivered = false
     /// The lyrics' language when it isn't the user's (nil: nothing to translate).
     @State private var language: Locale.Language?
     @State private var translations: [Int: String] = [:]
@@ -69,10 +71,19 @@ struct LyricsPanel: View {
                     isCompact: isCompact
                 ) { player.seek(to: $0) }
             case .some(.none):
-                Text("No lyrics for this song")
-                    .font(isCompact ? .subheadline : .title3.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                VStack(spacing: 12) {
+                    Text(isUndelivered ? "The server isn't sending the lyrics right now" : "No lyrics for this song")
+                        .font(isCompact ? .subheadline : .title3.weight(.semibold))
+                        .multilineTextAlignment(.center)
+                    if isUndelivered {
+                        Button("Try Again") { Task { await load() } }
+                            .buttonStyle(.plain)
+                            .font(isCompact ? .subheadline.weight(.semibold) : .body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                    }
+                }
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             case .none:
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -114,6 +125,7 @@ struct LyricsPanel: View {
         }
         let loaded = await library.lyrics(for: track)
         guard track.ratingKey == player.current?.ratingKey else { return }
+        isUndelivered = library.undeliveredLyrics.contains(track.ratingKey)
         withAnimation(.easeOut(duration: 0.25)) { lyrics = .some(loaded) }
         if let cached = library.translations[track.ratingKey] { translations = cached }
         if let loaded {
