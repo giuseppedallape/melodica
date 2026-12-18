@@ -1,0 +1,444 @@
+#if os(macOS)
+import SwiftUI
+import PlexKit
+
+/// The player, floating in glass over the bottom of the page, as in Apple Music: the
+/// transport, the song with its progress, its menu, lyrics, Up Next and the volume.
+/// Over the whole window's split view, at the page's place: inside, a page pushed on
+/// would cover it.
+struct MacPlayerBar: View {
+    @Environment(MacWindowModel.self) private var window
+
+    /// Room every page leaves under its content, so its end can scroll clear of the bar.
+    static let room: CGFloat = 80
+
+    var body: some View {
+        GeometryReader { proxy in
+            let page = window.pageFrame ?? proxy.frame(in: .global)
+            bar(isCompact: page.width < 620)
+                .frame(width: page.width)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .offset(x: page.minX - proxy.frame(in: .global).minX)
+        }
+        .ignoresSafeArea()
+    }
+
+    private func bar(isCompact: Bool) -> some View {
+        HStack(spacing: 10) {
+            MacTransportControls(isCompact: isCompact)
+            MacPlayerDisplay(isCompact: isCompact)
+            HStack(spacing: 4) {
+                panelToggle(.lyrics, symbol: "quote.bubble", label: "Lyrics")
+                panelToggle(.queue, symbol: "list.bullet", label: "Up Next")
+                MacVolumeButton()
+            }
+        }
+        .padding(.leading, 14)
+        .padding(.trailing, 12)
+        .frame(maxWidth: 760)
+        .frame(height: 54)
+        .glassEffect(.regular, in: .capsule)
+        .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
+        .padding(.horizontal, 20)
+        .padding(.bottom, 16)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Player"))
+    }
+
+    /// In the accent colour while the panel is open on its content.
+    private func panelToggle(_ content: MacSidePanel.Content, symbol: String, label: LocalizedStringKey) -> some View {
+        let isOn = window.isShowing(content)
+        return Button { window.toggleSidePanel(content) } label: {
+            Image(systemName: symbol)
+                .symbolVariant(isOn ? .fill : .none)
+                .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                .barButtonArea()
+        }
+        .buttonStyle(.plain)
+        .help(Text(label))
+        .accessibilityLabel(Text(label))
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
+
+private extension View {
+    /// A symbol's size and clickable area in the bar.
+    func barButtonArea() -> some View {
+        font(.system(size: 15, weight: .medium))
+            .frame(width: 32, height: 32)
+            .contentShape(.rect)
+    }
+}
+
+/// What every page of a stack needs from the window around it.
+private struct MacPageChrome: ViewModifier {
+    @Environment(MacWindowModel.self) private var window: MacWindowModel?
+
+    func body(content: Content) -> some View {
+        content
+            .navigationBarBackButtonHidden(window?.showsNowPlaying == true)
+            // Always something in the toolbar: empty, it would shrink, and the sidebar with
+            // the window's buttons would jump whenever Back comes and goes.
+            .toolbar {
+                ToolbarItem(placement: .primaryAction) {
+                    Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+                }
+                .sharedBackgroundVisibility(.hidden)
+            }
+            .safeAreaPadding(.bottom, MacPlayerBar.room)
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { window?.pageFrame = $0 }
+    }
+}
+
+extension View {
+    func macPageChrome() -> some View { modifier(MacPageChrome()) }
+}
+
+/// The volume behind its speaker, with where the sound goes.
+private struct MacVolumeButton: View {
+    @Environment(PlayerModel.self) private var player
+    @State private var isShown = false
+
+    var body: some View {
+        Button { isShown.toggle() } label: {
+            Image(systemName: MacVolumeControl.symbol(for: player.volume))
+                .contentTransition(.symbolEffect(.replace))
+                .barButtonArea()
+        }
+        .buttonStyle(.plain)
+        .help(Text("Volume"))
+        .accessibilityLabel(Text("Volume"))
+        .accessibilityValue(Text(player.volume, format: .percent.precision(.fractionLength(0))))
+        .popover(isPresented: $isShown, arrowEdge: .top) {
+            HStack(spacing: 10) {
+                MacVolumeControl(sliderWidth: 150)
+                RoutePicker()
+                    .frame(width: 26, height: 26)
+                    .help(Text("AirPlay"))
+            }
+            .padding(12)
+        }
+    }
+}
+
+/// Shuffle, previous, play/pause, next, repeat.
+struct MacTransportControls: View {
+    @Environment(PlayerModel.self) private var player
+    /// Little room: no shuffle and repeat (they stay in the Controls menu).
+    var isCompact = false
+
+    var body: some View {
+        HStack(spacing: 2) {
+            if !isCompact {
+                Button { player.toggleShuffle() } label: {
+                    Image(systemName: "shuffle")
+                        .foregroundStyle(player.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                        .frame(width: 28, height: 28)
+                }
+                .help(Text("Shuffle"))
+                .accessibilityLabel(Text("Shuffle"))
+                .accessibilityValue(player.isShuffled ? Text("On") : Text("Off"))
+            }
+
+            Button { player.previous() } label: {
+                Image(systemName: "backward.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 34, height: 28)
+            }
+            .disabled(player.current == nil)
+            .help(Text("Previous"))
+            .accessibilityLabel(Text("Previous"))
+
+            Button { player.togglePlayPause() } label: {
+                PlayPauseGlyph(size: 22)
+                    .frame(width: 36, height: 28)
+            }
+            .disabled(player.current == nil)
+            .help(player.isPlaying ? Text("Pause") : Text("Play"))
+            .accessibilityLabel(player.isPlaying ? Text("Pause") : Text("Play"))
+
+            Button { player.next() } label: {
+                Image(systemName: "forward.fill")
+                    .font(.system(size: 17, weight: .semibold))
+                    .frame(width: 34, height: 28)
+            }
+            .disabled(!player.hasNext)
+            .help(Text("Next"))
+            .accessibilityLabel(Text("Next"))
+
+            if !isCompact {
+                Button { player.cycleRepeatMode() } label: {
+                    Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                        .foregroundStyle(player.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
+                        .frame(width: 28, height: 28)
+                }
+                .help(Text("Repeat"))
+                .accessibilityLabel(Text("Repeat"))
+            }
+        }
+        .font(.system(size: 14, weight: .semibold))
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+/// The song: the cover (click for Now Playing), title over artist and album, the progress
+/// under them (times on hover), then the quality badge and the song's menu.
+struct MacPlayerDisplay: View {
+    @Environment(PlayerModel.self) private var player
+    @Environment(Library.self) private var library: Library?
+    @Environment(MacWindowModel.self) private var window: MacWindowModel?
+    @Environment(PageRouter.self) private var router: PageRouter?
+    var isCompact = false
+
+    @State private var quality: AudioQuality?
+    @State private var showsSignalPath = false
+    @State private var isHovered = false
+    @State private var dragFraction: Double?
+
+    private static let coverSide: CGFloat = 36
+
+    private var fraction: Double {
+        dragFraction ?? (player.duration > 0 ? min(max(player.elapsed / player.duration, 0), 1) : 0)
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            cover
+            VStack(alignment: .leading, spacing: 0) {
+                if let track = player.current {
+                    titles(track)
+                } else {
+                    Text("Not Playing")
+                        .font(.system(size: 12.5, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                }
+                progress
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            accessories
+        }
+        .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }
+        .accessibilityElement(children: .contain)
+        .task(id: player.current?.ratingKey) {
+            guard let track = player.current else { quality = nil; return }
+            quality = if let library { await library.audioQuality(of: track) } else { track.audioQuality }
+        }
+    }
+
+    private var cover: some View {
+        Button { window?.showsNowPlaying.toggle() } label: {
+            Group {
+                if let track = player.current {
+                    ArtworkView(path: track.artworkPath, size: 80, cornerRadius: 6)
+                } else {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                        .fill(.fill.tertiary)
+                        .overlay { Image(systemName: "music.note").foregroundStyle(.tertiary) }
+                }
+            }
+            .frame(width: Self.coverSide, height: Self.coverSide)
+            .overlay {
+                if isHovered && player.current != nil {
+                    Image(systemName: "arrow.up.left.and.arrow.down.right")
+                        .font(.system(size: 12, weight: .bold))
+                        .foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .background(.black.opacity(0.4), in: .rect(cornerRadius: 6, style: .continuous))
+                        .transition(.opacity)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .disabled(player.current == nil)
+        .help(Text("Show Now Playing"))
+        .accessibilityLabel(Text("Show Now Playing"))
+    }
+
+    /// On hover the times stand at the end of each line, in its own row: they can't run
+    /// into the text.
+    private func titles(_ track: PlexMetadata) -> some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Text(track.title)
+                .font(.system(size: 12.5, weight: .semibold))
+            HStack(spacing: 8) {
+                Text([track.artistName, track.parentTitle].compactMap(\.self).joined(separator: " — "))
+                    .font(.system(size: 11.5))
+                Spacer(minLength: 0)
+                if isHovered || dragFraction != nil {
+                    Text((fraction * player.duration).minutesSeconds + " / " + player.duration.minutesSeconds)
+                        .font(.system(size: 10, weight: .medium).monospacedDigit())
+                        .fixedSize()
+                        .transition(.opacity)
+                }
+            }
+            .foregroundStyle(.secondary)
+        }
+        .lineLimit(1)
+        .contentShape(.rect)
+        .contextMenu { trackMenu(track) }
+    }
+
+    /// The quality badge (opens the signal path) and the song's menu.
+    @ViewBuilder
+    private var accessories: some View {
+        if let track = player.current {
+            HStack(spacing: 2) {
+                if !isCompact, let quality, quality.isLossless {
+                    Button { showsSignalPath = true } label: {
+                        Image(systemName: "waveform")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 28, height: 32)
+                            .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .help(Text(quality.isHiRes ? "Hi-Res Lossless" : "Lossless"))
+                    .accessibilityLabel(Text("Shows the signal path"))
+                    .popover(isPresented: $showsSignalPath, arrowEdge: .top) {
+                        SignalPathView(quality: quality)
+                            .frame(width: 380, height: 520)
+                    }
+                }
+                Menu { trackMenu(track) } label: {
+                    Image(systemName: "ellipsis").barButtonArea()
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .accessibilityLabel(Text("More"))
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func trackMenu(_ track: PlexMetadata) -> some View {
+        if let library, let albumKey = track.parentRatingKey {
+            Button("Go to Album", systemImage: "square.stack") {
+                Task {
+                    if let album = try? await library.server.item(albumKey) {
+                        window?.showsNowPlaying = false
+                        router?.open(.item(album))
+                    }
+                }
+            }
+        }
+        if let library, let artistKey = track.grandparentRatingKey {
+            Button("Go to Artist", systemImage: "music.microphone") {
+                Task {
+                    if let artist = try? await library.server.item(artistKey) {
+                        window?.showsNowPlaying = false
+                        router?.open(.artist(ArtistPage(artist: artist, fallbackArtwork: track.artworkPath)))
+                    }
+                }
+            }
+        }
+        Divider()
+        PlaybackMenu(item: track)
+    }
+
+    /// A hairline that thickens on hover. Click or drag to seek.
+    private var progress: some View {
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(.primary.opacity(0.14))
+                Capsule().fill(.primary.opacity(isHovered ? 0.75 : 0.5))
+                    .frame(width: proxy.size.width * fraction)
+            }
+            .frame(height: isHovered ? 4 : 2)
+            .frame(maxHeight: .infinity)
+            .contentShape(.rect)
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { dragFraction = min(max($0.location.x / proxy.size.width, 0), 1) }
+                    .onEnded { _ in
+                        if let dragFraction, player.duration > 0 { player.seek(to: dragFraction * player.duration) }
+                        dragFraction = nil
+                    }
+            )
+        }
+        .frame(height: 10)
+        .disabled(player.current == nil || player.duration <= 0)
+        .accessibilityElement()
+        .accessibilityLabel(Text("Position"))
+        .accessibilityValue(Text(player.elapsed.minutesSeconds))
+    }
+}
+
+/// The app's volume: a speaker that mutes on click, and a slim slider.
+struct MacVolumeControl: View {
+    @Environment(PlayerModel.self) private var player
+    @State private var volumeBeforeMute: Double?
+    var sliderWidth: CGFloat = 84
+
+    var body: some View {
+        @Bindable var player = player
+        HStack(spacing: 6) {
+            Button {
+                if player.volume > 0 {
+                    volumeBeforeMute = player.volume
+                    player.volume = 0
+                } else {
+                    player.volume = volumeBeforeMute ?? 0.6
+                }
+            } label: {
+                Image(systemName: Self.symbol(for: player.volume))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 18)
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.secondary)
+            .help(player.volume > 0 ? Text("Mute") : Text("Unmute"))
+            .accessibilityLabel(player.volume > 0 ? Text("Mute") : Text("Unmute"))
+
+            Slider(value: $player.volume, in: 0...1)
+                .controlSize(.mini)
+                .frame(width: sliderWidth)
+                .accessibilityLabel(Text("Volume"))
+        }
+        .padding(.horizontal, 6)
+    }
+
+    static func symbol(for volume: Double) -> String {
+        switch volume {
+        case 0: "speaker.slash.fill"
+        case ..<0.34: "speaker.wave.1.fill"
+        case ..<0.67: "speaker.wave.2.fill"
+        default: "speaker.wave.3.fill"
+        }
+    }
+}
+
+/// Lyrics or Up Next, in the window's inspector.
+struct MacSidePanel: View {
+    enum Content: Hashable { case lyrics, queue }
+    @Binding var content: Content
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Picker("", selection: $content) {
+                Text("Lyrics").tag(Content.lyrics)
+                Text("Up Next").tag(Content.queue)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+
+            switch content {
+            case .lyrics: LyricsPanel()
+            case .queue: QueuePanel(isExpanded: .constant(false))
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+    }
+}
+#else
+import SwiftUI
+
+extension View {
+    /// The player floats over the pages only on the Mac.
+    func macPageChrome() -> some View { self }
+}
+#endif

@@ -150,7 +150,7 @@ struct QueueNoticeHUD: View {
 
 extension View {
     /// "…" toolbar button with the playback actions for `item` (album, playlist, artist pages).
-    /// On the Mac the toolbar is the player's: the header has the menu instead
+    /// On the Mac the toolbar only has Back: the header has the menu instead
     /// (`HeaderMoreMenu`).
     @ViewBuilder
     func playbackToolbarMenu(for item: PlexMetadata) -> some View {

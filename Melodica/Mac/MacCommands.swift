@@ -12,9 +12,6 @@ struct MacCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
-        SidebarCommands()
-        ToolbarCommands()
-
         CommandGroup(after: .appSettings) {
             Button("Personalize…") { openWindow(id: MacPersonalization.windowID) }
                 .keyboardShortcut(",", modifiers: [.command, .option])

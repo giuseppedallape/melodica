@@ -312,7 +312,7 @@ private struct PlayerChrome: ViewModifier {
                     .navigationTransition(.zoom(sourceID: "nowPlaying", in: playerZoom))
             }
             #endif
-            // On the Mac the player is in the toolbar (`MacRootView`); only the HUD is shared.
+            // On the Mac the player is a bar of its own (`MacPlayerBar`); only the HUD is shared.
             .overlay { noticeHUD }
             .presentsStudio()
             // Widgets: an album, an artist, or the player.

@@ -4,7 +4,7 @@ import PlexKit
 
 /// Now Playing over the whole window, like Music's full-screen player: the cover large
 /// over a slowly drifting blur of itself, the controls under it, and the lyrics (or
-/// Up Next) beside it. Escape or the cover in the toolbar closes it.
+/// Up Next) beside it. Escape or its button closes it.
 struct MacNowPlayingView: View {
     @Environment(PlayerModel.self) private var player
     @Environment(Library.self) private var library: Library?

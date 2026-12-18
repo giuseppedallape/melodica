@@ -183,7 +183,7 @@ struct NothingMatches: View {
 
 extension View {
     /// The options menu where a list's page keeps its buttons: the navigation bar on the
-    /// iPhone and iPad; the Mac's toolbar is the player's, so it sits by the title there.
+    /// iPhone and iPad; the Mac's toolbar only has Back, so it sits by the title there.
     func libraryOptions<Menu: View>(@ViewBuilder _ menu: () -> Menu) -> some View {
         #if os(iOS)
         toolbar {

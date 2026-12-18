@@ -83,15 +83,15 @@ extension View {
             .environment(\.openPage, context.openPage)
             .detectsWideLayout()
             #if os(macOS)
-            // The toolbar is the player's; pages show their title large in the content.
+            // The toolbar only has Back; pages show their title large in the content.
             .toolbar(removing: .title)
             #endif
-            .macPlayerToolbar()
+            .macPageChrome()
     }
 }
 
 /// A page's large title at the top of its content, as in Music on the Mac (where the
-/// toolbar has the player instead). Nothing elsewhere: iOS shows it in the bar.
+/// toolbar only has Back). Nothing elsewhere: iOS shows it in the bar.
 struct PageTitle: View {
     let title: LocalizedStringKey
 

@@ -42,7 +42,7 @@ private struct PlexDetail: View {
             }
         }
         #if os(macOS)
-        // The page shows its own big title; the toolbar has the player instead.
+        // The page shows its own big title; the toolbar only has Back.
         .toolbar(removing: .title)
         #endif
     }

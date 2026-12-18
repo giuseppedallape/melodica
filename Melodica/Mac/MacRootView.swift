@@ -21,23 +21,19 @@ final class MacWindowModel {
     var searchText = ""
     var isSearchFocused = false
 
+    /// Where the page is, between the sidebar and the side panel: the player floats over
+    /// it. In the window's coordinates.
+    var pageFrame: CGRect?
+
     var isSidePanelShown = false
     var sideContent = MacSidePanel.Content.lyrics
     var showsNowPlaying = false
 
     /// The colours of the tinted pages on screen, the last opened at the end.
     private var washes: [(id: UUID, palette: ArtworkPalette)] = []
-    /// The tinted pages scrolled down, their content under the toolbar.
-    private var scrolled: Set<UUID> = []
 
     /// The page's colour, for what stands beside it. None on the plain pages.
     var pagePalette: ArtworkPalette? { washes.last?.palette }
-
-    var isTintedPageAtTop: Bool { washes.last.map { !scrolled.contains($0.id) } ?? false }
-
-    func setScrolled(_ isScrolled: Bool, for id: UUID) {
-        if isScrolled { scrolled.insert(id) } else { scrolled.remove(id) }
-    }
 
     func showWash(_ palette: ArtworkPalette, for id: UUID) {
         if let index = washes.firstIndex(where: { $0.id == id }) {
@@ -49,7 +45,6 @@ final class MacWindowModel {
 
     func removeWash(for id: UUID) {
         washes.removeAll { $0.id == id }
-        scrolled.remove(id)
     }
 
     var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -75,36 +70,45 @@ extension FocusedValues {
 }
 
 /// The Mac app, as Music on the Mac: a sidebar with the library and every playlist,
-/// the search at its top, the player in the toolbar, lyrics and Up Next in an inspector,
-/// and a full-window Now Playing.
+/// the search at its top, the player floating over the page, lyrics and Up Next in an
+/// inspector, and a full-window Now Playing.
 struct MacRootView: View {
     @Environment(Library.self) private var library
     @State private var window = MacWindowModel()
+    /// Opens pages from outside the stacks: the player's bar and the widgets.
+    @State private var router = PageRouter()
     @State private var playlists: [PlexMetadata] = []
-    @State private var columns = NavigationSplitViewVisibility.all
 
     var body: some View {
         @Bindable var window = window
         ZStack {
-            NavigationSplitView(columnVisibility: $columns) {
+            NavigationSplitView(columnVisibility: .constant(.all)) {
                 MacSidebar(selection: $window.destination, playlists: playlists)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
-                    // Over Now Playing the sidebar's button has nothing to show or hide.
-                    // Never behind an `if`: the library would start over, its pages lost.
-                    .toolbar(removing: window.showsNowPlaying ? .sidebarToggle : nil)
+                    // Always there: it is how one moves around the app.
+                    .toolbar(removing: .sidebarToggle)
+                    .background { KeepsSidebarOpen() }
             } detail: {
                 detail
-                    .inspector(isPresented: $window.isSidePanelShown) {
-                        MacSidePanel(content: $window.sideContent)
-                            .inspectorColumnWidth(min: 300, ideal: 350, max: 480)
-                    }
+                    .navigationSplitViewColumnWidth(min: 540, ideal: 900)
             }
+            // Before the inspector: after it, a second field would show in the toolbar.
             .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
+            // Around the split view, not in it: a page pushed there covers all its column.
+            .inspector(isPresented: $window.isSidePanelShown) {
+                MacSidePanel(content: $window.sideContent)
+                    .inspectorColumnWidth(min: 300, ideal: 350, max: 480)
+            }
             // Under Now Playing, the library is out of reach for VoiceOver too.
             .accessibilityHidden(window.showsNowPlaying)
-            // Nor at the top of a tinted page: behind another window the system paints a
-            // strip there, which cuts the page's colour. Scrolled, the strip is needed.
-            .toolbarBackgroundVisibility(window.showsNowPlaying || window.isTintedPageAtTop ? .hidden : .automatic, for: .windowToolbar)
+            // Behind another window the system would also paint a strip there, cutting the
+            // page's colour.
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+
+            if !window.showsNowPlaying {
+                MacPlayerBar()
+                    .transition(.opacity)
+            }
 
             if window.showsNowPlaying {
                 MacNowPlayingView()
@@ -115,8 +119,11 @@ struct MacRootView: View {
         .playerChrome()
         .connectsPlayback()
         .environment(window)
+        .environment(router)
         .focusedSceneValue(\.macWindow, window)
-        .frame(minWidth: 900, minHeight: 580)
+        // With the side panel the window grows if needed: the page keeps room for its
+        // header, and for the player over it.
+        .frame(minWidth: window.isSidePanelShown ? 1140 : 900, minHeight: 580)
         // Per library: a new connection (or server) brings its own list.
         .task(id: ObjectIdentifier(library)) {
             playlists = (try? await library.server.playlists()) ?? []
@@ -449,6 +456,34 @@ private struct SidebarIcon: View {
                 .foregroundStyle(.white)
                 .frame(width: tile.side, height: tile.side)
                 .background(color.gradient, in: .rect(cornerRadius: tile.side / 4, style: .continuous))
+        }
+    }
+}
+
+/// Dragging its edge all the way would still close the sidebar, with nothing left to
+/// bring it back: SwiftUI has no switch for that, the split view underneath does.
+private struct KeepsSidebarOpen: NSViewRepresentable {
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ view: NSView, context: Context) {}
+
+    private final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            DispatchQueue.main.async { [weak self] in self?.lock() }
+        }
+
+        private func lock() {
+            var view = superview
+            while let current = view {
+                if let split = current as? NSSplitView,
+                   let item = (split.delegate as? NSSplitViewController)?.splitViewItems.first {
+                    item.canCollapse = false
+                    item.canCollapseFromWindowResize = false
+                    item.isCollapsed = false
+                    return
+                }
+                view = current.superview
+            }
         }
     }
 }

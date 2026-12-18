@@ -91,7 +91,7 @@ struct SongsTable: View {
         let rows = sorted
         VStack(spacing: 0) {
             #if os(macOS)
-            // Title and buttons above the columns: the toolbar is the player's.
+            // Title and buttons above the columns: the toolbar only has Back.
             HStack(alignment: .firstTextBaseline) {
                 PageTitle(title)
                     .fixedSize()

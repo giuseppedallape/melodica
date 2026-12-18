@@ -64,9 +64,6 @@ struct SharesPageWash: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onScrollGeometryChange(for: Bool.self) { $0.contentOffset.y + $0.contentInsets.top > 2 } action: { _, isScrolled in
-                window?.setScrolled(isScrolled, for: id)
-            }
             .onAppear { window?.showWash(palette, for: id) }
             .onChange(of: palette) { window?.showWash(palette, for: id) }
             .onDisappear { window?.removeWash(for: id) }
