@@ -9,7 +9,9 @@ private struct MacPlayerToolbar: ViewModifier {
     @Environment(MacWindowModel.self) private var window: MacWindowModel?
 
     func body(content: Content) -> some View {
-        content.toolbar {
+        content
+        .navigationBarBackButtonHidden(window?.showsNowPlaying == true)
+        .toolbar {
             // Now Playing has the controls itself; hiding the whole toolbar instead
             // would take the window's buttons away with it.
             if window?.showsNowPlaying != true {

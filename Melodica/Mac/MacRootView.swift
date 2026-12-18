@@ -60,6 +60,9 @@ struct MacRootView: View {
             NavigationSplitView(columnVisibility: $columns) {
                 MacSidebar(selection: $window.destination, playlists: playlists)
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+                    // Over Now Playing the sidebar's button has nothing to show or hide.
+                    // Never behind an `if`: the library would start over, its pages lost.
+                    .toolbar(removing: window.showsNowPlaying ? .sidebarToggle : nil)
             } detail: {
                 detail
                     .inspector(isPresented: $window.isSidePanelShown) {
@@ -72,7 +75,6 @@ struct MacRootView: View {
             .accessibilityHidden(window.showsNowPlaying)
             // Now Playing has the controls itself: the toolbar's player would repeat them.
             .toolbarBackgroundVisibility(window.showsNowPlaying ? .hidden : .automatic, for: .windowToolbar)
-            .modifier(HidesSidebarToggle(isOn: window.showsNowPlaying))
 
             if window.showsNowPlaying {
                 MacNowPlayingView()
@@ -222,19 +224,6 @@ private struct MacSidebar: View {
         case .small: 16
         case .medium: 20
         case .large: 26
-        }
-    }
-}
-
-/// Over Now Playing the sidebar's button has nothing to show or hide.
-private struct HidesSidebarToggle: ViewModifier {
-    let isOn: Bool
-
-    func body(content: Content) -> some View {
-        if isOn {
-            content.toolbar(removing: .sidebarToggle)
-        } else {
-            content
         }
     }
 }

@@ -105,7 +105,7 @@ struct DetailHeader<Subtitle: View, Info: View, Buttons: View>: View {
         }
         #if os(macOS)
         .padding(.top, 24)
-        .padding(.bottom, 16)
+        .padding(.bottom, 26) // The shadow's room: a Mac list cuts its rows at their edge.
         #else
         .padding(.top, 12)
         #endif
@@ -113,7 +113,11 @@ struct DetailHeader<Subtitle: View, Info: View, Buttons: View>: View {
 
     private var cover: some View {
         ArtworkView(path: artworkPath, size: 600, cornerRadius: 12)
+            #if os(macOS)
+            .shadow(color: .black.opacity(0.28), radius: 12, y: 6)
+            #else
             .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
+            #endif
     }
 
     #if os(macOS)

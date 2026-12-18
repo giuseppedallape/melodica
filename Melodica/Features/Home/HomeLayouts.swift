@@ -584,6 +584,7 @@ private struct MosaicLayout: View {
 
 /// Numbered rows in pages of four, the top three numbers in the accent colour.
 private struct ChartLayout: View {
+    @Environment(\.displayScale) private var displayScale
     let items: [PlexMetadata]
     let context: String
     let note: (PlexMetadata) -> Text?
@@ -638,7 +639,8 @@ private struct ChartLayout: View {
         }
         .frame(maxHeight: .infinity)
         .overlay(alignment: .bottom) {
-            Divider().padding(.leading, 90)
+            // Drawn by hand: on the Mac a Divider in here stands upright, through the titles.
+            Rectangle().fill(.separator).frame(height: 1 / displayScale).padding(.leading, 90)
         }
         .contentShape(.rect)
     }
