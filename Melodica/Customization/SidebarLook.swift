@@ -3,12 +3,19 @@ import SwiftUI
 /// The Mac's sidebar, the user's way: which sections of the library it lists and in
 /// what order, how its icons look, how big its rows are.
 nonisolated struct SidebarLook: Codable, Equatable {
+    /// 2: grey icons, and the lists Home already has left out. Looks saved before take
+    /// both once; the user's order and sizes stay.
+    private static let current = 2
+
+    private var version = Self.current
     /// Every section, in the user's order (new ones join at the end).
     var order: [SidebarItem] = SidebarItem.allCases
     var hidden: [SidebarItem] = SidebarItem.hiddenByDefault
-    var icons = SidebarIcons.accent
+    var icons = SidebarIcons.monochrome
     var rowSize = SidebarRowStyle.medium
     var showsPlaylistArtwork = true
+    /// The pinned items (or the last albums played, until there are any).
+    var showsPins = true
 
     init() {}
 
@@ -25,6 +32,11 @@ nonisolated struct SidebarLook: Codable, Equatable {
         icons = value(.icons, base.icons)
         rowSize = value(.rowSize, base.rowSize)
         showsPlaylistArtwork = value(.showsPlaylistArtwork, base.showsPlaylistArtwork)
+        showsPins = value(.showsPins, base.showsPins)
+        if value(.version, 1) < Self.current {
+            icons = base.icons
+            hidden += base.hidden.filter { !hidden.contains($0) }
+        }
     }
 
     /// Every section once, in order: the saved ones first, then any added since.
@@ -58,7 +70,7 @@ nonisolated enum SidebarItem: String, Codable, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    static let hiddenByDefault: [SidebarItem] = [.mostPlayed, .decades, .rediscover, .neverPlayed]
+    static let hiddenByDefault: [SidebarItem] = [.recentlyAdded, .recentlyPlayed, .mostPlayed, .decades, .rediscover, .neverPlayed]
 
     var title: LocalizedStringKey {
         switch self {
@@ -114,10 +126,10 @@ nonisolated enum SidebarItem: String, Codable, CaseIterable, Identifiable {
 }
 
 nonisolated enum SidebarIcons: String, LookOption {
+    /// Grey: only the selected row stands out, in the accent colour.
+    case monochrome
     /// In the app's accent colour, as Music.
     case accent
-    /// Grey, as Finder and Mail: only the selected row stands out.
-    case monochrome
     /// Each section its own colour.
     case colorful
     /// White symbols on coloured squares, as System Settings.

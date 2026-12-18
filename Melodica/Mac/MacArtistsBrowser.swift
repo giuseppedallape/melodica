@@ -20,6 +20,7 @@ struct MacArtistsBrowser: View {
             HStack(spacing: 0) {
                 column(artists)
                     .frame(width: 250)
+                    .background(alignment: .top) { MacWindowWash() }
                 Divider()
                 detail(all)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -124,6 +124,7 @@ private struct MacSidebarSettings: View {
                 OptionRow(title: "Icons", selection: $settings.look.sidebar.icons)
                 OptionRow(title: "Size", selection: $settings.look.sidebar.rowSize)
                 Toggle("Playlist Covers", isOn: $settings.look.sidebar.showsPlaylistArtwork)
+                Toggle("Pinned Items", isOn: $settings.look.sidebar.showsPins)
             }
             Section {
                 List {

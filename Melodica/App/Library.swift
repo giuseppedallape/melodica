@@ -9,6 +9,8 @@ final class Library {
     let connection: PlexConnection?
     /// What Home's components show, shared with their previews in Settings.
     let home: HomeFeed
+    /// The Mac sidebar's pinned items.
+    let pins: SidebarPins
 
     @ObservationIgnored var qualityCache: [String: AudioQuality] = [:]
     @ObservationIgnored var lyricsCache: [String: Lyrics] = [:]
@@ -22,6 +24,7 @@ final class Library {
         self.server = server
         self.connection = connection
         self.home = HomeFeed(server: server)
+        self.pins = SidebarPins(serverID: server.id, libraryID: server.libraryID)
     }
 
     var connectionKind: LocalizedStringKey? {

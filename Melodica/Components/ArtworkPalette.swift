@@ -284,17 +284,12 @@ private struct ArtworkTint: ViewModifier {
     func body(content: Content) -> some View {
         #if os(macOS)
         // On the Mac the page keeps the window's colours: the cover's colour washes down
-        // from the top of the page and fades into it, without reaching under the sidebar.
+        // from the top of the page and fades into it. The sidebar paints the same wash.
         content
             .scrollContentBackground(.hidden)
-            .background(alignment: .top) {
-                LinearGradient(gradient: .fade(to: palette.backgroundColor, opacity: 0.55, reversed: true),
-                               startPoint: .top, endPoint: .bottom)
-                .frame(height: 520)
-                .ignoresSafeArea(edges: .top)
-                .allowsHitTesting(false)
-            }
+            .background(alignment: .top) { MacPageWash(palette: palette) }
             .animation(.easeInOut(duration: 0.4), value: palette)
+            .modifier(SharesPageWash(palette: palette))
         #else
         let scheme: ColorScheme = palette.isLight ? .light : .dark
         content

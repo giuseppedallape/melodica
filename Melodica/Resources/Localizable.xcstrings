@@ -5427,6 +5427,46 @@
           }
         }
       }
+    },
+    "Pinned" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissati"
+          }
+        }
+      }
+    },
+    "Pinned Items" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elementi fissati"
+          }
+        }
+      }
+    },
+    "Pin to Sidebar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fissa nella barra laterale"
+          }
+        }
+      }
+    },
+    "Unpin from Sidebar" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Togli dalla barra laterale"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

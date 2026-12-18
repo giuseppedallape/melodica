@@ -9,6 +9,8 @@ enum MacDestination: Hashable {
     case section(SidebarItem)
     case playlist(PlexMetadata)
     case album(PlexMetadata)
+    /// From the sidebar's own section: not `.playlist`, or its row there would light up too.
+    case pinned(PlexMetadata)
 }
 
 /// The main window's state that the menus act on too: what's shown, the search, and
@@ -22,6 +24,24 @@ final class MacWindowModel {
     var isSidePanelShown = false
     var sideContent = MacSidePanel.Content.lyrics
     var showsNowPlaying = false
+
+    /// The colours of the tinted pages on screen, the last opened at the end.
+    private var washes: [(id: UUID, palette: ArtworkPalette)] = []
+
+    /// The page's colour, for what stands beside it. None on the plain pages.
+    var pagePalette: ArtworkPalette? { washes.last?.palette }
+
+    func showWash(_ palette: ArtworkPalette, for id: UUID) {
+        if let index = washes.firstIndex(where: { $0.id == id }) {
+            washes[index].palette = palette
+        } else {
+            washes.append((id, palette))
+        }
+    }
+
+    func removeWash(for id: UUID) {
+        washes.removeAll { $0.id == id }
+    }
 
     var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -90,6 +110,7 @@ struct MacRootView: View {
         // Per library: a new connection (or server) brings its own list.
         .task(id: ObjectIdentifier(library)) {
             playlists = (try? await library.server.playlists()) ?? []
+            await library.pins.refresh(from: library.server, playlists: playlists)
         }
         // Typing a search leaves whatever page was open; clearing it goes back there.
         .onChange(of: window.destination) {
@@ -112,6 +133,18 @@ struct MacRootView: View {
             case .album(let album):
                 PlexStack { AlbumDetailView(album: album).toolbar(removing: .title) }
                     .id(album.ratingKey)
+            case .pinned(let item):
+                PlexStack {
+                    Group {
+                        switch item.kind {
+                        case .artist: ArtistDetailView(artist: item)
+                        case .playlist: PlaylistDetailView(playlist: item)
+                        default: AlbumDetailView(album: item)
+                        }
+                    }
+                    .toolbar(removing: .title)
+                }
+                .id(window.destination)
             }
         }
     }
@@ -135,10 +168,12 @@ struct MacRootView: View {
     }
 }
 
-/// The library's sections and every playlist, as Music's sidebar, the user's way:
+/// The library's sections, what the user pinned and every playlist, the user's way:
 /// sections shown and ordered as chosen (Edit on the Library header, or Personalize ▸
 /// Sidebar), icons in the chosen style.
 private struct MacSidebar: View {
+    @Environment(Library.self) private var library
+    @Environment(PlayerModel.self) private var player
     @Environment(AppSettings.self) private var settings
     @Environment(\.openWindow) private var openWindow
     @Binding var selection: MacDestination?
@@ -146,13 +181,15 @@ private struct MacSidebar: View {
 
     @AppStorage("sidebar.libraryExpanded") private var libraryExpanded = true
     @AppStorage("sidebar.playlistsExpanded") private var playlistsExpanded = true
+    @AppStorage("sidebar.pinsExpanded") private var pinsExpanded = true
     @State private var isEditing = false
+    @State private var recents: [PlexMetadata] = []
 
     var body: some View {
         @Bindable var settings = settings
         let look = settings.look.sidebar
         List(selection: $selection) {
-            SidebarRow(title: "Home", systemImage: "house", color: .red, icons: look.icons)
+            SidebarRow(title: "Home", systemImage: "house", color: .red, icons: look.icons, isSelected: selection == .home)
                 .tag(MacDestination.home)
 
             Section(isExpanded: $libraryExpanded) {
@@ -170,7 +207,7 @@ private struct MacSidebar: View {
                     .onMove { settings.look.sidebar.move(fromOffsets: $0, toOffset: $1) }
                 } else {
                     ForEach(look.shown) { item in
-                        SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons)
+                        SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons, isSelected: selection == .section(item))
                             .tag(MacDestination.section(item))
                             .contextMenu {
                                 Button("Hide from Sidebar", systemImage: "eye.slash") {
@@ -187,8 +224,10 @@ private struct MacSidebar: View {
                 }
             }
 
+            if look.showsPins { pins }
+
             Section(isExpanded: $playlistsExpanded) {
-                SidebarRow(title: "All Playlists", systemImage: "music.note.list", color: .pink, icons: look.icons)
+                SidebarRow(title: "All Playlists", systemImage: "music.note.list", color: .pink, icons: look.icons, isSelected: selection == .playlists)
                     .tag(MacDestination.playlists)
                 ForEach(playlists) { playlist in
                     Label {
@@ -205,16 +244,50 @@ private struct MacSidebar: View {
                     .contextMenu { PlaybackMenu(item: playlist) }
                 }
             } header: {
-                Text("Playlists")
+                Text("Playlists").foregroundStyle(Color.primary.opacity(0.6))
             }
         }
         .listStyle(.sidebar)
+        // One surface with the page: its background, and the colour that washes over it.
+        .scrollContentBackground(.hidden)
+        .background(alignment: .top) { MacWindowWash(isSidebar: true) }
+        .task(id: RecentsID(library: ObjectIdentifier(library), album: player.current?.parentRatingKey)) {
+            // A moment for the server to count the album just started.
+            if !recents.isEmpty { try? await Task.sleep(for: .seconds(20)) }
+            guard !Task.isCancelled,
+                  let albums = try? await library.server.albums(.recentlyPlayed, limit: 5) else { return }
+            withAnimation(.smooth) { recents = albums }
+        }
         .environment(\.sidebarRowSize, look.rowSize.system)
         .animation(.smooth, value: look)
         .contextMenu {
             Button("Edit Sidebar", systemImage: "pencil") { isEditing = true }
             Button("Personalize Sidebar…", systemImage: "paintbrush") {
                 openWindow(id: MacPersonalization.windowID)
+            }
+        }
+    }
+
+    private struct RecentsID: Equatable {
+        let library: ObjectIdentifier
+        let album: String?
+    }
+
+    /// The pinned items; until there are any, the last albums played, a click from being
+    /// pinned.
+    @ViewBuilder
+    private var pins: some View {
+        let pinned = library.pins.items
+        if !pinned.isEmpty || !recents.isEmpty {
+            Section(isExpanded: $pinsExpanded) {
+                if pinned.isEmpty {
+                    ForEach(recents) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0), offersPin: true) }
+                } else {
+                    ForEach(pinned) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0)) }
+                        .onMove { library.pins.move(fromOffsets: $0, toOffset: $1) }
+                }
+            } header: {
+                Text(pinned.isEmpty ? "Recently Played" : "Pinned").foregroundStyle(Color.primary.opacity(0.6))
             }
         }
     }
@@ -238,7 +311,7 @@ private struct SidebarHeader: View {
 
     var body: some View {
         HStack {
-            Text(title)
+            Text(title).foregroundStyle(Color.primary.opacity(0.6))
             Spacer()
             if isHovered || isEditing {
                 Button(isEditing ? "Done" : "Edit", action: toggle)
@@ -252,14 +325,87 @@ private struct SidebarHeader: View {
     }
 }
 
+/// An album, artist or playlist with its cover, its title and whose it is.
+private struct SidebarItemRow: View {
+    @Environment(Library.self) private var library
+    @Environment(\.sidebarRowSize) private var rowSize
+    let item: PlexMetadata
+    let isSelected: Bool
+    var offersPin = false
+
+    @State private var isHovered = false
+
+    private var side: CGFloat {
+        switch rowSize {
+        case .small: 26
+        case .large: 38
+        default: 32
+        }
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            ArtworkView(path: item.artworkPath, size: 64, cornerRadius: 5, isCircle: item.isArtist)
+                .frame(width: side, height: side)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(item.title)
+                    .fontWeight(isSelected ? .semibold : .regular)
+                if let subtitle = item.cardSubtitle {
+                    Text(subtitle)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            if offersPin && isHovered {
+                Button("Pin to Sidebar", systemImage: "pin") {
+                    withAnimation(.smooth) { library.pins.toggle(item) }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .help(Text("Pin to Sidebar"))
+            }
+        }
+        .padding(.vertical, 2)
+        .contentShape(.rect)
+        .onHover { isHovered = $0 }
+        .accessibilityElement(children: .combine)
+        .tag(MacDestination.pinned(item))
+        .contextMenu { PlaybackMenu(item: item) }
+    }
+}
+
 /// A section's row with its icon in the chosen style.
 struct SidebarRow: View {
     let title: LocalizedStringKey
     let systemImage: String
     let color: Color
     let icons: SidebarIcons
+    var isSelected = false
+
+    var body: some View {
+        Label {
+            Text(title)
+                .fontWeight(isSelected ? .semibold : .regular)
+        } icon: {
+            SidebarIcon(systemImage: systemImage, color: color, icons: icons, isSelected: isSelected)
+        }
+    }
+}
+
+/// Its own view: what the list says about a row's background is known only inside the row.
+private struct SidebarIcon: View {
+    let systemImage: String
+    let color: Color
+    let icons: SidebarIcons
+    let isSelected: Bool
 
     @Environment(\.sidebarRowSize) private var rowSize
+    @Environment(\.backgroundProminence) private var prominence
+
+    private var isFilled: Bool { prominence == .increased }
 
     private var tile: (side: CGFloat, font: CGFloat) {
         switch rowSize {
@@ -270,28 +416,29 @@ struct SidebarRow: View {
     }
 
     var body: some View {
-        Label {
-            Text(title)
-        } icon: {
-            switch icons {
-            case .accent:
-                Image(systemName: systemImage)
-                    .foregroundStyle(.tint)
-            case .monochrome:
-                Image(systemName: systemImage)
-                    .foregroundStyle(.secondary)
-            case .colorful:
-                Image(systemName: systemImage)
-                    .symbolVariant(.fill)
-                    .foregroundStyle(color)
-            case .tiles:
-                Image(systemName: systemImage)
-                    .symbolVariant(.fill)
-                    .font(.system(size: tile.font, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .frame(width: tile.side, height: tile.side)
-                    .background(color.gradient, in: .rect(cornerRadius: tile.side / 4, style: .continuous))
-            }
+        switch icons {
+        // On the row in use, filled with the accent colour, coloured icons would vanish.
+        case .accent where isFilled, .monochrome where isFilled, .colorful where isFilled:
+            Image(systemName: systemImage)
+                .symbolVariant(icons == .colorful ? .fill : .none)
+                .foregroundStyle(.white)
+        case .accent:
+            Image(systemName: systemImage)
+                .foregroundStyle(.tint)
+        case .monochrome:
+            Image(systemName: systemImage)
+                .foregroundStyle(isSelected ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        case .colorful:
+            Image(systemName: systemImage)
+                .symbolVariant(.fill)
+                .foregroundStyle(color)
+        case .tiles:
+            Image(systemName: systemImage)
+                .symbolVariant(.fill)
+                .font(.system(size: tile.font, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: tile.side, height: tile.side)
+                .background(color.gradient, in: .rect(cornerRadius: tile.side / 4, style: .continuous))
         }
     }
 }

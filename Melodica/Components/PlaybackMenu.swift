@@ -64,6 +64,15 @@ struct PlaybackMenu: View {
                 }
             }
         }
+        #if os(macOS)
+        if let library, SidebarPins.canPin(item) {
+            Divider()
+            let pinned = library.pins.contains(item)
+            Button(pinned ? "Unpin from Sidebar" : "Pin to Sidebar", systemImage: pinned ? "pin.slash" : "pin") {
+                withAnimation(.smooth) { library.pins.toggle(item) }
+            }
+        }
+        #endif
         if let studio, item.kind == .track || item.kind == .album {
             Divider()
             Button("Create Wallpaper…", systemImage: "photo.badge.plus") { studio.item = item }

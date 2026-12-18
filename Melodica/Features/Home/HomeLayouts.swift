@@ -352,7 +352,7 @@ private struct CoverFlowLayout: View {
             #if os(macOS)
             // Tilted covers may grow above and below, not past the page's sides:
             // the first one would slide under the sidebar.
-            .mask { Rectangle().padding(.vertical, -80) }
+            .shelfEdges(vertical: 80)
             #endif
             // The tilted covers grow past their frame: room so they don't cover the title.
             .padding(.top, 22)
