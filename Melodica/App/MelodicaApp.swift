@@ -15,6 +15,9 @@ struct MelodicaApp: App {
     #endif
 
     init() {
+        #if os(macOS)
+        Self.keepsSidebarFlush()
+        #endif
         let app = AppModel()
         let player = PlayerModel()
         let settings = AppSettings()
@@ -46,6 +49,17 @@ struct MelodicaApp: App {
         MacAppDelegate.player = player
         #endif
     }
+
+    #if os(macOS)
+    /// macOS 26 lifts every sidebar into an inset glass panel, macOS 27 sets it back flush
+    /// with the window: ours is drawn as one surface with the page, so flush on both.
+    /// AppKit's own switch, undocumented and read only by macOS 26; before any window.
+    private static func keepsSidebarFlush() {
+        if #unavailable(macOS 27) {
+            UserDefaults.standard.set(false, forKey: "NSSplitViewItemSidebarDefaultsToFloatingAppearance")
+        }
+    }
+    #endif
 
     var body: some Scene {
         #if os(macOS)
