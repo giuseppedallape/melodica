@@ -12,7 +12,7 @@ designed in the spirit of Apple Music: for iPhone, iPad, Mac and Apple Watch.
 ![Platforms](https://img.shields.io/badge/platforms-iOS%20·%20iPadOS%20·%20macOS%20·%20watchOS%2026-black)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI%20·%20Liquid%20Glass-0A84FF)
-![Languages](https://img.shields.io/badge/languages-English%20·%20Italiano-lightgrey)
+![Languages](https://img.shields.io/badge/languages-10-lightgrey)
 
 </div>
 
@@ -149,7 +149,8 @@ The Mac app is getting a proper redesign; see the [roadmap](#roadmap).
 - [ ] 🚗 CarPlay
 - [ ] 🔍 Search with filters and recent searches, on every server
 - [ ] 🧱 Split `PlexKit` into modules: a shared core plus Plex, Jellyfin and Subsonic
-- [ ] 🌍 More languages
+- [x] 🌍 Ten languages
+- [ ] 🌍 Russian, Korean, Swedish and Turkish
 - [ ] 🧪 TestFlight beta
 
 **Not planned for now:** radio and "sonic" mixes, Last.fm scrobbling, an equalizer.
@@ -183,7 +184,7 @@ Melodica/            The app: one multiplatform SwiftUI target (iPhone, iPad, Ma
 ├─ Features/         Screens: Onboarding, Home, Library, Search, Now Playing, Settings
 ├─ Customization/    Themes, Home components, library layouts
 ├─ Mac/              Mac window, toolbar player, MiniPlayer
-└─ Resources/        Icon, assets, String Catalogs (English + Italian)
+└─ Resources/        Icon, assets, String Catalogs (10 languages)
 MelodicaWatch/       Apple Watch app: player, library, downloads
 MelodicaWidgets/     Widgets and Control Center controls
 Shared/              Data shared with the widgets through the App Group
@@ -217,8 +218,9 @@ explains the design.
 ## Localization
 
 All strings are in String Catalogs (`Localizable.xcstrings`, one each for the app, the widgets
-and the Watch). Melodica speaks **English** and **Italian**. To add a language, open the project's
-**Info ▸ Localizations**, and Xcode lists every string to translate.
+and the Watch). Melodica speaks **English**, **Italian**, **Spanish**, **French**, **German**,
+**Brazilian Portuguese**, **Dutch**, **Japanese**, **Simplified Chinese** and **Polish**. To add a
+language, open the project's **Info ▸ Localizations**, and Xcode lists every string to translate.
 
 ## Acknowledgements
 

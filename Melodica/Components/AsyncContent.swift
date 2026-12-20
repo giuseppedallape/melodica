@@ -5,9 +5,9 @@ struct AsyncContent<Value, Content: View>: View {
     private let load: () async throws -> Value
     private let content: (Value) -> Content
 
-    @State private var state: State = .loading
+    @State private var state: Phase = .loading
 
-    private enum State {
+    private enum Phase {
         case loading
         case loaded(Value)
         case failed(String)

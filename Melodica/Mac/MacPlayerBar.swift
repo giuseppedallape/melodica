@@ -298,7 +298,6 @@ struct MacPlayerDisplay: View {
                     .accessibilityLabel(Text("Shows the signal path"))
                     .popover(isPresented: $showsSignalPath, arrowEdge: .top) {
                         SignalPathView(quality: quality)
-                            .frame(width: 380, height: 520)
                     }
                 }
                 Menu { trackMenu(track) } label: {

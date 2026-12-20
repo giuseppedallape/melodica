@@ -13,6 +13,14 @@ struct SignalPathView: View {
     @State private var route = OutputRoute.current()
 
     var body: some View {
+        #if os(macOS)
+        macBody
+        #else
+        listBody
+        #endif
+    }
+
+    private var listBody: some View {
         NavigationStack {
             List {
                 Section("Source") {
@@ -70,6 +78,107 @@ struct SignalPathView: View {
         }
         #endif
     }
+
+
+    // MARK: Mac
+
+    #if os(macOS)
+    private struct Stage: Identifiable {
+        let id: Int
+        let symbol: String
+        let heading: LocalizedStringKey
+        let title: Text
+        let detail: Text?
+        let tint: Color
+    }
+
+    /// The signal's journey, in order: where it starts, what's done to it, where it ends.
+    private var stages: [Stage] {
+        var list: [(String, LocalizedStringKey, Text, Text?, Color)] = []
+        list.append(("doc.waveform", "Source", sourceTitle, sourceDetail, .secondary))
+        if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
+            list.append(("arrow.triangle.2.circlepath", "Server", Text("Converted"), Text("MP3 · \(bitrate) kbps"), .orange))
+        } else {
+            list.append(("checkmark.seal", "Decoding", Text("Lossless"), Text("Nothing converted"), .green))
+        }
+        if let gain = player.currentAppliedGain {
+            list.append(("speaker.wave.2", "Level", Text("Volume normalized"),
+                         Text(gain.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always())) + " dB"), .orange))
+        }
+        if let output = player.outputFormat, output.sampleRate != player.hardwareSampleRate, player.hardwareSampleRate > 0 {
+            list.append(("waveform.path", "Sample rate", Text("Resampled"),
+                         Text("\(kHz(output.sampleRate)) → \(kHz(player.hardwareSampleRate))"), .orange))
+        }
+        let rate = player.hardwareSampleRate > 0 ? Text(kHz(player.hardwareSampleRate)) : nil
+        list.append((route.symbol, "Output", Text(route.name), rate, route.isLossy ? .orange : .secondary))
+        return list.enumerated().map { Stage(id: $0.offset, symbol: $0.element.0, heading: $0.element.1, title: $0.element.2, detail: $0.element.3, tint: $0.element.4) }
+    }
+
+    private var macBody: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .top, spacing: 10) {
+                Image(systemName: verdict.isPerfect ? "checkmark.circle.fill" : "info.circle.fill")
+                    .font(.system(size: 22))
+                    .foregroundStyle(verdict.isPerfect ? Color.green : Color.secondary)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(verdict.title).font(.headline)
+                    Text(verdict.detail)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(16)
+
+            Divider()
+
+            VStack(alignment: .leading, spacing: 0) {
+                let all = stages
+                ForEach(all) { stage in
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(spacing: 0) {
+                            Image(systemName: stage.symbol)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(stage.tint)
+                                .frame(width: 28, height: 28)
+                                .background(stage.tint.opacity(0.14), in: .circle)
+                            if stage.id < all.count - 1 {
+                                Rectangle()
+                                    .fill(.quaternary)
+                                    .frame(width: 1.5)
+                                    .frame(maxHeight: .infinity)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(stage.heading)
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .textCase(.uppercase)
+                            stage.title.font(.body.weight(.medium))
+                            if let detail = stage.detail {
+                                detail.font(.callout).foregroundStyle(.secondary)
+                            }
+                        }
+                        .padding(.top, 1)
+                        .padding(.bottom, stage.id < all.count - 1 ? 14 : 0)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .padding(16)
+
+            if let note = route.note {
+                Divider()
+                Text(note)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(16)
+            }
+        }
+        .frame(width: 340)
+    }
+    #endif
 
     private func row(_ symbol: String, _ title: Text, _ detail: Text) -> some View {
         LabeledContent {

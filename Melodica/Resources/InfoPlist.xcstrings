@@ -40,6 +40,54 @@
             "state" : "translated",
             "value" : "Melodica si collega al tuo Plex Media Server sulla rete locale."
           }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica se conecta a tu Plex Media Server en la red local."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica se connecte à votre Plex Media Server sur le réseau local."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica verbindet sich im lokalen Netzwerk mit deinem Plex Media Server."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Melodica se conecta ao seu Plex Media Server na rede local."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica maakt via je lokale netwerk verbinding met je Plex Media Server."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodicaは、ローカルネットワーク上のPlex Media Serverに接続します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica 会通过本地网络连接到你的 Plex Media Server。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica łączy się z Twoim Plex Media Server w sieci lokalnej."
+          }
         }
       }
     },
@@ -56,6 +104,54 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Melodica salva nella tua libreria foto gli sfondi che crei."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica guarda en tu fototeca los fondos de pantalla que creas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica enregistre dans votre photothèque les fonds d’écran que vous créez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica sichert die von dir erstellten Hintergrundbilder in deiner Fotomediathek."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Melodica salva na sua biblioteca de fotos os papéis de parede que você cria."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica bewaart de achtergronden die je maakt in je fotobibliotheek."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodicaは、作成した壁紙をフォトライブラリに保存します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica 会将你创建的壁纸存储到你的照片图库。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica zapisuje tworzone przez Ciebie tapety w Twojej bibliotece zdjęć."
           }
         }
       }

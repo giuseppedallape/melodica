@@ -36,43 +36,54 @@ struct StudioView: View {
     private var picture: StudioPicture { StudioPicture(art: art, format: format) }
 
     var body: some View {
-        Group {
-            #if os(iOS)
-            NavigationStack {
-                layout
-                    .navigationTitle("Wallpaper")
-                    .navigationBarTitleDisplayMode(.inline)
-                    .toolbar { toolbar }
+        content
+            .task { await model.load(library: library) }
+            // A song is heard in seconds: no need to ask. An album is asked for.
+            .task(id: ListenRequest(style: style, isLoaded: model.isLoaded)) {
+                if model.isLoaded, model.item.kind == .track, style.need == .print, !model.has(.print) { listen() }
             }
-            #else
-            // A sheet's toolbar shows two buttons at most on the Mac: a bar of its own.
-            VStack(spacing: 0) {
-                layout
-                Divider()
-                actionBar
+            .onDisappear { model.stopListening() }
+            .sensoryFeedback(.success, trigger: outcome) { _, new in new == .saved || new == .wallpaperSet }
+            .alert(outcomeTitle, isPresented: outcomeShown) {
+                Button("OK") {}
+            } message: {
+                outcomeMessage
             }
-            #endif
+    }
+
+    private var outcomeShown: Binding<Bool> {
+        Binding(get: { outcome != nil }, set: { if !$0 { outcome = nil } })
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        #if os(iOS)
+        NavigationStack {
+            layout
+                .navigationTitle("Wallpaper")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { toolbar }
         }
-        #if os(macOS)
+        #else
+        // A sheet's toolbar shows two buttons at most on the Mac: a bar of its own.
+        VStack(spacing: 0) {
+            layout
+            Divider()
+            actionBar
+        }
         .frame(minWidth: 860, idealWidth: 980, minHeight: 600, idealHeight: 680)
-        .fileExporter(isPresented: Binding(get: { exported != nil }, set: { if !$0 { exported = nil } }),
+        .fileExporter(isPresented: exporterShown,
                       document: exported, contentType: .png, defaultFilename: picture.fileName) { result in
             if case .failure = result { outcome = .failed }
         }
         #endif
-        .task { await model.load(library: library) }
-        // A song is heard in seconds: no need to ask. An album is asked for.
-        .task(id: ListenRequest(style: style, isLoaded: model.isLoaded)) {
-            if model.isLoaded, model.item.kind == .track, style.need == .print, !model.has(.print) { listen() }
-        }
-        .onDisappear { model.stopListening() }
-        .sensoryFeedback(.success, trigger: outcome) { _, new in new == .saved || new == .wallpaperSet }
-        .alert(outcomeTitle, isPresented: Binding(get: { outcome != nil }, set: { if !$0 { outcome = nil } })) {
-            Button("OK") {}
-        } message: {
-            outcomeMessage
-        }
     }
+
+    #if os(macOS)
+    private var exporterShown: Binding<Bool> {
+        Binding(get: { exported != nil }, set: { if !$0 { exported = nil } })
+    }
+    #endif
 
     private struct ListenRequest: Equatable {
         let style: StudioStyle

@@ -62,7 +62,7 @@ final class PlayerModel {
 
     // MARK: Internals
 
-    @ObservationIgnored var server: any MusicServer?
+    @ObservationIgnored var server: (any MusicServer)?
     /// Picks how to play a track: the downloaded file, or a stream at the quality the
     /// settings ask for on the current network. Set by the app shell.
     @ObservationIgnored var sourceResolver: ((PlexMetadata) -> ResolvedSource?)?
