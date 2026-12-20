@@ -88,6 +88,30 @@
             "state" : "translated",
             "value" : "Melodica łączy się z Twoim Plex Media Server w sieci lokalnej."
           }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica подключается к вашему Plex Media Server в локальной сети."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica는 로컬 네트워크의 Plex Media Server에 연결합니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica ansluter till din Plex Media Server i det lokala nätverket."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica, yerel ağınızdaki Plex Media Server’a bağlanır."
+          }
         }
       }
     },
@@ -152,6 +176,30 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Melodica zapisuje tworzone przez Ciebie tapety w Twojej bibliotece zdjęć."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica сохраняет созданные вами обои в вашу медиатеку фото."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica는 만든 배경화면을 사진 보관함에 저장합니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica sparar bakgrunderna du skapar i ditt fotobibliotek."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melodica, oluşturduğunuz duvar kâğıtlarını fotoğraf kütüphanenize kaydeder."
           }
         }
       }

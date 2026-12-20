@@ -319,6 +319,10 @@
 				ja,
 				"zh-Hans",
 				pl,
+				ru,
+				ko,
+				sv,
+				tr,
 				Base,
 			);
 			mainGroup = A1000000000000000000A002;
