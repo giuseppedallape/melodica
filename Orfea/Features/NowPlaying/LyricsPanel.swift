@@ -27,7 +27,6 @@ struct LyricsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            #if os(macOS)
             if isCompact {
                 MacPanelHeader(title: "Lyrics", subtitle: player.current.map { Text($0.title) }) {
                     if language != nil {
@@ -43,7 +42,6 @@ struct LyricsPanel: View {
                     }
                 }
             }
-            #endif
             content
         }
         .frame(maxHeight: .infinity)

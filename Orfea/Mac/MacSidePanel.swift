@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
 import PlexKit
 
@@ -16,6 +16,13 @@ struct MacSidePanel: View {
     private static let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
 
     var body: some View {
+        // Read before the panel spreads under the bars: the room the status bar takes.
+        GeometryReader { safe in
+            panel(safeTop: safe.safeAreaInsets.top)
+        }
+    }
+
+    private func panel(safeTop: CGFloat) -> some View {
         GeometryReader { proxy in
             let page = window.pageFrame ?? proxy.frame(in: .global)
             let width = min(Self.width, page.width - Self.margin * 2)
@@ -27,7 +34,7 @@ struct MacSidePanel: View {
                 }
             }
             // Level with the search field; down to the bar, or beside it where it fits.
-            .padding(.top, 61)
+            .padding(.top, Self.top(safeTop))
             .padding(.bottom, Self.fitsBeside(page.width) ? 16 : MacPlayerBar.room)
             .padding(.trailing, Self.margin)
             .frame(width: page.width, alignment: .trailing)
@@ -38,7 +45,16 @@ struct MacSidePanel: View {
         .ignoresSafeArea()
     }
 
-    private static func fitsBeside(_ pageWidth: CGFloat) -> Bool {
+    /// Under the window's toolbar: the Mac's, or the iPad's bar under the status bar.
+    private static func top(_ safeTop: CGFloat) -> CGFloat {
+        #if os(macOS)
+        61
+        #else
+        safeTop + 58
+        #endif
+    }
+
+        private static func fitsBeside(_ pageWidth: CGFloat) -> Bool {
         pageWidth / 2 - MacPlayerBar.maxWidth / 2 >= width + margin * 2
     }
 
@@ -80,10 +96,10 @@ struct MacPanelHeader<Accessory: View>: View {
         HStack(spacing: 8) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(title)
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: PanelMetrics.title, weight: .bold))
                 if let subtitle {
                     subtitle
-                        .font(.system(size: 11.5))
+                        .font(.system(size: PanelMetrics.subtitle))
                         .foregroundStyle(.secondary)
                 }
             }
@@ -97,16 +113,31 @@ struct MacPanelHeader<Accessory: View>: View {
             .help(Text("Close"))
             .accessibilityLabel(Text("Close"))
         }
-        .frame(minHeight: 32)
+        .frame(minHeight: PanelMetrics.button + 6)
     }
+}
+
+/// The header's sizes: the Mac's, larger on the iPad for a finger.
+private enum PanelMetrics {
+    #if os(macOS)
+    static let title: CGFloat = 15
+    static let subtitle: CGFloat = 11.5
+    static let symbol: CGFloat = 11
+    static let button: CGFloat = 26
+    #else
+    static let title: CGFloat = 18
+    static let subtitle: CGFloat = 13.5
+    static let symbol: CGFloat = 13
+    static let button: CGFloat = 34
+    #endif
 }
 
 extension View {
     /// The round buttons of the panel's header.
     func macPanelButton(isOn: Bool = false) -> some View {
-        font(.system(size: 11, weight: .bold))
+        font(.system(size: PanelMetrics.symbol, weight: .bold))
             .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-            .frame(width: 26, height: 26)
+            .frame(width: PanelMetrics.button, height: PanelMetrics.button)
             .background(.primary.opacity(0.08), in: .circle)
             .contentShape(.circle)
     }

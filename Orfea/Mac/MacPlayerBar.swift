@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
 import PlexKit
 
@@ -10,8 +10,8 @@ struct MacPlayerBar: View {
     @Environment(MacWindowModel.self) private var window
 
     /// Room every page leaves under its content, so its end can scroll clear of the bar.
-    static let room: CGFloat = 80
-    static let maxWidth: CGFloat = 760
+    static let room: CGFloat = BarMetrics.height + 26
+    static let maxWidth: CGFloat = BarMetrics.maxWidth
 
     var body: some View {
         GeometryReader { proxy in
@@ -34,10 +34,10 @@ struct MacPlayerBar: View {
                 MacVolumeButton()
             }
         }
-        .padding(.leading, 14)
-        .padding(.trailing, 12)
+        .padding(.leading, BarMetrics.edge)
+        .padding(.trailing, BarMetrics.edge - 2)
         .frame(maxWidth: Self.maxWidth)
-        .frame(height: 54)
+        .frame(height: BarMetrics.height)
         .glassEffect(.regular, in: .capsule)
         .shadow(color: .black.opacity(0.18), radius: 14, y: 5)
         .padding(.horizontal, 20)
@@ -62,11 +62,40 @@ struct MacPlayerBar: View {
     }
 }
 
+/// The bar's sizes: the Mac's for a pointer, larger on the iPad for a finger.
+enum BarMetrics {
+    #if os(macOS)
+    static let height: CGFloat = 54
+    static let maxWidth: CGFloat = 760
+    static let edge: CGFloat = 14
+    static let button: CGFloat = 32
+    static let symbol: CGFloat = 15
+    static let transport: CGFloat = 17
+    static let toggle: CGFloat = 14
+    static let playPause: CGFloat = 22
+    static let cover: CGFloat = 36
+    static let title: CGFloat = 12.5
+    static let subtitle: CGFloat = 11.5
+    #else
+    static let height: CGFloat = 66
+    static let maxWidth: CGFloat = 880
+    static let edge: CGFloat = 16
+    static let button: CGFloat = 44
+    static let symbol: CGFloat = 19
+    static let transport: CGFloat = 21
+    static let toggle: CGFloat = 17
+    static let playPause: CGFloat = 27
+    static let cover: CGFloat = 46
+    static let title: CGFloat = 15
+    static let subtitle: CGFloat = 13.5
+    #endif
+}
+
 private extension View {
     /// A symbol's size and clickable area in the bar.
     func barButtonArea() -> some View {
-        font(.system(size: 15, weight: .medium))
-            .frame(width: 32, height: 32)
+        font(.system(size: BarMetrics.symbol, weight: .medium))
+            .frame(width: BarMetrics.button, height: BarMetrics.button)
             .contentShape(.rect)
     }
 }
@@ -76,6 +105,11 @@ private struct MacPageChrome: ViewModifier {
     @Environment(MacWindowModel.self) private var window: MacWindowModel?
 
     func body(content: Content) -> some View {
+        // Only in the Mac's window (the iPad's too): the iPhone's tabs have their own player.
+        if window != nil { chrome(content) } else { content }
+    }
+
+    private func chrome(_ content: Content) -> some View {
         content
             .navigationBarBackButtonHidden(window?.showsNowPlaying == true)
             // Always something in the toolbar: empty, it would shrink, and the sidebar with
@@ -134,7 +168,8 @@ struct MacTransportControls: View {
                 Button { player.toggleShuffle() } label: {
                     Image(systemName: "shuffle")
                         .foregroundStyle(player.isShuffled ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
-                        .frame(width: 28, height: 28)
+                        .frame(width: BarMetrics.button - 4, height: BarMetrics.button)
+                        .contentShape(.rect)
                 }
                 .help(Text("Shuffle"))
                 .accessibilityLabel(Text("Shuffle"))
@@ -143,16 +178,18 @@ struct MacTransportControls: View {
 
             Button { player.previous() } label: {
                 Image(systemName: "backward.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 34, height: 28)
+                    .font(.system(size: BarMetrics.transport, weight: .semibold))
+                    .frame(width: BarMetrics.button + 2, height: BarMetrics.button)
+                    .contentShape(.rect)
             }
             .disabled(player.current == nil)
             .help(Text("Previous"))
             .accessibilityLabel(Text("Previous"))
 
             Button { player.togglePlayPause() } label: {
-                PlayPauseGlyph(size: 22)
-                    .frame(width: 36, height: 28)
+                PlayPauseGlyph(size: BarMetrics.playPause)
+                    .frame(width: BarMetrics.button + 4, height: BarMetrics.button)
+                    .contentShape(.rect)
             }
             .disabled(player.current == nil)
             .help(player.isPlaying ? Text("Pause") : Text("Play"))
@@ -160,8 +197,9 @@ struct MacTransportControls: View {
 
             Button { player.next() } label: {
                 Image(systemName: "forward.fill")
-                    .font(.system(size: 17, weight: .semibold))
-                    .frame(width: 34, height: 28)
+                    .font(.system(size: BarMetrics.transport, weight: .semibold))
+                    .frame(width: BarMetrics.button + 2, height: BarMetrics.button)
+                    .contentShape(.rect)
             }
             .disabled(!player.hasNext)
             .help(Text("Next"))
@@ -171,13 +209,14 @@ struct MacTransportControls: View {
                 Button { player.cycleRepeatMode() } label: {
                     Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
                         .foregroundStyle(player.repeatMode == .off ? AnyShapeStyle(.secondary) : AnyShapeStyle(.tint))
-                        .frame(width: 28, height: 28)
+                        .frame(width: BarMetrics.button - 4, height: BarMetrics.button)
+                        .contentShape(.rect)
                 }
                 .help(Text("Repeat"))
                 .accessibilityLabel(Text("Repeat"))
             }
         }
-        .font(.system(size: 14, weight: .semibold))
+        .font(.system(size: BarMetrics.toggle, weight: .semibold))
         .buttonStyle(.plain)
         .accessibilityElement(children: .contain)
     }
@@ -197,7 +236,7 @@ struct MacPlayerDisplay: View {
     @State private var isHovered = false
     @State private var dragFraction: Double?
 
-    private static let coverSide: CGFloat = 36
+    private static let coverSide: CGFloat = BarMetrics.cover
 
     private var fraction: Double {
         dragFraction ?? (player.duration > 0 ? min(max(player.elapsed / player.duration, 0), 1) : 0)
@@ -211,7 +250,7 @@ struct MacPlayerDisplay: View {
                     titles(track)
                 } else {
                     Text("Not Playing")
-                        .font(.system(size: 12.5, weight: .semibold))
+                        .font(.system(size: BarMetrics.title, weight: .semibold))
                         .foregroundStyle(.secondary)
                 }
                 progress
@@ -261,10 +300,10 @@ struct MacPlayerDisplay: View {
     private func titles(_ track: PlexMetadata) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(track.title)
-                .font(.system(size: 12.5, weight: .semibold))
+                .font(.system(size: BarMetrics.title, weight: .semibold))
             HStack(spacing: 8) {
                 Text([track.artistName, track.parentTitle].compactMap(\.self).joined(separator: " — "))
-                    .font(.system(size: 11.5))
+                    .font(.system(size: BarMetrics.subtitle))
                 Spacer(minLength: 0)
                 if isHovered || dragFraction != nil {
                     Text((fraction * player.duration).minutesSeconds + " / " + player.duration.minutesSeconds)
@@ -288,9 +327,9 @@ struct MacPlayerDisplay: View {
                 if !isCompact, let quality, quality.isLossless {
                     Button { showsSignalPath = true } label: {
                         Image(systemName: "waveform")
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: BarMetrics.symbol - 2, weight: .semibold))
                             .foregroundStyle(.secondary)
-                            .frame(width: 28, height: 32)
+                            .frame(width: BarMetrics.button - 4, height: BarMetrics.button)
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
@@ -338,7 +377,9 @@ struct MacPlayerDisplay: View {
         PlaybackMenu(item: track)
     }
 
-    /// A hairline that thickens on hover. Click or drag to seek.
+    private var isThick: Bool { isHovered || dragFraction != nil }
+
+    /// A hairline that thickens on hover or while dragged. Click or drag to seek.
     private var progress: some View {
         GeometryReader { proxy in
             ZStack(alignment: .leading) {
@@ -346,7 +387,7 @@ struct MacPlayerDisplay: View {
                 Capsule().fill(.primary.opacity(isHovered ? 0.75 : 0.5))
                     .frame(width: proxy.size.width * fraction)
             }
-            .frame(height: isHovered ? 4 : 2)
+            .frame(height: isThick ? 4 : 2)
             .frame(maxHeight: .infinity)
             .contentShape(.rect)
             .gesture(
@@ -358,7 +399,8 @@ struct MacPlayerDisplay: View {
                     }
             )
         }
-        .frame(height: 10)
+        // Under a finger, a taller strip to grab.
+        .frame(height: BarMetrics.height > 60 ? 18 : 10)
         .disabled(player.current == nil || player.duration <= 0)
         .accessibilityElement()
         .accessibilityLabel(Text("Position"))

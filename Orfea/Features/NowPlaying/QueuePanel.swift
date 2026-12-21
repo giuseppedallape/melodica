@@ -7,18 +7,18 @@ import PlexKit
 struct QueuePanel: View {
     @Environment(PlayerModel.self) private var player
     @Binding var isExpanded: Bool
-    /// In the Mac's side panel: its header.
+    /// In the side panel of the Mac's window (the iPad's too): its header.
     var isCompact = false
+    @Environment(\.isDesktop) private var isDesktop
 
     var body: some View {
         let upNext = player.upNext
         VStack(alignment: .leading, spacing: isCompact ? 8 : 14) {
-            // On the Mac, Shuffle and Repeat are always beside the transport (toolbar or
-            // Now Playing): here they'd only repeat them.
+            // In the Mac's window, Shuffle and Repeat are always beside the transport (the
+            // bar or Now Playing): here they'd only repeat them.
             #if os(iOS)
-            toggles
+            if !isDesktop { toggles }
             #endif
-            #if os(macOS)
             if isCompact {
                 MacPanelHeader(title: "Up Next", subtitle: upNext.isEmpty ? nil : summary) {
                     if !upNext.isEmpty {
@@ -33,9 +33,6 @@ struct QueuePanel: View {
             } else {
                 header(isEmpty: upNext.isEmpty)
             }
-            #else
-            header(isEmpty: upNext.isEmpty)
-            #endif
 
             List {
                 ForEach(upNext) { entry in

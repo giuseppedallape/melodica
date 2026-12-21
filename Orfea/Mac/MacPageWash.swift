@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
 
 /// The cover's colour coming down from the top of the window. Every part of the window
@@ -42,6 +42,7 @@ struct MacWindowWash: View {
     }
 }
 
+#if os(macOS)
 /// The window's own background, with the hint of the desktop's colours it has in dark
 /// mode: the plain colour would be a shade off the pages beside it.
 private struct WindowMaterial: NSViewRepresentable {
@@ -55,6 +56,12 @@ private struct WindowMaterial: NSViewRepresentable {
 
     func updateNSView(_ view: NSVisualEffectView, context: Context) {}
 }
+#else
+/// The iPad's pages stand on the system background.
+private struct WindowMaterial: View {
+    var body: some View { Color(uiColor: .systemBackground) }
+}
+#endif
 
 /// Tells the window the colour of a page while it is on screen.
 struct SharesPageWash: ViewModifier {

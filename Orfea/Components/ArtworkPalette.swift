@@ -280,17 +280,27 @@ extension View {
 
 private struct ArtworkTint: ViewModifier {
     let palette: ArtworkPalette
+    @Environment(\.isDesktop) private var isDesktop
 
     func body(content: Content) -> some View {
-        #if os(macOS)
-        // On the Mac the page keeps the window's colours: the cover's colour washes down
-        // from the top of the page and fades into it. The sidebar paints the same wash.
-        content
-            .scrollContentBackground(.hidden)
-            .background(alignment: .top) { MacPageWash(palette: palette) }
-            .animation(.easeInOut(duration: 0.4), value: palette)
-            .modifier(SharesPageWash(palette: palette))
-        #else
+        if isDesktop {
+            // On the Mac, and the iPad laid out like it, the page keeps the window's colours:
+            // the cover's colour washes down from the top of the page and fades into it.
+            // The sidebar paints the same wash.
+            content
+                .scrollContentBackground(.hidden)
+                .background(alignment: .top) { MacPageWash(palette: palette) }
+                .animation(.easeInOut(duration: 0.4), value: palette)
+                .modifier(SharesPageWash(palette: palette))
+        } else {
+            filled(content)
+        }
+    }
+
+    /// The iPhone's page, filled with the cover's colour.
+    @ViewBuilder
+    private func filled(_ content: Content) -> some View {
+        #if os(iOS)
         let scheme: ColorScheme = palette.isLight ? .light : .dark
         content
             .scrollContentBackground(.hidden)
@@ -299,14 +309,14 @@ private struct ArtworkTint: ViewModifier {
             }
             .environment(\.colorScheme, scheme)
             .tint(palette.isLight ? Color.black : Color.white)
-            #if os(iOS)
             .toolbarBackgroundVisibility(.hidden, for: .navigationBar)
             .toolbarColorScheme(scheme, for: .navigationBar)
             // Left to itself the glass sometimes stays light over a dark page.
             .toolbarColorScheme(scheme, for: .tabBar)
             .modifier(SharesPageScheme(scheme: scheme))
-            #endif
             .animation(.easeInOut(duration: 0.4), value: palette)
+        #else
+        content
         #endif
     }
 }

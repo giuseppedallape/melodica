@@ -4,6 +4,14 @@ extension EnvironmentValues {
     /// Room for the iPad and Mac layouts (cover beside the title, durations in the track
     /// lists, wider margins) rather than the iPhone's single column.
     @Entry var isWide = false
+
+    /// The Mac's layout: a sidebar, the player floating over the page, colour washing down
+    /// from the top. Always on the Mac; on the iPad while its window is wide enough.
+    #if os(macOS)
+    @Entry var isDesktop = true
+    #else
+    @Entry var isDesktop = false
+    #endif
 }
 
 extension View {

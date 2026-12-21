@@ -30,7 +30,7 @@ struct RootView: View {
                     .environment(library)
                     .id(library.server.id)
                 #else
-                MainTabView()
+                ShellView()
                     .environment(library)
                     .id(library.server.id)
                 #endif
@@ -64,3 +64,20 @@ struct RootView: View {
         }
     }
 }
+
+#if os(iOS)
+/// The iPad with room to spare gets the Mac's window: sidebar, the player floating over the
+/// page, lyrics and Up Next beside it. Squeezed by multitasking, and on the iPhone, tabs.
+private struct ShellView: View {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+
+    var body: some View {
+        if UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular {
+            MacRootView()
+                .environment(\.isDesktop, true)
+        } else {
+            MainTabView()
+        }
+    }
+}
+#endif

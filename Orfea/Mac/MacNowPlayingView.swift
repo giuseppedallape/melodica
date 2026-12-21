@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
 import PlexKit
 
@@ -47,6 +47,17 @@ struct MacNowPlayingView: View {
             }
         }
         .overlay(alignment: .topTrailing) { closeButton }
+        #if os(iOS)
+        // On the iPad, pulled down it goes, as a sheet would.
+        .gesture(
+            DragGesture(minimumDistance: 30)
+                .onEnded { drag in
+                    if drag.translation.height > 140, abs(drag.translation.width) < drag.translation.height {
+                        window.showsNowPlaying = false
+                    }
+                }
+        )
+        #endif
         .environment(\.colorScheme, .dark)
         .task(id: player.current?.ratingKey) {
             guard let track = player.current else { return }
@@ -70,8 +81,8 @@ struct MacNowPlayingView: View {
     private var closeButton: some View {
         Button { window.showsNowPlaying = false } label: {
             Image(systemName: "chevron.down")
-                .font(.system(size: 14, weight: .bold))
-                .frame(width: 32, height: 32)
+                .font(.system(size: Self.closeSymbol, weight: .bold))
+                .frame(width: Self.closeSide, height: Self.closeSide)
                 .contentShape(.circle)
         }
         .buttonStyle(.plain)
@@ -81,6 +92,14 @@ struct MacNowPlayingView: View {
         .accessibilityLabel(Text("Close Now Playing"))
         .padding(16)
     }
+
+    #if os(macOS)
+    private static let closeSide: CGFloat = 32
+    private static let closeSymbol: CGFloat = 14
+    #else
+    private static let closeSide: CGFloat = 44
+    private static let closeSymbol: CGFloat = 17
+    #endif
 
     private func playerColumn(_ track: PlexMetadata) -> some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -116,8 +135,13 @@ struct MacNowPlayingView: View {
             transport
                 .padding(.bottom, 18)
 
+            #if os(macOS)
             MacVolumeControl()
                 .frame(maxWidth: .infinity)
+            #else
+            // The device's volume, as in the iPhone's player.
+            VolumeSlider()
+            #endif
         }
         .animation(.smooth, value: track.ratingKey)
     }

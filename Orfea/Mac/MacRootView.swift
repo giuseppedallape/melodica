@@ -1,4 +1,4 @@
-#if os(macOS)
+#if os(macOS) || os(iOS)
 import SwiftUI
 import PlexKit
 
@@ -87,7 +87,9 @@ struct MacRootView: View {
                     .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
                     // Always there: it is how one moves around the app.
                     .toolbar(removing: .sidebarToggle)
+                    #if os(macOS)
                     .background { KeepsSidebarOpen() }
+                    #endif
             } detail: {
                 detail
                     .navigationSplitViewColumnWidth(min: 540, ideal: 900)
@@ -95,9 +97,11 @@ struct MacRootView: View {
             .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
             // Under Now Playing, the library is out of reach for VoiceOver too.
             .accessibilityHidden(window.showsNowPlaying)
+            #if os(macOS)
             // Behind another window the system would also paint a strip there, cutting the
             // page's colour.
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+            #endif
 
             if !window.showsNowPlaying {
                 MacSidePanel()
@@ -117,7 +121,9 @@ struct MacRootView: View {
         .environment(window)
         .environment(router)
         .focusedSceneValue(\.macWindow, window)
+        #if os(macOS)
         .frame(minWidth: 900, minHeight: 580)
+        #endif
         // Per library: a new connection (or server) brings its own list.
         .task(id: ObjectIdentifier(library)) {
             playlists = (try? await library.server.playlists()) ?? []
@@ -212,7 +218,9 @@ private struct MacSidebar: View {
                         )) {
                             SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons)
                         }
+                        #if os(macOS)
                         .toggleStyle(.checkbox)
+                        #endif
                         .selectionDisabled()
                     }
                     .onMove { settings.look.sidebar.move(fromOffsets: $0, toOffset: $1) }
@@ -273,9 +281,11 @@ private struct MacSidebar: View {
         .animation(.smooth, value: look)
         .contextMenu {
             Button("Edit Sidebar", systemImage: "pencil") { isEditing = true }
+            #if os(macOS)
             Button("Personalize Sidebar…", systemImage: "paintbrush") {
                 openWindow(id: MacPersonalization.windowID)
             }
+            #endif
         }
     }
 
@@ -454,6 +464,7 @@ private struct SidebarIcon: View {
     }
 }
 
+#if os(macOS)
 /// Dragging its edge all the way would still close the sidebar, with nothing left to
 /// bring it back: SwiftUI has no switch for that, the split view underneath does.
 private struct KeepsSidebarOpen: NSViewRepresentable {
@@ -481,6 +492,8 @@ private struct KeepsSidebarOpen: NSViewRepresentable {
         }
     }
 }
+
+#endif
 
 extension SidebarRowStyle {
     var system: SidebarRowSize {
