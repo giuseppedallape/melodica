@@ -80,28 +80,10 @@ struct MacRootView: View {
     @State private var playlists: [PlexMetadata] = []
 
     var body: some View {
-        @Bindable var window = window
         ZStack {
-            NavigationSplitView(columnVisibility: .constant(.all)) {
-                MacSidebar(selection: $window.destination, playlists: playlists)
-                    .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
-                    // Always there: it is how one moves around the app.
-                    .toolbar(removing: .sidebarToggle)
-                    #if os(macOS)
-                    .background { KeepsSidebarOpen() }
-                    #endif
-            } detail: {
-                detail
-                    .navigationSplitViewColumnWidth(min: 540, ideal: 900)
-            }
-            .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
-            // Under Now Playing, the library is out of reach for VoiceOver too.
-            .accessibilityHidden(window.showsNowPlaying)
-            #if os(macOS)
-            // Behind another window the system would also paint a strip there, cutting the
-            // page's colour.
-            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
-            #endif
+            columns
+                // Under Now Playing, the library is out of reach for VoiceOver too.
+                .accessibilityHidden(window.showsNowPlaying)
 
             if !window.showsNowPlaying {
                 MacSidePanel()
@@ -134,6 +116,41 @@ struct MacRootView: View {
             if window.isSearching { window.searchText = "" }
         }
     }
+
+    /// The sidebar and the page.
+    @ViewBuilder
+    private var columns: some View {
+        @Bindable var window = window
+        #if os(macOS)
+        NavigationSplitView(columnVisibility: .constant(.all)) {
+            MacSidebar(selection: $window.destination, playlists: playlists)
+                .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+                // Always there: it is how one moves around the app.
+                .toolbar(removing: .sidebarToggle)
+                .background { KeepsSidebarOpen() }
+        } detail: {
+            detail
+                .navigationSplitViewColumnWidth(min: 540, ideal: 900)
+        }
+        .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
+        // Behind another window the system would also paint a strip there, cutting the
+        // page's colour.
+        .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
+        #else
+        // Laid out by hand on the iPad: iPadOS 26 draws a split view's sidebar as a card
+        // floating over the page, and lays it over the page when the window is narrow.
+        HStack(spacing: 0) {
+            MacSidebar(selection: $window.destination, playlists: playlists)
+                .frame(width: Self.sidebarWidth)
+            detail
+                .frame(maxWidth: .infinity)
+        }
+        #endif
+    }
+
+    #if os(iOS)
+    static let sidebarWidth: CGFloat = 290
+    #endif
 
     @ViewBuilder
     private var detail: some View {
@@ -185,6 +202,42 @@ struct MacRootView: View {
     }
 }
 
+#if os(iOS)
+/// The search field at the top of the iPad's sidebar, where the Mac's split view puts it.
+private struct SidebarSearchField: View {
+    @Environment(MacWindowModel.self) private var window
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        @Bindable var window = window
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass")
+                .foregroundStyle(.secondary)
+            TextField("Search", text: $window.searchText)
+                .focused($isFocused)
+                .submitLabel(.search)
+                .autocorrectionDisabled()
+            if !window.searchText.isEmpty {
+                Button { window.searchText = "" } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text("Clear"))
+            }
+        }
+        .padding(.horizontal, 14)
+        .frame(height: 42)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .padding(.bottom, 6)
+        .onChange(of: window.isSearchFocused) { _, focused in isFocused = focused }
+        .onChange(of: isFocused) { _, focused in window.isSearchFocused = focused }
+    }
+}
+#endif
+
 /// The library's sections, what the user pinned and every playlist, the user's way:
 /// sections shown and ordered as chosen (Edit on the Library header, or Personalize ▸
 /// Sidebar), icons in the chosen style.
@@ -208,6 +261,7 @@ private struct MacSidebar: View {
         List(selection: $selection) {
             SidebarRow(title: "Home", systemImage: "house", color: .red, icons: look.icons, isSelected: selection == .home)
                 .tag(MacDestination.home)
+                .listRowSeparator(.hidden)
 
             Section(isExpanded: $libraryExpanded) {
                 if isEditing {
@@ -222,12 +276,14 @@ private struct MacSidebar: View {
                         .toggleStyle(.checkbox)
                         #endif
                         .selectionDisabled()
+                        .listRowSeparator(.hidden)
                     }
                     .onMove { settings.look.sidebar.move(fromOffsets: $0, toOffset: $1) }
                 } else {
                     ForEach(look.shown) { item in
                         SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons, isSelected: selection == .section(item))
                             .tag(MacDestination.section(item))
+                            .listRowSeparator(.hidden)
                             .contextMenu {
                                 Button("Hide from Sidebar", systemImage: "eye.slash") {
                                     withAnimation { settings.look.sidebar.setShown(item, false) }
@@ -248,6 +304,7 @@ private struct MacSidebar: View {
             Section(isExpanded: $playlistsExpanded) {
                 SidebarRow(title: "All Playlists", systemImage: "music.note.list", color: .pink, icons: look.icons, isSelected: selection == .playlists)
                     .tag(MacDestination.playlists)
+                    .listRowSeparator(.hidden)
                 ForEach(playlists) { playlist in
                     Label {
                         Text(playlist.title)
@@ -260,6 +317,7 @@ private struct MacSidebar: View {
                         }
                     }
                     .tag(MacDestination.playlist(playlist))
+                    .listRowSeparator(.hidden)
                     .contextMenu { PlaybackMenu(item: playlist) }
                 }
             } header: {
@@ -267,6 +325,9 @@ private struct MacSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        #if os(iOS)
+        .safeAreaInset(edge: .top, spacing: 0) { SidebarSearchField() }
+        #endif
         // One surface with the page: its background, and the colour that washes over it.
         .scrollContentBackground(.hidden)
         .background(alignment: .top) { MacWindowWash(isSidebar: true) }
@@ -302,9 +363,9 @@ private struct MacSidebar: View {
         if !pinned.isEmpty || !recents.isEmpty {
             Section(isExpanded: $pinsExpanded) {
                 if pinned.isEmpty {
-                    ForEach(recents) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0), offersPin: true) }
+                    ForEach(recents) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0), offersPin: true).listRowSeparator(.hidden) }
                 } else {
-                    ForEach(pinned) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0)) }
+                    ForEach(pinned) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0)).listRowSeparator(.hidden) }
                         .onMove { library.pins.move(fromOffsets: $0, toOffset: $1) }
                 }
             } header: {
