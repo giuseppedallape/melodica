@@ -45,16 +45,26 @@ public struct SubsonicClient: Sendable {
 
     /// `/rest/<method>` with the signature. Also the URL handed to the audio engine.
     func url(_ method: String, _ query: [String: String] = [:]) -> URL? {
+        url(method, items: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) })
+    }
+
+    /// With parameters that repeat, like a playlist's `songId`s.
+    func url(_ method: String, items: [URLQueryItem]) -> URL? {
         guard var components = URLComponents(url: baseURL.appending(path: "rest/\(method)"), resolvingAgainstBaseURL: false)
         else { return nil }
-        components.queryItems = authQuery + query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
+        components.queryItems = authQuery + items
         return components.url
     }
 
     /// Calls a method and returns its answer, throwing the server's error when it reports one
     /// (Subsonic answers errors with HTTP 200).
     func call(_ method: String, _ query: [String: String] = [:], timeout: TimeInterval = 30) async throws -> SubsonicResponse {
-        guard let url = url(method, query) else { throw PlexError.invalidURL }
+        try await call(method, items: query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) },
+                       timeout: timeout)
+    }
+
+    func call(_ method: String, items: [URLQueryItem], timeout: TimeInterval = 30) async throws -> SubsonicResponse {
+        guard let url = url(method, items: items) else { throw PlexError.invalidURL }
         let request = HTTPClient.request(url, headers: ["Accept": "application/json"], timeout: timeout)
         let envelope = try await http.decode(SubsonicEnvelope.self, from: request)
         let response = envelope.response

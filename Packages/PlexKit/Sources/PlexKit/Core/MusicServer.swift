@@ -54,6 +54,19 @@ public protocol MusicServer: Sendable {
     /// Plays newest first. Only with `capabilities.playHistory`.
     func plays(since: Date, until: Date?, limit: Int) async throws -> [PlexPlay]
 
+    // MARK: Playlists
+
+    /// A new playlist holding these tracks, maybe none; returned as the server lists it.
+    func createPlaylist(title: String, trackIDs: [String]) async throws -> PlexMetadata?
+    /// Adds tracks at the end.
+    func addToPlaylist(_ id: String, trackIDs: [String]) async throws
+    /// Removes the entries at these positions, as `playlistItems` lists them.
+    func removeFromPlaylist(_ id: String, at positions: IndexSet) async throws
+    /// Moves the entry at `from` so it ends up at `to`, positions as `playlistItems` lists them.
+    func movePlaylistItem(_ id: String, from: Int, to: Int) async throws
+    func renamePlaylist(_ id: String, title: String) async throws
+    func deletePlaylist(_ id: String) async throws
+
     // MARK: Actions
 
     /// 0…5 stars; nil clears. A favourite is 5 stars.

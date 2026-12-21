@@ -23,6 +23,8 @@ struct PlaybackMenu: View {
     @Environment(WatchLink.self) private var watchLink
     @Environment(\.openPage) private var openPage
     @Environment(StudioPresenter.self) private var studio: StudioPresenter?
+    @Environment(PlaylistEditor.self) private var playlistEditor: PlaylistEditor?
+    @Environment(\.removeFromPlaylist) private var removeFromPlaylist
 
     let item: PlexMetadata
 
@@ -41,6 +43,19 @@ struct PlaybackMenu: View {
         }
         Button("Add to Queue", systemImage: "text.append") {
             perform { player.addToQueue($0) }
+        }
+        if library != nil, playlistEditor != nil, item.kind != .artist {
+            AddToPlaylistMenu(item: item)
+        }
+        if item.kind == .track, let removeFromPlaylist {
+            Button("Remove from Playlist", systemImage: "minus.circle", role: .destructive) {
+                removeFromPlaylist()
+            }
+        }
+        if let playlistEditor, item.isEditablePlaylist {
+            Divider()
+            Button("Rename…", systemImage: "pencil") { playlistEditor.rename(item) }
+            Button("Delete Playlist…", systemImage: "trash", role: .destructive) { playlistEditor.delete(item) }
         }
         if item.kind == .track, let library {
             Divider()

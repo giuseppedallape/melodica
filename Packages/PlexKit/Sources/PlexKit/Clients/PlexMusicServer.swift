@@ -60,6 +60,30 @@ public struct PlexMusicServer: MusicServer {
         try await client.playlistItems(id)
     }
 
+    public func createPlaylist(title: String, trackIDs: [String]) async throws -> PlexMetadata? {
+        try await client.createPlaylist(title: title, trackIDs: trackIDs)
+    }
+
+    public func addToPlaylist(_ id: String, trackIDs: [String]) async throws {
+        try await client.addToPlaylist(id, trackIDs: trackIDs)
+    }
+
+    public func removeFromPlaylist(_ id: String, at positions: IndexSet) async throws {
+        try await client.removeFromPlaylist(id, at: positions)
+    }
+
+    public func movePlaylistItem(_ id: String, from: Int, to: Int) async throws {
+        try await client.movePlaylistItem(id, from: from, to: to)
+    }
+
+    public func renamePlaylist(_ id: String, title: String) async throws {
+        try await client.renamePlaylist(id, title: title)
+    }
+
+    public func deletePlaylist(_ id: String) async throws {
+        try await client.deletePlaylist(id)
+    }
+
     public func search(_ query: String, limit: Int) async throws -> [PlexHub] {
         try await client.search(query, in: section, limit: limit)
     }

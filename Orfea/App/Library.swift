@@ -22,6 +22,11 @@ final class Library {
     @ObservationIgnored var translations: [String: [Int: String]] = [:]
     /// Favourites changed in this session (the items we hold keep the old rating).
     private var favoriteOverrides: [String: Bool] = [:]
+    /// The server's playlists, kept current as they're made and changed here.
+    var playlists: [PlexMetadata] = []
+    var playlistsLoaded = false
+    /// Grows when a playlist's songs change, so a page showing it loads them again.
+    var playlistRevisions: [String: Int] = [:]
 
     init(server: any MusicServer, connection: PlexConnection? = nil) {
         self.server = server

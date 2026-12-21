@@ -82,7 +82,6 @@ struct MacRootView: View {
     @State private var window = MacWindowModel()
     /// Opens pages from outside the stacks: the player's bar and the widgets.
     @State private var router = PageRouter()
-    @State private var playlists: [PlexMetadata] = []
     #if os(iOS)
     @Environment(PlayerModel.self) private var player
     @Namespace private var playerZoom
@@ -141,8 +140,8 @@ struct MacRootView: View {
         #endif
         // Per library: a new connection (or server) brings its own list.
         .task(id: ObjectIdentifier(library)) {
-            playlists = (try? await library.server.playlists()) ?? []
-            await library.pins.refresh(from: library.server, playlists: playlists)
+            await library.reloadPlaylists()
+            await library.pins.refresh(from: library.server, playlists: library.playlists)
         }
         // Typing a search leaves whatever page was open; clearing it goes back there.
         .onChange(of: window.destination) {
@@ -156,7 +155,7 @@ struct MacRootView: View {
         @Bindable var window = window
         #if os(macOS)
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            MacSidebar(selection: $window.destination, playlists: playlists)
+            MacSidebar(selection: $window.destination)
                 .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
                 // Always there: it is how one moves around the app.
                 .toolbar(removing: .sidebarToggle)
@@ -174,7 +173,7 @@ struct MacRootView: View {
         // floating over the page, and lays it over the page when the window is narrow.
         HStack(spacing: 0) {
             if window.isSidebarDocked {
-                MacSidebar(selection: $window.destination, playlists: playlists)
+                MacSidebar(selection: $window.destination)
                     .frame(width: Self.sidebarWidth)
             }
             detail
@@ -210,7 +209,7 @@ struct MacRootView: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityLabel(Text("Hide Sidebar"))
                 .transition(.opacity)
-            MacSidebar(selection: $window.destination, playlists: playlists)
+            MacSidebar(selection: $window.destination)
                 .frame(width: Self.sidebarWidth + 20)
                 .clipShape(.rect(cornerRadius: 28, style: .continuous))
                 .shadow(color: .black.opacity(0.22), radius: 24, x: 6)
@@ -316,7 +315,9 @@ private struct MacSidebar: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.openWindow) private var openWindow
     @Binding var selection: MacDestination?
-    let playlists: [PlexMetadata]
+    /// Read here, not handed in: playlists equal by key, so a renamed one would look
+    /// unchanged and the row would keep its old title.
+    private var playlists: [PlexMetadata] { library.playlists }
 
     @AppStorage("sidebar.libraryExpanded") private var libraryExpanded = true
     @AppStorage("sidebar.playlistsExpanded") private var playlistsExpanded = true

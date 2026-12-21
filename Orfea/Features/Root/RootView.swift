@@ -27,10 +27,12 @@ struct RootView: View {
             case .ready(let library):
                 #if os(macOS)
                 MacRootView()
+                    .playlistEditing()
                     .environment(library)
                     .id(library.server.id)
                 #else
                 ShellView()
+                    .playlistEditing()
                     .environment(library)
                     .id(library.server.id)
                 #endif

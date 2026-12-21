@@ -117,6 +117,44 @@ public struct SubsonicMusicServer: MusicServer {
         try await client.call("getPlaylist", ["id": id]).playlist?.entry?.map(\.metadata) ?? []
     }
 
+    private static func songs(_ name: String, _ ids: [String]) -> [URLQueryItem] {
+        ids.map { URLQueryItem(name: name, value: $0) }
+    }
+
+    public func createPlaylist(title: String, trackIDs: [String]) async throws -> PlexMetadata? {
+        try await client.call("createPlaylist", items: [URLQueryItem(name: "name", value: title)]
+            + Self.songs("songId", trackIDs)).playlist?.metadata
+    }
+
+    public func addToPlaylist(_ id: String, trackIDs: [String]) async throws {
+        guard !trackIDs.isEmpty else { return }
+        _ = try await client.call("updatePlaylist", items: [URLQueryItem(name: "playlistId", value: id)]
+            + Self.songs("songIdToAdd", trackIDs))
+    }
+
+    public func removeFromPlaylist(_ id: String, at positions: IndexSet) async throws {
+        guard !positions.isEmpty else { return }
+        _ = try await client.call("updatePlaylist", items: [URLQueryItem(name: "playlistId", value: id)]
+            + Self.songs("songIndexToRemove", positions.map(String.init)))
+    }
+
+    public func movePlaylistItem(_ id: String, from: Int, to: Int) async throws {
+        // Subsonic can't move a song: the playlist is written again in its new order.
+        var songs = try await playlistItems(id).map(\.ratingKey)
+        guard songs.indices.contains(from), from != to else { return }
+        songs.insert(songs.remove(at: from), at: max(0, min(to, songs.count)))
+        _ = try await client.call("createPlaylist", items: [URLQueryItem(name: "playlistId", value: id)]
+            + Self.songs("songId", songs))
+    }
+
+    public func renamePlaylist(_ id: String, title: String) async throws {
+        _ = try await client.call("updatePlaylist", ["playlistId": id, "name": title])
+    }
+
+    public func deletePlaylist(_ id: String) async throws {
+        _ = try await client.call("deletePlaylist", ["id": id])
+    }
+
     public func search(_ query: String, limit: Int) async throws -> [PlexHub] {
         let result = try await client.call("search3", ["query": query, "artistCount": String(limit),
                                                        "albumCount": String(limit), "songCount": String(limit)])

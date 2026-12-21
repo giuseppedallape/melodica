@@ -110,6 +110,73 @@ public struct JellyfinMusicServer: MusicServer {
         ]).items.map(\.metadata)
     }
 
+    private struct Created: Decodable {
+        let id: String
+        enum CodingKeys: String, CodingKey { case id = "Id" }
+    }
+
+    private struct NewPlaylist: Encodable {
+        let Name: String
+        let Ids: [String]
+        let UserId: String
+        let MediaType = "Audio"
+    }
+
+    public func createPlaylist(title: String, trackIDs: [String]) async throws -> PlexMetadata? {
+        let data = try await client.send("POST", "/Playlists",
+                                         body: NewPlaylist(Name: title, Ids: trackIDs, UserId: session.userID))
+        let id = try HTTPClient.decoder.decode(Created.self, from: data).id
+        return try? await item(id)
+    }
+
+    public func addToPlaylist(_ id: String, trackIDs: [String]) async throws {
+        guard !trackIDs.isEmpty else { return }
+        _ = try await client.send("POST", "/Playlists/\(id)/Items", query: [
+            URLQueryItem(name: "Ids", value: trackIDs.joined(separator: ",")),
+            URLQueryItem(name: "UserId", value: session.userID),
+        ])
+    }
+
+    /// The playlist's entries in order, by their own ids (a song can be there twice).
+    private func entryIDs(_ id: String) async throws -> [String] {
+        struct Entries: Decodable {
+            struct Entry: Decodable {
+                let entryID: String?
+                enum CodingKeys: String, CodingKey { case entryID = "PlaylistItemId" }
+            }
+            let items: [Entry]
+            enum CodingKeys: String, CodingKey { case items = "Items" }
+        }
+        return try await client.get(Entries.self, "/Playlists/\(id)/Items", query: [
+            URLQueryItem(name: "UserId", value: session.userID),
+        ]).items.compactMap(\.entryID)
+    }
+
+    public func removeFromPlaylist(_ id: String, at positions: IndexSet) async throws {
+        let entries = try await entryIDs(id)
+        let removed = positions.filter { entries.indices.contains($0) }.map { entries[$0] }
+        guard !removed.isEmpty else { return }
+        _ = try await client.send("DELETE", "/Playlists/\(id)/Items", query: [
+            URLQueryItem(name: "EntryIds", value: removed.joined(separator: ",")),
+        ])
+    }
+
+    public func movePlaylistItem(_ id: String, from: Int, to: Int) async throws {
+        let entries = try await entryIDs(id)
+        guard entries.indices.contains(from), from != to else { return }
+        _ = try await client.send("POST", "/Playlists/\(id)/Items/\(entries[from])/Move/\(max(0, min(to, entries.count - 1)))")
+    }
+
+    private struct Rename: Encodable { let Name: String }
+
+    public func renamePlaylist(_ id: String, title: String) async throws {
+        _ = try await client.send("POST", "/Playlists/\(id)", body: Rename(Name: title))
+    }
+
+    public func deletePlaylist(_ id: String) async throws {
+        _ = try await client.send("DELETE", "/Items/\(id)")
+    }
+
     public func search(_ query: String, limit: Int) async throws -> [PlexHub] {
         async let artists = client.get(JellyfinItems.self, "/Artists", query: [
             URLQueryItem(name: "SearchTerm", value: query), URLQueryItem(name: "ParentId", value: library.id),

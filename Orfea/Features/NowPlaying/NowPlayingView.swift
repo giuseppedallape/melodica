@@ -88,6 +88,8 @@ struct NowPlayingView: View {
         // the iPad, where the pulled-down player uncovers the app.
         .presentationBackground { if !isPadPlayer { background } }
         .environment(\.colorScheme, .dark)
+        // Over the window: its own questions, or they'd be asked behind it.
+        .playlistEditing()
         .animation(.spring(duration: 0.45, bounce: 0.12), value: queueExpanded)
         .sheet(isPresented: $showsSignalPath) {
             // Set explicitly: the sheet inherits the player's dark scheme but would get

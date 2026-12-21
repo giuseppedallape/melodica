@@ -56,7 +56,6 @@ private struct AdaptiveTabView: View {
     @Environment(Library.self) private var library
 
     @State private var selection: AppTab = .home
-    @State private var playlists: [PlexMetadata] = []
 
     var body: some View {
         TabView(selection: $selection) {
@@ -98,9 +97,9 @@ private struct AdaptiveTabView: View {
             }
 
             // Each playlist, one click away, when there are any.
-            if !playlists.isEmpty {
+            if !library.playlists.isEmpty {
                 TabSection("Playlists") {
-                    ForEach(playlists) { playlist in
+                    ForEach(library.playlists) { playlist in
                         Tab(playlist.title, systemImage: "music.note.list", value: AppTab.playlist(playlist.id)) {
                             PlexStack { PlaylistDetailView(playlist: playlist) }
                         }
@@ -111,7 +110,7 @@ private struct AdaptiveTabView: View {
         }
         .tabViewStyle(.sidebarAdaptable)
         .task {
-            playlists = (try? await library.server.playlists()) ?? []
+            await library.reloadPlaylists()
         }
     }
 }
