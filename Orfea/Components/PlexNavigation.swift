@@ -135,7 +135,19 @@ extension View {
     func tabTitle(_ title: LocalizedStringKey) -> some View {
         navigationTitle(title)
             #if os(iOS)
-            .toolbarTitleDisplayMode(.inlineLarge)
+            .modifier(TabTitleMode())
             #endif
     }
 }
+
+#if os(iOS)
+/// The title large beside the page's buttons; under them when the iPad's sidebar slides
+/// over the page, so its button takes the top left corner, as in Music.
+private struct TabTitleMode: ViewModifier {
+    @Environment(\.floatsSidebar) private var floatsSidebar
+
+    func body(content: Content) -> some View {
+        content.toolbarTitleDisplayMode(floatsSidebar ? .large : .inlineLarge)
+    }
+}
+#endif

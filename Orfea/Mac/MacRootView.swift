@@ -97,12 +97,20 @@ struct MacRootView: View {
                     .transition(.opacity)
             }
 
+            #if os(iOS)
+            // Over the page and the player, as a sidebar called up over the window.
+            if !window.isSidebarDocked && window.showsSidebar && !window.showsNowPlaying {
+                slidingSidebar
+            }
+            #endif
+
             if window.showsNowPlaying {
                 MacNowPlayingView()
                     .transition(.opacity.combined(with: .scale(scale: 1.02)))
             }
         }
         .animation(.smooth(duration: 0.35), value: window.showsNowPlaying)
+        .animation(.smooth(duration: 0.3), value: window.showsSidebar)
         .playerChrome()
         .connectsPlayback()
         .environment(window)
@@ -151,16 +159,11 @@ struct MacRootView: View {
             }
             detail
                 .frame(maxWidth: .infinity)
+                .environment(\.floatsSidebar, !window.isSidebarDocked)
                 // The column, not the page: a page sliding in or out while it is pushed
                 // would carry the bar along.
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { window.pageFrame = $0 }
         }
-        .overlay(alignment: .leading) {
-            if !window.isSidebarDocked && window.showsSidebar {
-                slidingSidebar
-            }
-        }
-        .animation(.smooth(duration: 0.3), value: window.showsSidebar)
         .onGeometryChange(for: Bool.self) { $0.size.width >= Self.dockedFrom } action: { docked in
             window.isSidebarDocked = docked
             if docked { window.showsSidebar = false }

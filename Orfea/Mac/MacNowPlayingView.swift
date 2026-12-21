@@ -14,6 +14,9 @@ struct MacNowPlayingView: View {
     @State private var palette: ArtworkPalette?
     @State private var quality: AudioQuality?
     @State private var panel = MacSidePanel.Content.lyrics
+    /// Too narrow for the panel beside the cover (an iPad mini upright): it takes the
+    /// cover's place on request.
+    @State private var showsNarrowPanel = false
 
     var body: some View {
         ZStack {
@@ -36,8 +39,8 @@ struct MacNowPlayingView: View {
                         sidePanel
                             .frame(minWidth: 360, maxWidth: 560)
                     }
-                    playerColumn(track)
-                        .frame(maxWidth: 440)
+                    narrowColumn(track)
+                        .frame(maxWidth: 520)
                         .frame(maxHeight: .infinity)
                 }
                 .padding(.horizontal, 56)
@@ -146,6 +149,66 @@ struct MacNowPlayingView: View {
         .animation(.smooth, value: track.ratingKey)
     }
 
+    /// The cover and the controls, or the panel with the song small above it, and a
+    /// button for each panel under the controls.
+    @ViewBuilder
+    private func narrowColumn(_ track: PlexMetadata) -> some View {
+        VStack(spacing: 18) {
+            if showsNarrowPanel {
+                HStack(spacing: 14) {
+                    ArtworkView(path: track.artworkPath, size: 160, cornerRadius: 8)
+                        .frame(width: 64, height: 64)
+                        .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(track.title).font(.headline).lineLimit(1)
+                        Text(track.artistName ?? "").foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+                .onTapGesture { withAnimation(.smooth) { showsNarrowPanel = false } }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHint(Text("Shows the cover"))
+                sidePanel(showsPicker: false)
+                PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
+                    if let quality { AudioQualityBadge(quality: quality) }
+                } onSeek: { player.seek(to: $0) }
+                transport
+            } else {
+                playerColumn(track)
+            }
+            HStack(spacing: 14) {
+                narrowPanelButton(.lyrics, title: "Lyrics", systemImage: "quote.bubble")
+                narrowPanelButton(.queue, title: "Up Next", systemImage: "list.bullet")
+            }
+        }
+    }
+
+    private func narrowPanelButton(_ content: MacSidePanel.Content, title: LocalizedStringKey, systemImage: String) -> some View {
+        let isOn = showsNarrowPanel && panel == content
+        return Button {
+            withAnimation(.smooth) {
+                if isOn {
+                    showsNarrowPanel = false
+                } else {
+                    panel = content
+                    showsNarrowPanel = true
+                }
+            }
+        } label: {
+            Label(title, systemImage: systemImage)
+                .font(.headline)
+                .padding(.horizontal, 18)
+                .frame(height: 44)
+                .foregroundStyle(isOn ? AnyShapeStyle(.black) : AnyShapeStyle(.primary))
+                .background(isOn ? AnyShapeStyle(.white) : AnyShapeStyle(.clear), in: .capsule)
+                .contentShape(.capsule)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .capsule)
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
     private var transport: some View {
         HStack {
             Button { player.toggleShuffle() } label: {
@@ -181,18 +244,23 @@ struct MacNowPlayingView: View {
         .padding(.horizontal, 4)
     }
 
-    private var sidePanel: some View {
+    private var sidePanel: some View { sidePanel(showsPicker: true) }
+
+    /// Narrow, the buttons under the controls choose instead of the switch.
+    private func sidePanel(showsPicker: Bool) -> some View {
         VStack(spacing: 18) {
-            Picker("", selection: $panel) {
-                Text("Lyrics").tag(MacSidePanel.Content.lyrics)
-                Text("Up Next").tag(MacSidePanel.Content.queue)
+            if showsPicker {
+                Picker("", selection: $panel) {
+                    Text("Lyrics").tag(MacSidePanel.Content.lyrics)
+                    Text("Up Next").tag(MacSidePanel.Content.queue)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                #if os(iOS)
+                .controlSize(.large)
+                #endif
+                .fixedSize()
             }
-            .pickerStyle(.segmented)
-            .labelsHidden()
-            #if os(iOS)
-            .controlSize(.large)
-            #endif
-            .fixedSize()
 
             switch panel {
             case .lyrics: LyricsPanel(accent: .white)
