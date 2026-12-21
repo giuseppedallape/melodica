@@ -189,6 +189,9 @@ struct MacNowPlayingView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
+            #if os(iOS)
+            .controlSize(.large)
+            #endif
             .fixedSize()
 
             switch panel {

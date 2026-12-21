@@ -23,11 +23,19 @@ extension View {
 private struct WideLayoutReader: ViewModifier {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.isDesktop) private var isDesktop
+    @State private var width: CGFloat?
+
+    /// Beside the iPad's sidebar (and a column) a page can be far narrower than the
+    /// screen: there it goes by its own width.
+    private static let wideFrom: CGFloat = 700
     #endif
 
     func body(content: Content) -> some View {
         #if os(iOS)
-        content.environment(\.isWide, sizeClass == .regular)
+        content
+            .environment(\.isWide, isDesktop ? (width ?? .infinity) >= Self.wideFrom : sizeClass == .regular)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         #else
         content.environment(\.isWide, true)
         #endif

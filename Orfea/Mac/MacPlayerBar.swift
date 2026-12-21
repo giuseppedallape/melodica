@@ -90,7 +90,7 @@ enum BarMetrics {
     static let cover: CGFloat = 46
     static let title: CGFloat = 15
     static let subtitle: CGFloat = 13.5
-    static let compactBelow: CGFloat = 720
+    static let compactBelow: CGFloat = 780
     #endif
 }
 
@@ -122,9 +122,21 @@ private struct MacPageChrome: ViewModifier {
                     Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
                 }
                 .sharedBackgroundVisibility(.hidden)
+                #if os(iOS)
+                // The sidebar, when the window is too narrow to keep it beside the page.
+                if window?.isSidebarDocked == false {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Show Sidebar", systemImage: "sidebar.leading") {
+                            window?.showsSidebar = true
+                        }
+                    }
+                }
+                #endif
             }
             .safeAreaPadding(.bottom, MacPlayerBar.room)
+            #if os(macOS)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { window?.pageFrame = $0 }
+            #endif
     }
 }
 

@@ -2,6 +2,11 @@
 import SwiftUI
 import PlexKit
 
+/// Where a column fits beside the page it chooses.
+enum MacColumns {
+    static let from: CGFloat = 720
+}
+
 /// Library ▸ Artists, as in Music on the Mac: every artist in a column, the one selected
 /// beside it as its full page. The arrow keys walk the column; typing filters it.
 struct MacArtistsBrowser: View {
@@ -11,8 +16,28 @@ struct MacArtistsBrowser: View {
     @SceneStorage("mac.artists.selected") private var selectedKey: String?
     @State private var filter = ""
     @State private var seed = UInt64.random(in: .min ... .max)
+    #if os(iOS)
+    @State private var width: CGFloat?
+    #endif
 
     var body: some View {
+        #if os(iOS)
+        // Too narrow for the column beside the artist (an iPad mini upright): the
+        // artists alone, each opening its page.
+        Group {
+            if let width, width < MacColumns.from {
+                ArtistsView()
+            } else {
+                browser
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #else
+        browser
+        #endif
+    }
+
+    private var browser: some View {
         CachedList(name: "artists") {
             try await library.server.artists(limit: nil)
         } content: { all in
@@ -23,6 +48,8 @@ struct MacArtistsBrowser: View {
                     .background(alignment: .top) { MacWindowWash() }
                 detail(all)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    // Its own width, not the page's with the column.
+                    .detectsWideLayout()
             }
             .onAppear {
                 if selectedKey == nil || !all.contains(where: { $0.ratingKey == selectedKey }) {
@@ -56,10 +83,15 @@ struct MacArtistsBrowser: View {
                     }
                     .padding(.vertical, 1)
                     .tag(artist.ratingKey)
+                    .desktopSidebarRow(isSelected: selectedKey == artist.ratingKey)
                     .contextMenu { PlaybackMenu(item: artist) }
                 }
             }
             .listStyle(.sidebar)
+            #if os(iOS)
+            // Out of a split view the style leaves a band empty above the first row.
+            .contentMargins(.top, 4, for: .scrollContent)
+            #endif
             .scrollContentBackground(.hidden)
             .overlay {
                 if artists.isEmpty {

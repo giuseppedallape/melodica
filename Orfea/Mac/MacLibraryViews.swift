@@ -43,7 +43,7 @@ struct MacAlbumsPage: View {
                 .padding(.vertical, 20)
             }
         }
-        .navigationTitle(title)
+        .tabTitle(title)
     }
 
     /// The songs of the albums shown (the first 60), album after album, or all mixed.
@@ -97,7 +97,7 @@ struct MacFavoritesView: View {
                     }
                 }
         }
-        .navigationTitle("Favorite Songs")
+        .tabTitle("Favorite Songs")
     }
 }
 
@@ -117,13 +117,61 @@ struct MacFilterBrowser: View {
         filter == .genre ? $selectedGenre : $selectedDecade
     }
 
+    @State private var loadedFor: ObjectIdentifier?
+    #if os(iOS)
+    @State private var width: CGFloat?
+    #endif
+
     var body: some View {
+        #if os(iOS)
+        // Too narrow for the column beside the albums: the values alone, each opening
+        // its albums.
+        Group {
+            if let width, width < MacColumns.from {
+                narrowList
+            } else {
+                browser
+            }
+        }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        #else
+        browser
+        #endif
+    }
+
+    #if os(iOS)
+    private var narrowList: some View {
+        let shown = (values ?? []).filter {
+            query.isEmpty || $0.title.localizedCaseInsensitiveContains(query)
+        }
+        return List(shown) { value in
+            NavigationLink {
+                MacFilteredAlbums(filter: filter, value: value)
+                    .detectsWideLayout()
+            } label: {
+                Text(value.title)
+            }
+            .listRowBackground(Color.clear)
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .searchable(text: $query, prompt: filter == .genre ? "Filter Genres" : "Filter Decades")
+        .tabTitle(filter == .genre ? "Genres" : "Decades")
+        .overlay {
+            if values == nil { ProgressView() }
+        }
+        .task(id: ObjectIdentifier(library)) { await load() }
+    }
+    #endif
+
+    private var browser: some View {
         HStack(spacing: 0) {
             column
                 .frame(width: 230)
             if let key = selection.wrappedValue, let value = values?.first(where: { $0.key == key }) {
                 MacFilteredAlbums(filter: filter, value: value)
                     .id(key)
+                    .detectsWideLayout()
             } else {
                 ContentUnavailableView(
                     filter == .genre ? "Choose a Genre" : "Choose a Decade",
@@ -132,12 +180,18 @@ struct MacFilterBrowser: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .task(id: ObjectIdentifier(library)) {
-            let all = (try? await library.server.filterValues(filter)) ?? []
-            values = filter == .decade ? all.sorted { $0.title > $1.title } : all
-            if selection.wrappedValue == nil || !all.contains(where: { $0.key == selection.wrappedValue }) {
-                selection.wrappedValue = values?.first?.key
-            }
+        .task(id: ObjectIdentifier(library)) { await load() }
+    }
+
+    /// Once per library: the column and the narrow list share what's loaded.
+    private func load() async {
+        let id = ObjectIdentifier(library)
+        guard loadedFor != id else { return }
+        loadedFor = id
+        let all = (try? await library.server.filterValues(filter)) ?? []
+        values = filter == .decade ? all.sorted { $0.title > $1.title } : all
+        if selection.wrappedValue == nil || !all.contains(where: { $0.key == selection.wrappedValue }) {
+            selection.wrappedValue = values?.first?.key
         }
     }
 
@@ -155,9 +209,14 @@ struct MacFilterBrowser: View {
                     Text(value.title)
                         .lineLimit(1)
                         .tag(value.key)
+                        .desktopSidebarRow(isSelected: selection.wrappedValue == value.key)
                 }
             }
             .listStyle(.sidebar)
+            #if os(iOS)
+            // Out of a split view the style leaves a band empty above the first row.
+            .contentMargins(.top, 4, for: .scrollContent)
+            #endif
             .scrollContentBackground(.hidden)
             .overlay {
                 if values == nil { ProgressView() }
@@ -230,7 +289,7 @@ struct MacSearchResults: View {
                 ContentUnavailableView.search(text: query)
             }
         }
-        .navigationTitle("Search")
+        .tabTitle("Search")
         .task(id: query) { await search() }
     }
 

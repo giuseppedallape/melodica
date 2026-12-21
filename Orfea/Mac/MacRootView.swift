@@ -27,6 +27,11 @@ final class MacWindowModel {
 
     var isSidePanelShown = false
     var sideContent = MacSidePanel.Content.lyrics
+
+    /// On the iPad: false when the window is too narrow for the sidebar beside the page
+    /// (an iPad mini upright). Then the sidebar slides over the page on request.
+    var isSidebarDocked = true
+    var showsSidebar = false
     var showsNowPlaying = false
 
     /// The colours of the tinted pages on screen, the last opened at the end.
@@ -140,15 +145,56 @@ struct MacRootView: View {
         // Laid out by hand on the iPad: iPadOS 26 draws a split view's sidebar as a card
         // floating over the page, and lays it over the page when the window is narrow.
         HStack(spacing: 0) {
-            MacSidebar(selection: $window.destination, playlists: playlists)
-                .frame(width: Self.sidebarWidth)
+            if window.isSidebarDocked {
+                MacSidebar(selection: $window.destination, playlists: playlists)
+                    .frame(width: Self.sidebarWidth)
+            }
             detail
                 .frame(maxWidth: .infinity)
+                // The column, not the page: a page sliding in or out while it is pushed
+                // would carry the bar along.
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { window.pageFrame = $0 }
+        }
+        .overlay(alignment: .leading) {
+            if !window.isSidebarDocked && window.showsSidebar {
+                slidingSidebar
+            }
+        }
+        .animation(.smooth(duration: 0.3), value: window.showsSidebar)
+        .onGeometryChange(for: Bool.self) { $0.size.width >= Self.dockedFrom } action: { docked in
+            window.isSidebarDocked = docked
+            if docked { window.showsSidebar = false }
+        }
+        .onChange(of: window.destination) { window.showsSidebar = false }
+        .onChange(of: window.isSearching) { _, searching in
+            if searching { window.showsSidebar = false }
         }
         #endif
     }
 
     #if os(iOS)
+    /// Narrower than this, the sidebar would squeeze the page: it slides over it instead.
+    static let dockedFrom: CGFloat = 900
+
+    /// The sidebar over a narrow window, a card of the page's own colours, as in Music on
+    /// an iPad upright; a tap beside it closes it.
+    private var slidingSidebar: some View {
+        @Bindable var window = window
+        return ZStack(alignment: .leading) {
+            Color.black.opacity(0.18)
+                .ignoresSafeArea()
+                .onTapGesture { window.showsSidebar = false }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityLabel(Text("Hide Sidebar"))
+                .transition(.opacity)
+            MacSidebar(selection: $window.destination, playlists: playlists)
+                .frame(width: Self.sidebarWidth + 20)
+                .clipShape(.rect(cornerRadius: 28, style: .continuous))
+                .shadow(color: .black.opacity(0.22), radius: 24, x: 6)
+                .padding(8)
+                .transition(.move(edge: .leading).combined(with: .opacity))
+        }
+    }
     static let sidebarWidth: CGFloat = 290
     #endif
 
@@ -254,14 +300,25 @@ private struct MacSidebar: View {
     @AppStorage("sidebar.pinsExpanded") private var pinsExpanded = true
     @State private var isEditing = false
     @State private var recents: [PlexMetadata] = []
+    @Environment(MacWindowModel.self) private var window
+
+    /// Where the window is. On the iPad, whose highlight is the app's own, nothing while
+    /// the page shows a search's results (the Mac's list keeps its selection drawn).
+    private func shows(_ destination: MacDestination) -> Bool {
+        #if os(iOS)
+        selection == destination && !window.isSearching
+        #else
+        selection == destination
+        #endif
+    }
 
     var body: some View {
         @Bindable var settings = settings
         let look = settings.look.sidebar
         List(selection: $selection) {
-            SidebarRow(title: "Home", systemImage: "house", color: .red, icons: look.icons, isSelected: selection == .home)
+            SidebarRow(title: "Home", systemImage: "house", color: .red, icons: look.icons, isSelected: shows(.home))
                 .tag(MacDestination.home)
-                .listRowSeparator(.hidden)
+                .desktopSidebarRow(isSelected: shows(.home))
 
             Section(isExpanded: $libraryExpanded) {
                 if isEditing {
@@ -276,14 +333,14 @@ private struct MacSidebar: View {
                         .toggleStyle(.checkbox)
                         #endif
                         .selectionDisabled()
-                        .listRowSeparator(.hidden)
+                        .desktopSidebarRow(isSelected: false)
                     }
                     .onMove { settings.look.sidebar.move(fromOffsets: $0, toOffset: $1) }
                 } else {
                     ForEach(look.shown) { item in
-                        SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons, isSelected: selection == .section(item))
+                        SidebarRow(title: item.title, systemImage: item.systemImage, color: item.color, icons: look.icons, isSelected: shows(.section(item)))
                             .tag(MacDestination.section(item))
-                            .listRowSeparator(.hidden)
+                            .desktopSidebarRow(isSelected: shows(.section(item)))
                             .contextMenu {
                                 Button("Hide from Sidebar", systemImage: "eye.slash") {
                                     withAnimation { settings.look.sidebar.setShown(item, false) }
@@ -302,9 +359,9 @@ private struct MacSidebar: View {
             if look.showsPins { pins }
 
             Section(isExpanded: $playlistsExpanded) {
-                SidebarRow(title: "All Playlists", systemImage: "music.note.list", color: .pink, icons: look.icons, isSelected: selection == .playlists)
+                SidebarRow(title: "All Playlists", systemImage: "music.note.list", color: .pink, icons: look.icons, isSelected: shows(.playlists))
                     .tag(MacDestination.playlists)
-                    .listRowSeparator(.hidden)
+                    .desktopSidebarRow(isSelected: shows(.playlists))
                 ForEach(playlists) { playlist in
                     Label {
                         Text(playlist.title)
@@ -317,7 +374,7 @@ private struct MacSidebar: View {
                         }
                     }
                     .tag(MacDestination.playlist(playlist))
-                    .listRowSeparator(.hidden)
+                    .desktopSidebarRow(isSelected: shows(.playlist(playlist)))
                     .contextMenu { PlaybackMenu(item: playlist) }
                 }
             } header: {
@@ -325,6 +382,10 @@ private struct MacSidebar: View {
             }
         }
         .listStyle(.sidebar)
+            #if os(iOS)
+            // Out of a split view the style leaves a band empty above the first row.
+            .contentMargins(.top, 4, for: .scrollContent)
+            #endif
         #if os(iOS)
         .safeAreaInset(edge: .top, spacing: 0) { SidebarSearchField() }
         #endif
@@ -363,9 +424,9 @@ private struct MacSidebar: View {
         if !pinned.isEmpty || !recents.isEmpty {
             Section(isExpanded: $pinsExpanded) {
                 if pinned.isEmpty {
-                    ForEach(recents) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0), offersPin: true).listRowSeparator(.hidden) }
+                    ForEach(recents) { SidebarItemRow(item: $0, isSelected: shows(.pinned($0)), offersPin: true).desktopSidebarRow(isSelected: shows(.pinned($0))) }
                 } else {
-                    ForEach(pinned) { SidebarItemRow(item: $0, isSelected: selection == .pinned($0)).listRowSeparator(.hidden) }
+                    ForEach(pinned) { SidebarItemRow(item: $0, isSelected: shows(.pinned($0))).desktopSidebarRow(isSelected: shows(.pinned($0))) }
                         .onMove { library.pins.move(fromOffsets: $0, toOffset: $1) }
                 }
             } header: {

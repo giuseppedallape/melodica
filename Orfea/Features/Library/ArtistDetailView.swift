@@ -150,31 +150,22 @@ struct ArtistDetailView: View {
     /// any size of photo, the name and the buttons beside it; the photo's colour behind
     /// (the page's wash) rather than the photo blown up.
     private var macHero: some View {
-        HStack(alignment: .center, spacing: 28) {
-            ArtworkView(path: heroPath, size: 400, isCircle: true, showsBorder: false)
-                .frame(width: 190, height: 190)
-                .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
-            VStack(alignment: .leading, spacing: 14) {
-                Text(artist.title)
-                    .font(.system(size: Self.wideTitleSize, weight: .bold))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.6)
-                if let summary = page?.summary {
-                    Text(summary)
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
-                        .frame(maxWidth: 560, alignment: .leading)
+        Group {
+            if isWide {
+                HStack(alignment: .center, spacing: 28) {
+                    portrait(side: 190)
+                    heroText(alignment: .leading)
+                    Spacer(minLength: 0)
                 }
-                HStack(spacing: 12) {
-                    PlayCapsuleButton(palette: palette) { playAll(shuffled: false) }
-                    RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
-                        playAll(shuffled: true)
-                    }
-                    aboutButton(diameter: RoundGlassButton.defaultDiameter)
+            } else {
+                // A narrow page (an iPad upright, beside the sidebar and the column): the
+                // portrait over the name and the buttons, all centred.
+                VStack(spacing: 16) {
+                    portrait(side: 160)
+                    heroText(alignment: .center)
                 }
+                .frame(maxWidth: .infinity)
             }
-            Spacer(minLength: 0)
         }
         .padding(.horizontal, margin)
         .padding(.top, 12)
@@ -182,6 +173,38 @@ struct ArtistDetailView: View {
             proxy.frame(in: .scrollView(axis: .vertical)).maxY < 100
         } action: { scrolledPast in
             withAnimation(.easeInOut(duration: 0.2)) { showsTitle = scrolledPast }
+        }
+    }
+
+    private func portrait(side: CGFloat) -> some View {
+        ArtworkView(path: heroPath, size: 400, isCircle: true, showsBorder: false)
+            .frame(width: side, height: side)
+            .shadow(color: .black.opacity(0.3), radius: 18, y: 8)
+    }
+
+    private func heroText(alignment: HorizontalAlignment) -> some View {
+        let textAlignment: TextAlignment = alignment == .center ? .center : .leading
+        return VStack(alignment: alignment, spacing: 14) {
+            Text(artist.title)
+                .font(.system(size: isWide ? Self.wideTitleSize : 36, weight: .bold))
+                .multilineTextAlignment(textAlignment)
+                .lineLimit(2)
+                .minimumScaleFactor(0.6)
+            if let summary = page?.summary {
+                Text(summary)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(textAlignment)
+                    .lineLimit(2)
+                    .frame(maxWidth: 560, alignment: alignment == .center ? .center : .leading)
+            }
+            HStack(spacing: 12) {
+                PlayCapsuleButton(palette: palette) { playAll(shuffled: false) }
+                RoundGlassButton(title: "Shuffle", systemImage: "shuffle") {
+                    playAll(shuffled: true)
+                }
+                aboutButton(diameter: RoundGlassButton.defaultDiameter)
+            }
         }
     }
 

@@ -77,3 +77,24 @@ struct SharesPageWash: ViewModifier {
     }
 }
 #endif
+
+#if os(iOS)
+extension View {
+    /// A row of the Mac's sidebar-style lists on the iPad, where they stand outside a split
+    /// view: no cell of their own nor lines between them (the page's colour runs under
+    /// them), and the chosen one in a rounded highlight, as in the Mac's sidebar.
+    func desktopSidebarRow(isSelected: Bool) -> some View {
+        listRowSeparator(.hidden)
+            .listRowBackground(
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .fill(.primary.opacity(isSelected ? 0.08 : 0))
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 1)
+            )
+    }
+}
+#else
+extension View {
+    func desktopSidebarRow(isSelected: Bool) -> some View { self }
+}
+#endif

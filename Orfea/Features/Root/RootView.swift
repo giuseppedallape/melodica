@@ -70,27 +70,14 @@ struct RootView: View {
 /// page, lyrics and Up Next beside it. Squeezed by multitasking, and on the iPhone, tabs.
 private struct ShellView: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var width: CGFloat?
-
-    /// The sidebar and a page of 610 points at least: an iPad in landscape, a large one
-    /// upright. Narrower, the sidebar would squeeze the page: the tabs instead.
-    private static let desktopWidth: CGFloat = 900
 
     var body: some View {
-        Group {
-            if let width {
-                if UIDevice.current.userInterfaceIdiom == .pad, sizeClass == .regular, width >= Self.desktopWidth {
-                    MacRootView()
-                        .environment(\.isDesktop, true)
-                } else {
-                    MainTabView()
-                }
-            } else {
-                Color.clear
-            }
+        if UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular {
+            MacRootView()
+                .environment(\.isDesktop, true)
+        } else {
+            MainTabView()
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 #endif
