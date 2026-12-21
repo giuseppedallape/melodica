@@ -1,8 +1,8 @@
 <div align="center">
 
-<img src="Docs/Images/icon.png" width="128" height="128" alt="Melodica app icon">
+<img src="Docs/Images/icon.png" width="128" height="128" alt="Orfea app icon">
 
-# Melodica
+# Orfea
 
 **Your music, from your own server, on all your Apple devices.**
 
@@ -26,9 +26,9 @@ designed in the spirit of Apple Music: for iPhone, iPad, Mac and Apple Watch.
 
 ---
 
-## Why Melodica
+## Why Orfea
 
-Self-hosted music deserves a player that feels at home on Apple devices. Melodica is written in
+Self-hosted music deserves a player that feels at home on Apple devices. Orfea is written in
 Swift and SwiftUI from top to bottom. It has no web views and no cross-platform layer. It has its
 own audio engine for gapless, bit-perfect playback. Every page takes its colours from the artwork.
 
@@ -36,7 +36,7 @@ own audio engine for gapless, bit-perfect playback. Every page takes its colours
 - 🎨 **Apple Music feel.** Pages tinted by the cover, zoom transitions, Liquid Glass.
 - 🗂️ **Three servers, one app.** Sign in to Plex, Jellyfin and Navidrome and switch between them in a tap.
 - ⌚ **Everywhere.** iPhone, iPad, Mac, Apple Watch, widgets, Control Center and Siri.
-- 🔒 **Private.** Melodica talks only to your server. There's no account to create and no tracking.
+- 🔒 **Private.** Orfea talks only to your server. There's no account to create and no tracking.
 
 ## Features
 
@@ -57,7 +57,7 @@ own audio engine for gapless, bit-perfect playback. Every page takes its colours
 | Plays reported to the server | ✅ | ✅ | ✅ scrobbles |
 | Apple Watch | ✅ | ✅ | ✅ |
 
-Melodica remembers every server you've signed in to. **Settings ▸ Change Server** switches
+Orfea remembers every server you've signed in to. **Settings ▸ Change Server** switches
 between them without signing in again. Downloads, the play queue and the widgets are kept
 separate for each server.
 
@@ -158,13 +158,13 @@ The Mac app is getting a proper redesign; see the [roadmap](#roadmap).
 
 **Requirements:** Xcode 26 or later. iOS, iPadOS, macOS and watchOS 26 or later.
 
-1. Clone the repository and open `Melodica.xcodeproj`.
-2. In **Signing & Capabilities**, pick your Team for the **Melodica**, **MelodicaWidgets** and **Melodica Watch App** targets.
+1. Clone the repository and open `Orfea.xcodeproj`.
+2. In **Signing & Capabilities**, pick your Team for the **Orfea**, **OrfeaWidgets** and **Orfea Watch App** targets.
    A free Personal Team works, but apps then expire after 7 days on a device.
-3. If the bundle ID `dev.melodica.Melodica` or the App Group `group.dev.melodica.Melodica` is taken, change them to something of your own.
-   Use the same App Group in `Config/Melodica-iOS.entitlements` and `Config/Widgets.entitlements`.
-4. Run the **Melodica** scheme on an iPhone or iPad (simulator or device), or on *My Mac*.
-   Run **Melodica Watch App** for the Watch.
+3. If the bundle ID `dev.orfea.Orfea` or the App Group `group.dev.orfea.Orfea` is taken, change them to something of your own.
+   Use the same App Group in `Config/Orfea-iOS.entitlements` and `Config/Widgets.entitlements`.
+4. Run the **Orfea** scheme on an iPhone or iPad (simulator or device), or on *My Mac*.
+   Run **Orfea Watch App** for the Watch.
 
 Then sign in to your server. Plex uses a code at plex.tv/link. For Jellyfin, enter its address and use Quick Connect. For Navidrome, enter its address, user and password.
 
@@ -177,15 +177,15 @@ cd Packages/PlexKit && swift test
 ## Architecture
 
 ```
-Melodica/            The app: one multiplatform SwiftUI target (iPhone, iPad, Mac)
+Orfea/            The app: one multiplatform SwiftUI target (iPhone, iPad, Mac)
 ├─ App/              App state (AppModel), the open Library, settings, Watch link, widget sync
 ├─ Player/           PlayerModel, queue, Now Playing and remote commands
 ├─ Features/         Screens: Onboarding, Home, Library, Search, Now Playing, Settings
 ├─ Customization/    Themes, Home components, library layouts
 ├─ Mac/              Mac window, toolbar player, MiniPlayer
 └─ Resources/        Icon, assets, String Catalogs (14 languages)
-MelodicaWatch/       Apple Watch app: player, library, downloads
-MelodicaWidgets/     Widgets and Control Center controls
+OrfeaWatch/       Apple Watch app: player, library, downloads
+OrfeaWidgets/     Widgets and Control Center controls
 Shared/              Data shared with the widgets through the App Group
 Packages/PlexKit/    Platform-independent package: servers, audio engine, downloads, lyrics
 ├─ Core/             MusicServer protocol, capabilities, the session sent to the Watch
@@ -207,7 +207,7 @@ explains the design.
 
 ## Privacy
 
-- Melodica connects **only to your server** (and to plex.tv to sign in to Plex). There's no analytics, no tracking and no account of its own.
+- Orfea connects **only to your server** (and to plex.tv to sign in to Plex). There's no analytics, no tracking and no account of its own.
 - **Passwords are never stored.**
   - Plex sign-in happens on plex.tv.
   - Jellyfin keeps an access token.
@@ -217,7 +217,7 @@ explains the design.
 ## Localization
 
 All strings are in String Catalogs (`Localizable.xcstrings`, one each for the app, the widgets
-and the Watch). Melodica speaks **English**, **Italian**, **Spanish**, **French**, **German**,
+and the Watch). Orfea speaks **English**, **Italian**, **Spanish**, **French**, **German**,
 **Brazilian Portuguese**, **Dutch**, **Japanese**, **Simplified Chinese**, **Polish**, **Russian**,
 **Korean**, **Swedish** and **Turkish**. To add a
 language, open the project's **Info ▸ Localizations**, and Xcode lists every string to translate.
@@ -228,5 +228,5 @@ language, open the project's **Info ▸ Localizations**, and Xcode lists every s
   the [OpenSubsonic](https://opensubsonic.netlify.app) API, for the servers this app talks to.
 - Apple's frameworks do the heavy lifting: SwiftUI, AVFoundation, Translation, WidgetKit, App Intents and WatchConnectivity.
 
-> Melodica is an independent project, not affiliated with Plex Inc., Jellyfin or Navidrome.
+> Orfea is an independent project, not affiliated with Plex Inc., Jellyfin or Navidrome.
 > Album art in the screenshots belongs to its respective owners.

@@ -4,7 +4,7 @@ import UIKit
 /// What the watch face shows: the song playing on the Watch, or the last one heard.
 ///
 /// Written by the Watch app (WatchPlayer) into the App Group, read by the complications
-/// (MelodicaWatchWidgets). The cover sits next to it as a small JPEG.
+/// (OrfeaWatchWidgets). The cover sits next to it as a small JPEG.
 nonisolated struct WatchWidgetSnapshot: Codable, Sendable, Equatable {
     var title: String
     var artist: String?
@@ -20,14 +20,14 @@ nonisolated struct WatchWidgetSnapshot: Codable, Sendable, Equatable {
     /// Playing on the iPhone, with the Watch as its remote.
     var onPhone: Bool? = nil
 
-    static let group = "group.dev.melodica.Melodica"
-    static let widgetKind = "dev.melodica.watch.complication"
+    static let group = "group.dev.orfea.Orfea"
+    static let widgetKind = "dev.orfea.watch.complication"
 
-    /// melodica://watch/nowplaying and melodica://watch/album/<id>, opened by a tap.
-    static let nowPlayingURL = URL(string: "melodica://watch/nowplaying")!
+    /// orfea://watch/nowplaying and orfea://watch/album/<id>, opened by a tap.
+    static let nowPlayingURL = URL(string: "orfea://watch/nowplaying")!
     static func albumURL(_ id: String) -> URL? {
         var components = URLComponents()
-        components.scheme = "melodica"
+        components.scheme = "orfea"
         components.host = "watch"
         components.path = "/album/\(id)"
         return components.url

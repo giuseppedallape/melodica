@@ -84,7 +84,7 @@ public struct PlexServerClient: Sendable {
         ] + Self.page(start: 0, size: limit)).metadata
     }
 
-    /// Five-star tracks (Melodica's favourites), most recently starred first.
+    /// Five-star tracks (Orfea's favourites), most recently starred first.
     public func favoriteTracks(in section: PlexLibrarySection, limit: Int = 40) async throws -> [PlexMetadata] {
         try await container("/library/sections/\(section.key)/all", query: [
             URLQueryItem(name: "type", value: String(PlexMetadataKind.track.rawValue)),
@@ -289,7 +289,7 @@ public struct PlexServerClient: Sendable {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let (data, response) = try? await http.session.data(for: request),
            let status = (response as? HTTPURLResponse)?.statusCode, !(200..<300).contains(status) {
-            Logger(subsystem: "dev.melodica", category: "transcode")
+            Logger(subsystem: "dev.orfea", category: "transcode")
                 .error("Decision HTTP \(status): \(String(decoding: data.prefix(400), as: UTF8.self), privacy: .public)")
         }
     }

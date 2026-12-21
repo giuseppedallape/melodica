@@ -75,7 +75,7 @@ private func seconds(_ date: String?) -> Int? {
     JellyfinItem.seconds(date)
 }
 
-/// Subsonic rates 1–5 and stars separately; Melodica rates 0–10, a favourite being 10.
+/// Subsonic rates 1–5 and stars separately; Orfea rates 0–10, a favourite being 10.
 private func rating(starred: String?, userRating: Int?) -> Double? {
     if starred != nil { return 10 }
     return userRating.map { Double($0 * 2) }

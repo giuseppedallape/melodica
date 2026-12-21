@@ -38,7 +38,7 @@ public struct SubsonicClient: Sendable {
             URLQueryItem(name: "t", value: credentials.token),
             URLQueryItem(name: "s", value: credentials.salt),
             URLQueryItem(name: "v", value: "1.16.1"),
-            URLQueryItem(name: "c", value: "Melodica"),
+            URLQueryItem(name: "c", value: "Orfea"),
             URLQueryItem(name: "f", value: "json"),
         ]
     }

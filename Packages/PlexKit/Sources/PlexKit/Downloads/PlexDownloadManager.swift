@@ -49,7 +49,7 @@ public final class PlexDownloadManager {
     @ObservationIgnored private let quality: @MainActor () -> PlaybackQuality
     @ObservationIgnored private let allowsCellular: @MainActor () -> Bool
     @ObservationIgnored private var session: URLSession!
-    @ObservationIgnored private let log = Logger(subsystem: "dev.melodica", category: "downloads")
+    @ObservationIgnored private let log = Logger(subsystem: "dev.orfea", category: "downloads")
 
     /// Requested but not started yet, oldest first.
     @ObservationIgnored private var waiting: [String] = []

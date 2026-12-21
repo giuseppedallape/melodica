@@ -9,7 +9,7 @@ import Testing
     @Test func decodesAStreamFedInChunks() async throws {
         let flac = try FLACTests.makeFile(rate: 44100, bits: 16, variant: 3)
         let reference = try FLACTests.reference(flac)
-        let aac = FileManager.default.temporaryDirectory.appending(path: "melodica-test-stream.aac")
+        let aac = FileManager.default.temporaryDirectory.appending(path: "orfea-test-stream.aac")
         try? FileManager.default.removeItem(at: aac)
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/afconvert")

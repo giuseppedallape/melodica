@@ -31,7 +31,7 @@ public struct PlexTVClient: Sendable {
     }
 
     /// The plex.tv page where the user approves this app.
-    /// - Parameter forwardURL: where plex.tv sends the browser once approved (e.g. `melodica://auth`).
+    /// - Parameter forwardURL: where plex.tv sends the browser once approved (e.g. `orfea://auth`).
     public func authURL(for pin: PlexPin, forwardURL: URL? = nil) -> URL {
         func encode(_ value: String) -> String {
             // RFC 3986 unreserved characters only.

@@ -60,7 +60,7 @@ nonisolated struct WidgetColors: Codable, Hashable, Sendable {
 
 /// The App Group container: the snapshot and small covers.
 nonisolated enum WidgetStore {
-    static let group = "group.dev.melodica.Melodica"
+    static let group = "group.dev.orfea.Orfea"
 
     static var container: URL? {
         FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: group)
@@ -105,7 +105,7 @@ nonisolated enum WidgetKinds {
     static let playPauseControl = "PlayPauseControl"
 }
 
-/// `melodica://` links from widgets into the app.
+/// `orfea://` links from widgets into the app.
 nonisolated enum DeepLink: Equatable {
     case album(String)
     case artist(String)
@@ -113,14 +113,14 @@ nonisolated enum DeepLink: Equatable {
 
     var url: URL {
         switch self {
-        case .album(let key): URL(string: "melodica://album/\(key)")!
-        case .artist(let key): URL(string: "melodica://artist/\(key)")!
-        case .nowPlaying: URL(string: "melodica://nowplaying")!
+        case .album(let key): URL(string: "orfea://album/\(key)")!
+        case .artist(let key): URL(string: "orfea://artist/\(key)")!
+        case .nowPlaying: URL(string: "orfea://nowplaying")!
         }
     }
 
     init?(_ url: URL) {
-        guard url.scheme == "melodica" else { return nil }
+        guard url.scheme == "orfea" else { return nil }
         let key = url.pathComponents.dropFirst().first ?? ""
         switch url.host() {
         case "album" where !key.isEmpty: self = .album(key)
