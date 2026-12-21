@@ -426,27 +426,38 @@ struct ShelfScrollView<Content: View>: View {
     }
 }
 
+private struct ShelfEdges: ViewModifier {
+    let vertical: CGFloat
+    let isOn: Bool
+
+    func body(content: Content) -> some View {
+        if isOn {
+            content.mask {
+                HStack(spacing: 0) {
+                    LinearGradient(gradient: .fade(to: .black), startPoint: .leading, endPoint: .trailing)
+                        .frame(width: 24)
+                    Rectangle()
+                }
+                .padding(.vertical, -vertical)
+            }
+        } else {
+            content
+        }
+    }
+}
+
 /// Cuts a shelf at its sides only: the cards' shadows go on above and below it.
 nonisolated private struct ShelfClip: Shape {
     func path(in rect: CGRect) -> Path { Path(rect.insetBy(dx: 0, dy: -40)) }
 }
 
 extension View {
-    #if os(macOS)
     /// Cuts a shelf at its sides only (its shadows go on `vertical` points above and
     /// below), fading towards the sidebar: with no panel there, a sharp cut would look
-    /// like a mistake. At rest the first card starts after the fade.
-    func shelfEdges(vertical: CGFloat) -> some View {
-        mask {
-            HStack(spacing: 0) {
-                LinearGradient(gradient: .fade(to: .black), startPoint: .leading, endPoint: .trailing)
-                    .frame(width: 24)
-                Rectangle()
-            }
-            .padding(.vertical, -vertical)
-        }
+    /// like a mistake. At rest the first card starts after the fade. Off, nothing changes.
+    func shelfEdges(vertical: CGFloat, isOn: Bool = true) -> some View {
+        modifier(ShelfEdges(vertical: vertical, isOn: isOn))
     }
-    #endif
 
     /// Play and "…" over a cover on hover (Mac only).
     func cardHoverControls(for item: PlexMetadata) -> some View {

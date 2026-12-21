@@ -8,6 +8,7 @@ struct ArtistDetailView: View {
     @Environment(Library.self) private var library
     @Environment(PlayerModel.self) private var player
     @Environment(\.isWide) private var isWide
+    @Environment(\.isDesktop) private var isDesktop
 
     let artist: PlexMetadata
 
@@ -85,8 +86,8 @@ struct ArtistDetailView: View {
             .animation(.easeOut(duration: 0.3), value: page == nil)
         }
         #if os(iOS)
-        // The photo runs up under the bar.
-        .ignoresSafeArea(edges: .top)
+        // The photo runs up under the bar (in the Mac's window the portrait stays below it).
+        .ignoresSafeArea(edges: isDesktop ? [] : .top)
         #endif
         .scrollEdgeEffectHidden(!showsTitle, for: .top)
         .scrollEdgeEffectStyle(.soft, for: .top)
@@ -142,14 +143,9 @@ struct ArtistDetailView: View {
 
     @ViewBuilder
     private var hero: some View {
-        #if os(macOS)
-        macHero
-        #else
-        phoneHero
-        #endif
+        if isDesktop { macHero } else { phoneHero }
     }
 
-    #if os(macOS)
     /// As in Music on the Mac when there's no banner: the portrait in a circle, sharp at
     /// any size of photo, the name and the buttons beside it; the photo's colour behind
     /// (the page's wash) rather than the photo blown up.
@@ -188,7 +184,6 @@ struct ArtistDetailView: View {
             withAnimation(.easeInOut(duration: 0.2)) { showsTitle = scrolledPast }
         }
     }
-    #endif
 
     private var phoneHero: some View {
         VStack(spacing: 18) {

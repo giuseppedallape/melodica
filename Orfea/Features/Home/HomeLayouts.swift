@@ -312,6 +312,7 @@ private struct CoverFlowLayout: View {
     @State private var centered: String?
     @State private var width: CGFloat = 0
     @State private var isHovered = false
+    @Environment(\.isDesktop) private var isDesktop
 
     private var side: CGFloat {
         #if os(macOS)
@@ -349,20 +350,18 @@ private struct CoverFlowLayout: View {
             .scrollTargetBehavior(.viewAligned)
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
-            #if os(macOS)
-            // Tilted covers may grow above and below, not past the page's sides:
-            // the first one would slide under the sidebar.
-            .shelfEdges(vertical: 80)
-            #endif
+            // In the Mac's window (the iPad's too), tilted covers may grow above and below,
+            // not past the page's sides: the first one would slide under the sidebar.
+            .shelfEdges(vertical: 80, isOn: isDesktop)
             // The tilted covers grow past their frame: room so they don't cover the title.
             .padding(.top, 22)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .sensoryFeedback(.selection, trigger: centered)
-            #if os(macOS)
             // A wide window: start in the middle, so covers fan out on both sides.
             .onAppear {
-                if centered == nil, items.count > 2 { centered = items[items.count / 2].id }
+                if isDesktop, centered == nil, items.count > 2 { centered = items[items.count / 2].id }
             }
+            #if os(macOS)
             .overlay(alignment: .leading) { arrow(-1, current: current) }
             .overlay(alignment: .trailing) { arrow(1, current: current) }
             .onHover { hovering in withAnimation(.easeOut(duration: 0.15)) { isHovered = hovering } }

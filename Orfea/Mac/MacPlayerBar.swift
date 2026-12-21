@@ -16,7 +16,7 @@ struct MacPlayerBar: View {
     var body: some View {
         GeometryReader { proxy in
             let page = window.pageFrame ?? proxy.frame(in: .global)
-            bar(isCompact: page.width < 620)
+            bar(isCompact: page.width < BarMetrics.compactBelow)
                 .frame(width: page.width)
                 .frame(maxHeight: .infinity, alignment: .bottom)
                 .offset(x: page.minX - proxy.frame(in: .global).minX)
@@ -76,6 +76,8 @@ enum BarMetrics {
     static let cover: CGFloat = 36
     static let title: CGFloat = 12.5
     static let subtitle: CGFloat = 11.5
+    /// Narrower than this, the bar drops shuffle, repeat and the quality badge.
+    static let compactBelow: CGFloat = 620
     #else
     static let height: CGFloat = 66
     static let maxWidth: CGFloat = 880
@@ -88,6 +90,7 @@ enum BarMetrics {
     static let cover: CGFloat = 46
     static let title: CGFloat = 15
     static let subtitle: CGFloat = 13.5
+    static let compactBelow: CGFloat = 720
     #endif
 }
 
