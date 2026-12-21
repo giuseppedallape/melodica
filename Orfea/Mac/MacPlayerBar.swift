@@ -31,7 +31,10 @@ struct MacPlayerBar: View {
             HStack(spacing: 4) {
                 panelToggle(.lyrics, symbol: "quote.bubble", label: "Lyrics")
                 panelToggle(.queue, symbol: "list.bullet", label: "Up Next")
+                #if os(macOS)
+                // The iPad has its own volume buttons, and Control Center.
                 MacVolumeButton()
+                #endif
             }
         }
         .padding(.leading, BarMetrics.edge)
@@ -313,6 +316,13 @@ struct MacPlayerDisplay: View {
         .accessibilityLabel(Text("Show Now Playing"))
     }
 
+    /// Above the bar: the Mac names the button's edge, the iPad the arrow's.
+    #if os(macOS)
+    private static let signalPathArrow: Edge = .top
+    #else
+    private static let signalPathArrow: Edge = .bottom
+    #endif
+
     #if os(iOS)
     /// Where Now Playing zooms from, on the iPad.
     private struct PlayerZoomSource: ViewModifier {
@@ -368,10 +378,19 @@ struct MacPlayerDisplay: View {
                     .buttonStyle(.plain)
                     .help(Text(quality.isHiRes ? "Hi-Res Lossless" : "Lossless"))
                     .accessibilityLabel(Text("Shows the signal path"))
-                    .popover(isPresented: $showsSignalPath, arrowEdge: .top) {
+                    .popover(isPresented: $showsSignalPath, arrowEdge: Self.signalPathArrow) {
                         SignalPathView(quality: quality)
+                            #if os(iOS)
+                            // A list has no size of its own: the popover would open empty.
+                            .frame(width: 380, height: 480)
+                            .presentationCompactAdaptation(.popover)
+                            // Readable over a colourful page.
+                            .presentationBackground(.thickMaterial)
+                            #endif
                     }
                 }
+                #if os(macOS)
+                // On the iPad the song's menu is in Now Playing, a tap away.
                 Menu { trackMenu(track) } label: {
                     Image(systemName: "ellipsis").barButtonArea()
                 }
@@ -380,6 +399,7 @@ struct MacPlayerDisplay: View {
                 .menuIndicator(.hidden)
                 .fixedSize()
                 .accessibilityLabel(Text("More"))
+                #endif
             }
         }
     }
