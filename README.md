@@ -7,36 +7,58 @@
 **Your music, from your own server, on all your Apple devices.**
 
 A native music player for **Plex**, **Jellyfin** and **Navidrome** (or any Subsonic server),
-designed in the spirit of Apple Music: for iPhone, iPad, Mac and Apple Watch.
+made in the spirit of Apple Music for iPhone, iPad, Mac and Apple Watch.
 
 ![Platforms](https://img.shields.io/badge/platforms-iOS%20·%20iPadOS%20·%20macOS%20·%20watchOS%2026-black)
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?logo=swift&logoColor=white)
 ![SwiftUI](https://img.shields.io/badge/UI-SwiftUI%20·%20Liquid%20Glass-0A84FF)
 ![Languages](https://img.shields.io/badge/languages-14-lightgrey)
+![Servers](https://img.shields.io/badge/servers-Plex%20·%20Jellyfin%20·%20Navidrome-E5A00D)
 
 </div>
 
 <p align="center">
-  <img src="Docs/Images/home.jpg" width="19%" alt="Home">
-  <img src="Docs/Images/album.jpg" width="19%" alt="Album page">
-  <img src="Docs/Images/player.jpg" width="19%" alt="Now Playing">
-  <img src="Docs/Images/artists.jpg" width="19%" alt="Artists">
-  <img src="Docs/Images/artist.jpg" width="19%" alt="Artist page">
+  <img src="Docs/Images/iphone-home.jpg" width="19%" alt="Home on iPhone">
+  <img src="Docs/Images/iphone-album.jpg" width="19%" alt="An album page tinted by its cover">
+  <img src="Docs/Images/iphone-player.jpg" width="19%" alt="Now Playing">
+  <img src="Docs/Images/iphone-artist.jpg" width="19%" alt="An artist page">
+  <img src="Docs/Images/iphone-studio.jpg" width="19%" alt="A wallpaper made from an album">
 </p>
+
+<p align="center"><sub>Every screenshot shows Orfea as it comes: the <b>Classic</b> theme, the <b>Orfea</b> red accent, light mode, in English, on a real Plex library.</sub></p>
 
 ---
 
 ## Why Orfea
 
-Self-hosted music deserves a player that feels at home on Apple devices. Orfea is written in
-Swift and SwiftUI from top to bottom. It has no web views and no cross-platform layer. It has its
-own audio engine for gapless, bit-perfect playback. Every page takes its colours from the artwork.
+You've ripped, tagged and organised your music for years. Orfea is the player it deserves:
+it feels like it was made by Apple, and it plays your files the way they are.
 
-- 🎧 **Lossless first.** FLAC played as it is on the server, gapless, with exact seeking.
-- 🎨 **Apple Music feel.** Pages tinted by the cover, zoom transitions, Liquid Glass.
-- 🗂️ **Three servers, one app.** Sign in to Plex, Jellyfin and Navidrome and switch between them in a tap.
-- ⌚ **Everywhere.** iPhone, iPad, Mac, Apple Watch, widgets, Control Center and Siri.
-- 🔒 **Private.** Orfea talks only to your server. There's no account to create and no tracking.
+- 🎧 **Lossless, really.** Its own audio engine plays FLAC up to 24-bit/192 kHz as it is, gapless, and shows you every step of the signal path.
+- 🎨 **Beautiful by default.** Every album and artist page takes its colours from the artwork, with zoom transitions and Liquid Glass throughout.
+- 🗂️ **Three servers, one app.** Sign in to Plex, Jellyfin and Navidrome, and switch between them with a tap.
+- 📱 **On every screen.** iPhone, iPad, Mac and Apple Watch, plus widgets, Control Center and Siri.
+- 🖼️ **Make something of it.** Turn any song or album into a wallpaper drawn from its sound.
+- 🔒 **Yours alone.** Orfea talks only to your server: no account, no analytics, no tracking.
+
+## On every screen
+
+<p align="center">
+  <img src="Docs/Images/mac-album.png" width="80%" alt="Orfea on the Mac: an album page with the floating player">
+</p>
+<p align="center">
+  <img src="Docs/Images/mac-player.png" width="49%" alt="Now Playing on the Mac with Up Next">
+  <img src="Docs/Images/ipad-home.jpg" width="49%" alt="Home on iPad with the library sidebar">
+</p>
+<p align="center">
+  <img src="Docs/Images/ipad-album.jpg" width="49%" alt="An album page on iPad">
+  <img src="Docs/Images/ipad-player.jpg" width="49%" alt="Now Playing on iPad">
+</p>
+<p align="center">
+  <img src="Docs/Images/watch-home.png" width="22%" alt="Orfea on Apple Watch">
+  &nbsp;&nbsp;
+  <img src="Docs/Images/watch-player.png" width="22%" alt="The Watch as a remote for the iPhone">
+</p>
 
 ## Features
 
@@ -44,7 +66,7 @@ own audio engine for gapless, bit-perfect playback. Every page takes its colours
 
 | | Plex | Jellyfin | Navidrome / Subsonic |
 |---|:---:|:---:|:---:|
-| Sign-in | plex.tv code, no password typed | Quick Connect or password | Password (only a salted token is kept) |
+| Sign-in | at plex.tv, no password in the app | Quick Connect or password | Password (only a salted token is kept) |
 | Browse, search, playlists | ✅ | ✅ | ✅ |
 | Lossless streaming | ✅ | ✅ | ✅ |
 | Lower qualities (transcoding) | ✅ | ✅ | ✅ |
@@ -53,120 +75,171 @@ own audio engine for gapless, bit-perfect playback. Every page takes its colours
 | Star ratings | ✅ | — | ✅ |
 | Synced lyrics | ✅ | ✅ | ✅ |
 | Volume normalization | ✅ loudness analysis | ✅ | ✅ ReplayGain |
-| Listening history & stats | ✅ | ✅ kept on the device | ✅ kept on the device |
+| Waveform seek bar | ✅ | — | — |
+| Listening history and stats | ✅ | ✅ kept on the device | ✅ kept on the device |
 | Plays reported to the server | ✅ | ✅ | ✅ scrobbles |
 | Apple Watch | ✅ | ✅ | ✅ |
 
-Orfea remembers every server you've signed in to. **Settings ▸ Change Server** switches
+Orfea remembers every server you've signed in to: **Settings ▸ Change Server** switches
 between them without signing in again. Downloads, the play queue and the widgets are kept
-separate for each server.
+apart for each server.
 
 ### ▶️ Playback
 
-- **Its own audio engine** built on `AVAudioEngine`. It has a native FLAC reader and decoder and streams with HTTP ranges.
-- **Gapless playback** and **crossfade**. Seeking is exact, also in streams and downloaded files.
-- **Volume normalization** from the server's loudness data (Plex analysis, ReplayGain).
-- **Signal path** sheet: the source format, how it reaches you (original, transcoded or downloaded) and the output device.
-- Recognizes your **output device** and shows its own symbol: AirPods, AirPods Max (also on USB-C), HomePod and so on.
-- **Streaming quality** chosen separately for Wi-Fi and cellular: Lossless, 320, 192 or 128 kbps.
-- Now Playing, Lock Screen, Dynamic Island and AirPlay. Remote commands work from headphones and the Watch.
+- **Its own audio engine**, built on `AVAudioEngine`, with a native FLAC reader and decoder that streams over HTTP ranges.
+- **Gapless playback** and **crossfade**, with exact seeking in streams and downloaded files alike.
+- **Volume normalization** from the server's loudness data (Plex analysis or ReplayGain).
+- **Signal Path** shows the source format, how it reaches you (original, transcoded or downloaded), what was done to it and where it plays.
+- Knows your **output device** and shows its own symbol: AirPods, AirPods Max (also over USB-C), HomePod and more.
+- **Streaming quality** set apart for Wi-Fi and cellular: Original, 320, 192 or 128 kbps.
+- Now Playing on the Lock Screen and in the Dynamic Island, AirPlay, and remote commands from headphones and the Watch.
+
+<p align="center">
+  <img src="Docs/Images/iphone-signal.jpg" width="24%" alt="The Signal Path sheet">
+</p>
 
 ### 🎤 Now Playing
 
 - A player with Apple Music's proportions that **zooms out of the mini player**.
-- Backgrounds made from the **artwork palette**: mesh gradient, ultra blur, aurora, solid or black.
-- **Synced lyrics** that follow the song, with **on-device translation** through Apple's Translation framework. Artist bios can be translated too.
-- A **waveform seek bar** drawn from the track's real loudness, and live **visualizers** (bars, wave, halo).
-- Up Next with drag to reorder, shuffle and repeat. Tap the title or the artist to go to the album or the artist.
+- **Synced lyrics** that follow the song and scroll on their own, with **on-device translation** through Apple's Translation framework. Lyrics are saved once loaded, so they're there next time even offline. Artist bios can be translated too.
+- A **waveform seek bar** drawn from the track's real loudness, and live **visualizers**.
+- **Up Next** with drag to reorder, shuffle and repeat. Tap the title or the artist to go to the album or the artist.
 
 ### 🏠 Home and library
 
-- The Home screen is built from **components** you arrange yourself, 13 kinds in all:
-  - featured, recently played and recently added;
-  - most played (by week, month, year or all time), favourites, top artists;
+- **Home is made of components** you arrange yourself, 13 kinds in all:
+  - continue listening, recently played and recently added;
+  - most played (by week, month, year or all time), favourite songs, top artists;
   - album of the day, on this day, genre of the day, decade of the day;
   - rediscover, never played and playlists.
 - Each component has **its own style**: carousel, Cover Flow, grid, mosaic, list, vinyl, hero or spotlight.
-- **Album and artist pages** coloured by their artwork. Artist pages have a hero photo, Top Songs and the discography.
+- **Album and artist pages coloured by their artwork.** Artist pages have a hero photo, Top Songs and the whole discography.
 - Library lists **your way**:
   - list, grid or an artwork wall, in three densities;
-  - sort by name, artist, year, recently added, recently played, most played or random;
-  - filter by favourites, played or never played;
+  - sorted by name, artist, year, recently added, recently played, most played or at random;
+  - filtered by favourites, played or never played;
   - a letter index, as in Music.
-- **Opens at once** from its cache: the last connection, covers saved on disk and Home shelves ready before the network answers.
+- **Opens at once**: it remembers the last connection, keeps covers on disk and has Home ready before the network answers.
+
+<p align="center">
+  <img src="Docs/Images/iphone-albums.jpg" width="24%" alt="Albums as a grid">
+</p>
+
+### 🖼️ Wallpaper Studio
+
+Choose **Create Wallpaper…** from the menu of any song or album, and Orfea listens to it and
+draws a picture from what it hears.
+
+- **Nine styles:** Spectrum, Ridges, Grooves, Bars, Waves, Aura, Dots, Poster and Verse (a line of the lyrics).
+- **Four palettes:** from the cover, Night, Paper, and Black & White.
+- **Five formats:** iPhone, iPad, Mac, ultrawide and square.
+- A dice button for a new variation, then save it to Photos or share it.
+- It listens to a small, fast stream instead of the full lossless file, so an album takes seconds.
 
 ### 🎨 Personalization
 
-**Settings ▸ Personalization** changes almost everything:
-- **Themes:** presets such as Apple Music, Vinyl, Club, Night and Editorial.
-- **Player:** backgrounds, cover shapes (rounded, square, circle, spinning vinyl), seek bars, controls and fonts.
-- **App-wide:** the accent colour and the order of the iPhone tab bar.
+**Settings ▸ Personalization** changes almost everything, with a live preview of each change:
 
-A live preview shows every change before you keep it.
+- **Themes** for the player, one tap each: Classic, UltraBlur, Vinyl, Club, Night and Editorial.
+- **Or your own mix:** background (Gradient, UltraBlur, Aurora, Solid, Black), cover (rounded, square, circle, spinning vinyl), seek bar (bar, waveform, line), visualizer, controls and type.
+- **Lyrics size**, the **accent colour**, the **Home** components, the **library** layouts and the **iPhone tab bar**.
+
+<p align="center">
+  <img src="Docs/Images/iphone-themes.jpg" width="24%" alt="Themes and Style">
+</p>
 
 ### ⬇️ Downloads and offline
 
-- Download albums, playlists or single songs, at their **own quality**: Lossless, or a smaller transcode to save space.
-- Optionally download over cellular.
+- Download albums, playlists or single songs at **their own quality**: Original, or a smaller transcode to save space.
+- Downloads over cellular only if you allow it.
 - An **offline mode** plays only what's on the device when there's no connection.
 
 ### ⌚ Apple Watch
 
-- **Follows the iPhone's server** (Plex, Jellyfin or Navidrome) with no sign-in on the Watch.
-- **Streams** over Wi-Fi or cellular, or plays **downloads** without the iPhone. Send albums to the Watch from the iPhone.
-- Artists, albums and playlists. A **Digital Crown letter mode** jumps through long lists.
-- Starts at once from its own cache of lists and artwork.
+- **Follows the iPhone's server** (Plex, Jellyfin or Navidrome), with no sign-in on the Watch.
+- **Plays on its own**, streaming over Wi-Fi or cellular or from **downloads**, with no iPhone nearby. Send albums to it from the iPhone.
+- **Or acts as a remote** for what the iPhone is playing.
+- Home, albums, artists, playlists and **search**. A **Digital Crown letter mode** jumps through long lists.
+- **Complications** for every watch face and a **Smart Stack** widget.
+- Opens at once from its own cache of lists and artwork.
 
 ### 🧩 Widgets, controls and Siri
 
-- **Home Screen and Lock Screen widgets:** Now Playing, Album of the Day, Recently Played, Top Albums and Favourites. Tapping an album opens it in the app.
-- **Control Center controls:** Play/Pause and Shuffle Favourites.
+- **Home Screen and Lock Screen widgets:** Now Playing, Album of the Day, Recently Played, Top This Month and Shuffle Favorites. Tap an album to open it in the app.
+- **Control Center controls:** Play/Pause and Shuffle Favorites.
 - **App Intents** for Siri and Shortcuts: play, pause, next, previous and shuffle favourites.
 
-### 💻 iPad and Mac
+### 📱 iPad
 
-- **iPad:** a library sidebar and a two-column player in landscape.
-- **Mac:** a Music-style window, with the player in the toolbar, an immersive Now Playing view and a MiniPlayer.
+- A **library sidebar** that turns into a tab bar when there's less room.
+- Wide album, artist and playlist pages, and a player made for the big screen.
 
-The Mac app is getting a proper redesign; see the [roadmap](#roadmap).
+### 💻 Mac
+
+A real Mac app, not a stretched iPad:
+
+- A window like Music's: a **sidebar** with the library, recently played and pinned playlists, and a search field.
+- A **floating player** at the bottom, with lyrics and Up Next in a glass card beside the page.
+- A full-window **Now Playing** with lyrics or Up Next next to the cover.
+- A **MiniPlayer** window and a **menu bar player**.
+- A songs table with Year and Plays columns, an artists browser and genres.
+- **Settings** in tabs, **Personalization** in its own window, and menus and keyboard shortcuts for everything.
+
+## Languages
+
+Orfea speaks **14 languages**, in the app, the widgets and the Watch:
+
+| | | |
+|---|---|---|
+| 🇬🇧 English | 🇮🇹 Italiano | 🇪🇸 Español |
+| 🇫🇷 Français | 🇩🇪 Deutsch | 🇧🇷 Português (Brasil) |
+| 🇳🇱 Nederlands | 🇵🇱 Polski | 🇸🇪 Svenska |
+| 🇹🇷 Türkçe | 🇷🇺 Русский | 🇯🇵 日本語 |
+| 🇰🇷 한국어 | 🇨🇳 简体中文 | |
+
+Every string lives in String Catalogs (`Localizable.xcstrings`, one each for the app, the
+widgets and the Watch). To add a language, open the project's **Info ▸ Localizations**:
+Xcode then lists every string left to translate.
 
 ## Roadmap
 
 **Done**
 - [x] Plex: sign-in, server discovery, browsing, search, playlists
 - [x] Own audio engine: gapless, exact seeking, crossfade, normalization, signal path
-- [x] Apple Music–style redesign: artwork-tinted pages, zoom transitions, new player
-- [x] Synced lyrics with on-device translation
-- [x] Downloads, offline mode, per-network streaming quality
-- [x] Apple Watch app with streaming and downloads
-- [x] Personalization: themes, player looks, Home made of components, library layouts
+- [x] Apple Music–style design: artwork-tinted pages, zoom transitions, a new player
+- [x] Synced lyrics with on-device translation, kept for offline
+- [x] Downloads, offline mode, streaming quality per network
+- [x] Personalization: themes, player looks, a Home made of components, library layouts
 - [x] Widgets, Control Center controls, App Intents
-- [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept separate per server
-- [x] Listening history for Jellyfin and Navidrome, kept on the device (Watch plays included)
+- [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept apart per server
+- [x] Listening history for Jellyfin and Navidrome, kept on the device
+- [x] Apple Watch: streaming, downloads, search, complications, and a remote for the iPhone
+- [x] A Mac app redesigned from scratch
+- [x] Wallpaper Studio
+- [x] Fourteen languages
 
 **Next**
-- [ ] 💻 A Mac app redesigned from scratch
+- [ ] 🧪 A public TestFlight beta
 - [ ] 🚗 CarPlay
 - [ ] 🔍 Search with filters and recent searches, on every server
 - [ ] 🧱 Split `PlexKit` into modules: a shared core plus Plex, Jellyfin and Subsonic
-- [x] 🌍 Fourteen languages
-- [ ] 🧪 TestFlight beta
 
 **Not planned for now:** radio and "sonic" mixes, Last.fm scrobbling, an equalizer.
 
 ## Getting started
 
-**Requirements:** Xcode 26 or later. iOS, iPadOS, macOS and watchOS 26 or later.
+**Requirements:** Xcode 26 or later; iOS, iPadOS, macOS and watchOS 26 or later.
 
 1. Clone the repository and open `Orfea.xcodeproj`.
-2. In **Signing & Capabilities**, pick your Team for the **Orfea**, **OrfeaWidgets** and **Orfea Watch App** targets.
+2. In **Signing & Capabilities**, pick your Team for the **Orfea**, **OrfeaWidgets**, **Orfea Watch App** and **OrfeaWatchWidgets** targets.
    A free Personal Team works, but apps then expire after 7 days on a device.
-3. If the bundle ID `dev.orfea.Orfea` or the App Group `group.dev.orfea.Orfea` is taken, change them to something of your own.
+3. If the bundle ID `dev.orfea.Orfea` or the App Group `group.dev.orfea.Orfea` is taken, change them to your own.
    Use the same App Group in `Config/Orfea-iOS.entitlements` and `Config/Widgets.entitlements`.
 4. Run the **Orfea** scheme on an iPhone or iPad (simulator or device), or on *My Mac*.
    Run **Orfea Watch App** for the Watch.
 
-Then sign in to your server. Plex uses a code at plex.tv/link. For Jellyfin, enter its address and use Quick Connect. For Navidrome, enter its address, user and password.
+Then sign in to your server. Plex opens plex.tv to approve the app. For Jellyfin, enter its
+address and use Quick Connect. For Navidrome, enter its address, user and password.
 
 **Tests**
 
@@ -177,56 +250,50 @@ cd Packages/PlexKit && swift test
 ## Architecture
 
 ```
-Orfea/            The app: one multiplatform SwiftUI target (iPhone, iPad, Mac)
+Orfea/               The app: one multiplatform SwiftUI target (iPhone, iPad, Mac)
 ├─ App/              App state (AppModel), the open Library, settings, Watch link, widget sync
 ├─ Player/           PlayerModel, queue, Now Playing and remote commands
-├─ Features/         Screens: Onboarding, Home, Library, Search, Now Playing, Settings
+├─ Features/         Screens: Onboarding, Home, Library, Search, Now Playing, Studio, Settings
 ├─ Customization/    Themes, Home components, library layouts
-├─ Mac/              Mac window, toolbar player, MiniPlayer
-└─ Resources/        Icon, assets, String Catalogs (14 languages)
-OrfeaWatch/       Apple Watch app: player, library, downloads
-OrfeaWidgets/     Widgets and Control Center controls
+├─ Mac/              Mac window, sidebar, floating player, Now Playing, MiniPlayer, menu bar player
+└─ Resources/        Assets and String Catalogs (14 languages)
+OrfeaWatch/          Apple Watch app: player, remote, library, search, downloads
+OrfeaWidgets/        Widgets and Control Center controls
+OrfeaWatchWidgets/   Watch complications and Smart Stack widget
 Shared/              Data shared with the widgets through the App Group
+WatchShared/         Data shared with the Watch complications
 Packages/PlexKit/    Platform-independent package: servers, audio engine, downloads, lyrics
 ├─ Core/             MusicServer protocol, capabilities, the session sent to the Watch
 ├─ Clients/          Plex: plex.tv sign-in, discovery, library, transcoding
 ├─ Jellyfin/         Jellyfin client and MusicServer
 ├─ Subsonic/         Subsonic/OpenSubsonic client and MusicServer
 ├─ Audio/, Playback/ AVAudioEngine player, FLAC decoder, loudness, transcoding
-└─ Downloads/, Lyrics/ Offline files per server, synced lyrics
+└─ Downloads/, Lyrics/ Offline files per server, synced lyrics kept on disk
 Docs/                Design notes (MultiServer.md) and README images
 ```
 
 The app never talks to a server directly. Everything goes through the **`MusicServer`**
 protocol, which asks questions rather than building filter strings: artists, albums, an item's
 children, search, playlists, favourites, most played, lyrics, a stream or download URL. Each
-server says what it can do with **`ServerCapabilities`** (play history, star ratings, lyrics,
-loudness, transcoding, popular tracks), and the UI hides what isn't there. Plex, Jellyfin and
-Subsonic items are all mapped to one shared model. [Docs/MultiServer.md](Docs/MultiServer.md)
+server says what it can do through **`ServerCapabilities`** (play history, star ratings, lyrics,
+loudness, transcoding, popular tracks), and the interface hides what isn't there. Plex, Jellyfin
+and Subsonic items all map to one shared model. [Docs/MultiServer.md](Docs/MultiServer.md)
 explains the design.
 
 ## Privacy
 
-- Orfea connects **only to your server** (and to plex.tv to sign in to Plex). There's no analytics, no tracking and no account of its own.
+- Orfea connects **only to your server**, and to plex.tv to sign in to Plex. There's no analytics, no tracking and no account of its own.
 - **Passwords are never stored.**
   - Plex sign-in happens on plex.tv.
   - Jellyfin keeps an access token.
   - Subsonic keeps only a salted token made from the password.
-- Tokens live in the **Keychain**. The Watch gets only tokens from the iPhone, never a password.
-
-## Localization
-
-All strings are in String Catalogs (`Localizable.xcstrings`, one each for the app, the widgets
-and the Watch). Orfea speaks **English**, **Italian**, **Spanish**, **French**, **German**,
-**Brazilian Portuguese**, **Dutch**, **Japanese**, **Simplified Chinese**, **Polish**, **Russian**,
-**Korean**, **Swedish** and **Turkish**. To add a
-language, open the project's **Info ▸ Localizations**, and Xcode lists every string to translate.
+- Tokens live in the **Keychain**. The Watch gets tokens from the iPhone, never a password.
 
 ## Acknowledgements
 
 - [Plex](https://www.plex.tv), [Jellyfin](https://jellyfin.org) and [Navidrome](https://www.navidrome.org) /
   the [OpenSubsonic](https://opensubsonic.netlify.app) API, for the servers this app talks to.
-- Apple's frameworks do the heavy lifting: SwiftUI, AVFoundation, Translation, WidgetKit, App Intents and WatchConnectivity.
+- Apple's frameworks do the heavy lifting: SwiftUI, AVFoundation, Accelerate, Translation, WidgetKit, App Intents and WatchConnectivity.
 
-> Orfea is an independent project, not affiliated with Plex Inc., Jellyfin or Navidrome.
-> Album art in the screenshots belongs to its respective owners.
+> Orfea is an independent project, not affiliated with Apple, Plex Inc., Jellyfin or Navidrome.
+> Album art and artist photos in the screenshots belong to their respective owners.
