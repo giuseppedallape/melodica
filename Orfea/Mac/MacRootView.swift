@@ -83,6 +83,14 @@ struct MacRootView: View {
     /// Opens pages from outside the stacks: the player's bar and the widgets.
     @State private var router = PageRouter()
     @State private var playlists: [PlexMetadata] = []
+    #if os(iOS)
+    @Environment(PlayerModel.self) private var player
+    @Namespace private var playerZoom
+    /// The Mac draws Now Playing in the window; the iPad covers it with a full-screen cover.
+    private static let nowPlayingFillsWindow = false
+    #else
+    private static let nowPlayingFillsWindow = true
+    #endif
 
     var body: some View {
         ZStack {
@@ -90,7 +98,7 @@ struct MacRootView: View {
                 // Under Now Playing, the library is out of reach for VoiceOver too.
                 .accessibilityHidden(window.showsNowPlaying)
 
-            if !window.showsNowPlaying {
+            if !window.showsNowPlaying || !Self.nowPlayingFillsWindow {
                 MacSidePanel()
                     .transition(.opacity)
                 MacPlayerBar()
@@ -104,13 +112,25 @@ struct MacRootView: View {
             }
             #endif
 
+            #if os(macOS)
             if window.showsNowPlaying {
                 MacNowPlayingView()
                     .transition(.opacity.combined(with: .scale(scale: 1.02)))
             }
+            #endif
         }
         .animation(.smooth(duration: 0.35), value: window.showsNowPlaying)
         .animation(.smooth(duration: 0.3), value: window.showsSidebar)
+        #if os(iOS)
+        // The iPad's player is Music's on the iPad: the iPhone's, with its wide layout,
+        // sliding up over everything.
+        .fullScreenCover(isPresented: $window.showsNowPlaying) {
+            NowPlayingView(palette: PaletteCache.shared.immediate(player.current?.artworkPath))
+                // Also what lets a swipe down anywhere close it.
+                .navigationTransition(.zoom(sourceID: "nowPlaying", in: playerZoom))
+        }
+        .environment(\.playerZoom, playerZoom)
+        #endif
         .playerChrome()
         .connectsPlayback()
         .environment(window)

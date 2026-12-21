@@ -13,6 +13,9 @@ struct LyricsPanel: View {
     var accent: Color = .accentColor
     /// In the Mac's side panel: a header of its own, smaller type.
     var isCompact = false
+    /// Larger type, the translate button at the top right: the iPad's wide player.
+    var sizeScale: CGFloat = 1
+    var toolsOnTop = false
 
     /// nil while loading, `.some(nil)` when the song has none.
     @State private var lyrics: Lyrics??
@@ -66,8 +69,11 @@ struct LyricsPanel: View {
                     lyrics: lyrics,
                     elapsed: player.elapsed,
                     translations: translates ? translations : nil,
-                    isCompact: isCompact
+                    isCompact: isCompact,
+                    sizeScale: sizeScale
                 ) { player.seek(to: $0) }
+                // Lines stop short of the button beside them.
+                .padding(.trailing, toolsOnTop && language != nil ? 64 : 0)
             case .some(.none):
                 VStack(spacing: 12) {
                     Text(isUndelivered ? "The server isn't sending the lyrics right now" : "No lyrics for this song")
@@ -87,9 +93,15 @@ struct LyricsPanel: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
 
-            if language != nil, !isCompact {
+            if language != nil, !isCompact, !toolsOnTop {
                 translateButton
                     .padding(.bottom, 4)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if language != nil, !isCompact, toolsOnTop {
+                translateButton
+                    .padding(.top, 20)
             }
         }
     }

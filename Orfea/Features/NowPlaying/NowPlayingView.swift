@@ -17,11 +17,16 @@ struct NowPlayingView: View {
     @Environment(PageRouter.self) private var router: PageRouter?
     @Environment(AppSettings.self) private var settings
 
-    private enum Panel {
+    private enum Panel: String {
         case artwork, lyrics, queue
     }
 
     @State private var panel: Panel = .artwork
+    /// How far the iPad's player has been pulled down.
+    @State private var pullDown: CGFloat = 0
+    @State private var isPadPlayer = false
+    /// The iPad's wide player opens as it was left: with the lyrics, the queue or neither.
+    @AppStorage("player.widePanel") private var widePanel = Panel.artwork.rawValue
     /// The queue list is scrolled: controls and header step aside.
     @State private var queueExpanded = false
     @State private var nextTaps = 0
@@ -47,16 +52,41 @@ struct NowPlayingView: View {
             let size = proxy.size
             if size.width > size.height * 1.15, size.width >= 900 {
                 wideLayout(size)
+            } else if size.width >= 700 {
+                uprightPadLayout(size)
             } else {
                 tallLayout(size)
             }
         }
+        // The iPad's cover has no zoom to pull down: the player follows the finger and
+        // goes when let go low enough, as Music's does. Lyrics and the queue scroll first.
+        .gesture(
+            DragGesture(minimumDistance: 20)
+                .onChanged { drag in
+                    guard isPadPlayer, drag.translation.height > abs(drag.translation.width) else { return }
+                    pullDown = max(drag.translation.height, 0)
+                }
+                .onEnded { drag in
+                    guard isPadPlayer else { return }
+                    if pullDown > 160 || drag.predictedEndTranslation.height > 400 {
+                        dismiss()
+                    } else {
+                        withAnimation(.spring(duration: 0.35)) { pullDown = 0 }
+                    }
+                },
+            // On the iPhone the zoom's own swipe closes it: nothing in its way.
+            isEnabled: isPadPlayer
+        )
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { isPadPlayer = $0 }
         .ignoresSafeArea()
         .presentsStudio()
         .fontDesign(look.typeface.design)
         .background { background }
-        // Also the presentation's own background, so the zoom never shows white.
-        .presentationBackground { background }
+        // The whole player moves when pulled down on the iPad, showing the app beneath.
+        .offset(y: pullDown)
+        // Also the presentation's own background, so the zoom never shows white. Not on
+        // the iPad, where the pulled-down player uncovers the app.
+        .presentationBackground { if !isPadPlayer { background } }
         .environment(\.colorScheme, .dark)
         .animation(.spring(duration: 0.45, bounce: 0.12), value: queueExpanded)
         .sheet(isPresented: $showsSignalPath) {
@@ -141,54 +171,161 @@ struct NowPlayingView: View {
         .frame(width: size.width, height: size.height)
     }
 
-    /// iPad in landscape: the player on the left, lyrics or the queue beside it, as in
-    /// Apple Music. With neither open the player stays centred.
-    private func wideLayout(_ size: CGSize) -> some View {
-        let showsSide = panel != .artwork
-        let column = min(size.width * 0.36, 500)
-        let cover = min(column, size.height * 0.46)
-        return HStack(spacing: 0) {
-            VStack(spacing: 0) {
-                Spacer(minLength: 56)
-                artwork(pausedScale: 0.82)
-                    .frame(width: cover, height: cover)
-                    .padding(.bottom, size.height * 0.045)
-                titleRow
-                scrubber
-                    .padding(.top, 22)
-                controls
-                    .padding(.top, 14)
-                #if os(iOS)
-                VolumeSlider()
-                    .padding(.top, 22)
-                #endif
-                bottomBar
-                    .padding(.top, 18)
-                Spacer(minLength: 32)
-            }
-            .frame(width: column)
-            .frame(maxWidth: showsSide ? size.width * 0.48 : .infinity)
+    /// iPad held upright: the iPhone's column, its controls kept together at the bottom
+    /// (the iPhone's heights would scatter them over a tall screen), shuffle and repeat
+    /// beside them, and the cover, lyrics or queue filling what's left above.
+    private func uprightPadLayout(_ size: CGSize) -> some View {
+        let column = min(size.width * 0.74, 560)
+        let bottomRow = size.height - max(size.height * 0.055, 52)
+        let volume = bottomRow - 70
+        let controlsY = volume - 84
+        let scrubberY = controlsY - 82
+        let titleY = scrubberY - 80
+        let top = size.height * 0.095
+        let coverRoom = titleY - 64 - top
+        let cover = min(column * 1.06, coverRoom)
+        let panelHeight = scrubberY - 52 - top
 
-            if showsSide {
-                sidePanel
-                    .padding(.top, 72)
-                    .padding(.bottom, 40)
-                    .padding(.trailing, 56)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+        return ZStack(alignment: .topLeading) {
+            grabber
+                .position(x: size.width / 2, y: size.height * 0.045)
+
+            switch panel {
+            case .artwork:
+                artwork(pausedScale: 0.8)
+                    .matchedGeometryEffect(id: "artwork", in: namespace)
+                    .frame(width: cover, height: cover)
+                    .position(x: size.width / 2, y: top + coverRoom / 2)
+                titleRow(circled: true)
+                    .frame(width: column)
+                    .position(x: size.width / 2, y: titleY)
+            case .lyrics:
+                VStack(alignment: .leading, spacing: 8) {
+                    compactHeader(circled: true)
+                    LyricsPanel(accent: pageColor, sizeScale: 1.15, toolsOnTop: true)
+                }
+                .frame(width: column, height: panelHeight, alignment: .top)
+                .position(x: size.width / 2, y: top + panelHeight / 2)
+            case .queue:
+                queueLayout(circled: true)
+                    .frame(width: column, height: panelHeight, alignment: .top)
+                    .position(x: size.width / 2, y: top + panelHeight / 2)
             }
+
+            scrubber
+                .frame(width: column)
+                .position(x: size.width / 2, y: scrubberY)
+            wideControls
+                .frame(width: column)
+                .position(x: size.width / 2, y: controlsY)
+            #if os(iOS)
+            VolumeSlider()
+                .frame(width: column)
+                .position(x: size.width / 2, y: volume)
+            #endif
+            bottomBar
+                .frame(width: column)
+                .position(x: size.width / 2, y: bottomRow)
         }
         .frame(width: size.width, height: size.height)
-        .overlay(alignment: .top) {
-            grabber.padding(.top, 14)
+    }
+
+    /// iPad in landscape, as Music on the iPad: the player on the left, lyrics or the
+    /// queue beside it, their buttons at the bottom right. With neither open the player
+    /// sits in the middle. Heights are Music's, as fractions of the screen.
+    private func wideLayout(_ size: CGSize) -> some View {
+        let showsSide = panel != .artwork
+        let column = min(size.width * (showsSide ? 0.355 : 0.38), 560)
+        // As big as the room above the title allows, never wider than the controls.
+        let cover = min(column, size.height * 0.433)
+        let x = showsSide ? size.width * 0.236 : size.width / 2
+        let coverTop = size.height * 0.104
+
+        return ZStack(alignment: .topLeading) {
+            grabber
+                .position(x: size.width / 2, y: size.height * 0.06)
+
+            Group {
+                artwork(pausedScale: 0.82)
+                    .frame(width: cover, height: cover)
+                    .position(x: x, y: coverTop + cover / 2)
+
+                titleRow(circled: true)
+                    .frame(width: column)
+                    .position(x: x, y: coverTop + cover + size.height * 0.076)
+
+                scrubber
+                    .frame(width: column)
+                    .position(x: x, y: coverTop + cover + size.height * 0.162)
+
+                wideControls
+                    .frame(width: column)
+                    .position(x: x, y: size.height * 0.793)
+
+                #if os(iOS)
+                VolumeSlider()
+                    .frame(width: column)
+                    .position(x: x, y: size.height * 0.88)
+                #endif
+
+                HStack {
+                    RoutePicker()
+                        .frame(width: 44, height: 44)
+                    Spacer()
+                }
+                .frame(width: column)
+                .position(x: x, y: size.height * 0.945)
+            }
+
+            if showsSide {
+                sidePanel(lyricsScale: min(max(size.height * 0.046 / 30, 1), 1.6))
+                    .frame(width: size.width * 0.476, height: size.height * 0.8, alignment: .top)
+                    .position(x: size.width * 0.474 + size.width * 0.238, y: size.height * 0.08 + size.height * 0.4)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
+
+            HStack(spacing: 22) {
+                panelButton(.lyrics, systemImage: "quote.bubble", label: "Lyrics")
+                panelButton(.queue, systemImage: "list.bullet", label: "Up Next")
+            }
+            .position(x: size.width * 0.905, y: size.height * 0.945)
         }
+        .frame(width: size.width, height: size.height)
+        .onAppear { if panel == .artwork, let saved = Panel(rawValue: widePanel) { panel = saved } }
+        .onChange(of: panel) { _, new in widePanel = new.rawValue }
+    }
+
+    /// Shuffle and repeat either side of the transport, as Music has them on the iPad.
+    private var wideControls: some View {
+        HStack(spacing: 0) {
+            Button { player.toggleShuffle() } label: {
+                Image(systemName: "shuffle")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(player.isShuffled ? AnyShapeStyle(.primary) : AnyShapeStyle(.tertiary))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel(Text("Shuffle"))
+            .accessibilityAddTraits(player.isShuffled ? .isSelected : [])
+            controls
+            Button { player.cycleRepeatMode() } label: {
+                Image(systemName: player.repeatMode == .one ? "repeat.1" : "repeat")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(player.repeatMode == .off ? AnyShapeStyle(.tertiary) : AnyShapeStyle(.primary))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 44, height: 44)
+                    .contentShape(.rect)
+            }
+            .accessibilityLabel(Text("Repeat"))
+        }
+        .buttonStyle(.plain)
     }
 
     /// Lyrics or the queue, beside the player in the wide layout.
     @ViewBuilder
-    private var sidePanel: some View {
+    private func sidePanel(lyricsScale: CGFloat) -> some View {
         switch panel {
-        case .lyrics: lyricsBody
+        case .lyrics: LyricsPanel(accent: pageColor, sizeScale: lyricsScale, toolsOnTop: true)
         case .queue: QueuePanel(isExpanded: .constant(false))
         case .artwork: EmptyView()
         }
@@ -220,7 +357,9 @@ struct NowPlayingView: View {
     }
 
     /// Small cover, titles, star and "…": the top of the lyrics and queue layouts.
-    private var compactHeader: some View {
+    private var compactHeader: some View { compactHeader(circled: false) }
+
+    private func compactHeader(circled: Bool) -> some View {
         HStack(spacing: 14) {
             ArtworkView(path: player.current?.artworkPath, size: 120, cornerRadius: 8)
                 .matchedGeometryEffect(id: "artwork", in: namespace)
@@ -228,16 +367,18 @@ struct NowPlayingView: View {
                 .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
             trackTitles(titleFont: .headline, subtitleFont: .subheadline, alignment: .leading)
             Spacer(minLength: 4)
-            favoriteButton
-            moreMenu
+            favoriteButton.circled(circled)
+            moreMenu.circled(circled)
         }
     }
 
     /// Compact header, then the queue (which can take the whole screen when scrolled).
-    private var queueLayout: some View {
+    private var queueLayout: some View { queueLayout(circled: false) }
+
+    private func queueLayout(circled: Bool) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             if !queueExpanded {
-                compactHeader
+                compactHeader(circled: circled)
                     .transition(.move(edge: .top).combined(with: .opacity))
             }
 
@@ -352,23 +493,27 @@ struct NowPlayingView: View {
 
     /// Title and artist with the star and "…": beside them on the left, or on either
     /// side when they're centred.
+    private var titleRow: some View { titleRow(circled: false) }
+
+    /// `circled`: the star and "…" on a soft disc each, as on the iPad.
     @ViewBuilder
-    private var titleRow: some View {
+    private func titleRow(circled: Bool) -> some View {
+        let spacing: CGFloat = circled ? 14 : 4
         switch look.titleAlignment {
         case .leading:
-            HStack(spacing: 4) {
+            HStack(spacing: spacing) {
                 trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3, alignment: .leading)
                 Spacer(minLength: 8)
-                favoriteButton
-                moreMenu
+                favoriteButton.circled(circled)
+                moreMenu.circled(circled)
             }
         case .center:
-            HStack(spacing: 4) {
-                favoriteButton
+            HStack(spacing: spacing) {
+                favoriteButton.circled(circled)
                     .frame(width: 44)
                 trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3, alignment: .center)
                     .frame(maxWidth: .infinity)
-                moreMenu
+                moreMenu.circled(circled)
                     .frame(width: 44)
             }
         }
@@ -557,6 +702,19 @@ struct NowPlayingView: View {
             isPlaying: player.isPlaying,
             visualizer: look.visualizer
         )
+    }
+}
+
+private extension View {
+    /// A soft disc behind a button of the title row.
+    @ViewBuilder
+    func circled(_ on: Bool) -> some View {
+        if on {
+            self.font(.title3.weight(.semibold))
+                .background(.primary.opacity(0.14), in: .circle)
+        } else {
+            self
+        }
     }
 }
 

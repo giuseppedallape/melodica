@@ -8,6 +8,9 @@ extension EnvironmentValues {
     /// On the iPad: the sidebar hidden, sliding over the page from a button.
     @Entry var floatsSidebar = false
 
+    /// On the iPad: Now Playing zooms out of the player bar's cover and back into it.
+    @Entry var playerZoom: Namespace.ID?
+
     /// The Mac's layout: a sidebar, the player floating over the page, colour washing down
     /// from the top. Always on the Mac; on the iPad while its window is wide enough.
     #if os(macOS)

@@ -14,6 +14,8 @@ struct LyricsView: View {
     let translations: [Int: String]?
     /// In a narrow panel: smaller type, and no blur.
     var isCompact = false
+    /// Larger type on a large screen: the iPad's wide player.
+    var sizeScale: CGFloat = 1
     let onSeek: (TimeInterval) -> Void
 
     /// Optional: the lyrics' size comes from Settings ▸ Personalization when there.
@@ -41,7 +43,7 @@ struct LyricsView: View {
                             distance: min(distance, 4),
                             isScrolling: userScrolling,
                             isCompact: isCompact,
-                            scale: settings?.look.lyricsSize.scale ?? 1
+                            scale: (settings?.look.lyricsSize.scale ?? 1) * sizeScale
                         )
                         .equatable()
                         .onTapGesture {

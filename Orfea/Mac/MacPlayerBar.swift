@@ -305,10 +305,28 @@ struct MacPlayerDisplay: View {
             }
         }
         .buttonStyle(.plain)
+        #if os(iOS)
+        .modifier(PlayerZoomSource())
+        #endif
         .disabled(player.current == nil)
         .help(Text("Show Now Playing"))
         .accessibilityLabel(Text("Show Now Playing"))
     }
+
+    #if os(iOS)
+    /// Where Now Playing zooms from, on the iPad.
+    private struct PlayerZoomSource: ViewModifier {
+        @Environment(\.playerZoom) private var zoom
+
+        func body(content: Content) -> some View {
+            if let zoom {
+                content.matchedTransitionSource(id: "nowPlaying", in: zoom)
+            } else {
+                content
+            }
+        }
+    }
+    #endif
 
     /// On hover the times stand at the end of each line, in its own row: they can't run
     /// into the text.
