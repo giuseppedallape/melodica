@@ -48,11 +48,11 @@ it feels like it was made by Apple, and it plays your files the way they are.
 </p>
 <p align="center">
   <img src="Docs/Images/mac-player.png" width="49%" alt="Now Playing on the Mac with Up Next">
-  <img src="Docs/Images/ipad-home.jpg" width="49%" alt="Home on iPad with the library sidebar">
+  <img src="Docs/Images/ipad-home.jpg" width="49%" alt="Home on iPad: the sidebar beside the page and the floating player">
 </p>
 <p align="center">
-  <img src="Docs/Images/ipad-album.jpg" width="49%" alt="An album page on iPad">
-  <img src="Docs/Images/ipad-player.jpg" width="49%" alt="Now Playing on iPad">
+  <img src="Docs/Images/ipad-album.jpg" width="49%" alt="An album page on iPad, its colour washing down from the top">
+  <img src="Docs/Images/ipad-player.jpg" width="49%" alt="Now Playing on iPad with Up Next beside the cover">
 </p>
 <p align="center">
   <img src="Docs/Images/watch-home.png" width="22%" alt="Orfea on Apple Watch">
@@ -171,8 +171,14 @@ draws a picture from what it hears.
 
 ### 📱 iPad
 
-- A **library sidebar** that turns into a tab bar when there's less room.
-- Wide album, artist and playlist pages, and a player made for the big screen.
+The Mac's window, made for touch:
+
+- A **sidebar** with search, the library, recently played and playlists, beside the page. On an iPad mini held upright it slides over the page from a button, as in Music.
+- The cover's colour **washes down from the top** of every album, artist and playlist page, straight across the sidebar.
+- A **floating player** at the bottom, with lyrics and Up Next in a glass card beside the page.
+- A full-screen **Now Playing** with lyrics or Up Next next to the cover; pull it down to close it.
+- An artists browser, genres and a songs table, as on the Mac.
+- In Split View or Slide Over, when the window gets narrow, the iPhone's tabs.
 
 ### 💻 Mac
 
@@ -215,6 +221,7 @@ Xcode then lists every string left to translate.
 - [x] Listening history for Jellyfin and Navidrome, kept on the device
 - [x] Apple Watch: streaming, downloads, search, complications, and a remote for the iPhone
 - [x] A Mac app redesigned from scratch
+- [x] An iPad app built on the Mac's window, for touch
 - [x] Wallpaper Studio
 - [x] Fourteen languages
 
