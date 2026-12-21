@@ -270,6 +270,9 @@ private struct PlaybackConnection: ViewModifier {
             .onChange(of: player.currentID) { WidgetSync.shared.playerChanged(player, library: library) }
             .onChange(of: player.isPlaying) { WidgetSync.shared.playerChanged(player, library: library) }
             .task { await WidgetSync.shared.refreshLibrary(library) }
+            #if os(iOS)
+            .task(id: library.server.id) { await SiriMedia.shared.teachNames(from: library) }
+            #endif
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active {
                     player.saveNow()

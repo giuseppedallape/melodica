@@ -27,6 +27,19 @@ final class AppSettings {
         didSet { save(crossfade, Keys.crossfade) }
     }
 
+    /// Siri: when a name is both an album and a song, which one plays.
+    var siriPreference: PlayPreference {
+        didSet { save(siriPreference.rawValue, Keys.siriPreference) }
+    }
+    /// Siri: live, demo and remix versions only when asked for.
+    var siriAvoidsAlternateVersions: Bool {
+        didSet { save(siriAvoidsAlternateVersions, Keys.siriAvoidsAlternates) }
+    }
+    /// Siri: what "play <artist>" plays.
+    var siriArtistPlay: SiriArtistPlay {
+        didSet { save(siriArtistPlay.rawValue, Keys.siriArtistPlay) }
+    }
+
     /// Mac: the player in the menu bar.
     var showsMenuBarPlayer: Bool {
         didSet { save(showsMenuBarPlayer, Keys.menuBarPlayer) }
@@ -51,6 +64,9 @@ final class AppSettings {
         static let crossfade = "settings.playback.crossfade"
         static let look = "settings.look"
         static let menuBarPlayer = "settings.mac.menuBarPlayer"
+        static let siriPreference = "settings.siri.preference"
+        static let siriAvoidsAlternates = "settings.siri.avoidsAlternates"
+        static let siriArtistPlay = "settings.siri.artist"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -65,12 +81,25 @@ final class AppSettings {
         normalizesVolume = defaults.object(forKey: Keys.normalizesVolume) as? Bool ?? true
         crossfade = defaults.object(forKey: Keys.crossfade) as? Double ?? 0
         showsMenuBarPlayer = defaults.object(forKey: Keys.menuBarPlayer) as? Bool ?? true
+        siriPreference = defaults.string(forKey: Keys.siriPreference).flatMap(PlayPreference.init(rawValue:)) ?? .album
+        siriAvoidsAlternateVersions = defaults.object(forKey: Keys.siriAvoidsAlternates) as? Bool ?? true
+        siriArtistPlay = defaults.string(forKey: Keys.siriArtistPlay).flatMap(SiriArtistPlay.init(rawValue:)) ?? .popular
         look = defaults.data(forKey: Keys.look).flatMap { try? JSONDecoder().decode(Look.self, from: $0) } ?? Look()
     }
 
     private func save(_ value: Any, _ key: String) {
         defaults.set(value, forKey: key)
     }
+}
+
+/// What "play <artist>" plays.
+enum SiriArtistPlay: String, CaseIterable, Identifiable {
+    /// Their best known songs, then the rest shuffled.
+    case popular
+    /// All their songs, shuffled.
+    case shuffle
+
+    var id: Self { self }
 }
 
 extension PlaybackQuality {

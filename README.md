@@ -167,7 +167,8 @@ draws a picture from what it hears.
 
 - **Home Screen and Lock Screen widgets:** Now Playing, Album of the Day, Recently Played, Top This Month and Shuffle Favorites. Tap an album to open it in the app.
 - **Control Center controls:** Play/Pause and Shuffle Favorites.
-- **App Intents** for Siri and Shortcuts: play, pause, next, previous and shuffle favourites.
+- **"Hey Siri, play Off the Wall by Michael Jackson on Orfea."** Siri finds it on your server and plays it, your way: the album or the song when a name is both (or ask each time), the studio recording before a live one or a remix, the original album before a greatest hits, and an artist's top songs or all of them shuffled.
+- **App Intents** for Shortcuts: play, pause, next, previous and shuffle favourites.
 
 ### 📱 iPad
 

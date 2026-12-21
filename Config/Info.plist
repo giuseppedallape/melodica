@@ -13,6 +13,16 @@
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Orfea connects to your Plex Media Server on your local network.</string>
+	<key>NSSiriUsageDescription</key>
+	<string>Siri plays the albums, songs, artists and playlists you ask for in Orfea.</string>
+	<key>INIntentsSupported</key>
+	<array>
+		<string>INPlayMediaIntent</string>
+	</array>
+	<key>INSupportedMediaCategories</key>
+	<array>
+		<string>INMediaCategoryMusic</string>
+	</array>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Orfea saves the wallpapers you create to your photo library.</string>
 	<key>CFBundleURLTypes</key>

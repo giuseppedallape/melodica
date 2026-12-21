@@ -12,6 +12,8 @@ struct OrfeaApp: App {
     private let services: AppServices
     #if os(macOS)
     @NSApplicationDelegateAdaptor private var appDelegate: MacAppDelegate
+    #else
+    @UIApplicationDelegateAdaptor private var appDelegate: IOSAppDelegate
     #endif
 
     init() {
@@ -37,6 +39,9 @@ struct OrfeaApp: App {
         let services = AppServices(app: app, player: player, settings: settings, downloads: downloads, network: network)
         self.services = services
         PlaybackBridge.shared.handler = { command in await services.handle(command) }
+        #if os(iOS)
+        SiriMedia.shared.services = services
+        #endif
         // The Watch, as a remote for this player: active from launch, since a command can
         // wake the app in the background, before any window.
         let watchLink = WatchLink()

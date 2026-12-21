@@ -203,6 +203,95 @@
           }
         }
       }
+    },
+    "NSSiriUsageDescription" : {
+      "comment" : "Privacy - Siri Usage Description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri plays the albums, songs, artists and playlists you ask for in Orfea."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri riproduce in Orfea gli album, i brani, gli artisti e le playlist che chiedi."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri reproduce en Orfea los álbumes, canciones, artistas y playlists que pidas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri lit dans Orfea les albums, morceaux, artistes et playlists que vous demandez."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri spielt in Orfea die Alben, Titel, Künstler und Playlists, nach denen du fragst."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Siri toca no Orfea os álbuns, músicas, artistas e playlists que você pedir."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri speelt in Orfea de albums, nummers, artiesten en playlists waar je om vraagt."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siriが、頼んだアルバム、曲、アーティスト、プレイリストをOrfeaで再生します。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri 会在 Orfea 中播放你要求的专辑、歌曲、艺人和播放列表。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri odtwarza w Orfea albumy, utwory, wykonawców i playlisty, o które poprosisz."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri включает в Orfea альбомы, песни, артистов и плейлисты, которые вы попросите."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri가 요청한 앨범, 노래, 아티스트, 플레이리스트를 Orfea에서 재생합니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri spelar albumen, låtarna, artisterna och spellistorna du ber om i Orfea."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Siri, istediğiniz albümleri, şarkıları, sanatçıları ve çalma listelerini Orfea’da çalar."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

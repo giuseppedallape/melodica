@@ -84,6 +84,10 @@ struct SettingsView: View {
                 Text("Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album.")
             }
 
+            #if os(iOS)
+            SiriSettingsSection()
+            #endif
+
             Section {
                 Picker(selection: $settings.downloadQuality) {
                     qualityOptions
@@ -167,3 +171,65 @@ struct SettingsView: View {
         return "\(short) (\(build))"
     }
 }
+
+#if os(iOS)
+import Intents
+
+/// What Siri plays when asked: the album or the song, the studio recording, an artist's hits.
+private struct SiriSettingsSection: View {
+    @Environment(AppSettings.self) private var settings
+    @Environment(AppModel.self) private var app
+    @Environment(\.openURL) private var openURL
+    @State private var status = INPreferences.siriAuthorizationStatus()
+
+    var body: some View {
+        @Bindable var settings = settings
+        Section {
+            switch status {
+            case .notDetermined:
+                Button {
+                    INPreferences.requestSiriAuthorization { granted in
+                        Task { @MainActor in
+                            status = granted
+                            if granted == .authorized, let library = app.library {
+                                await SiriMedia.shared.teachNames(from: library)
+                            }
+                        }
+                    }
+                } label: {
+                    Label("Use with Siri", systemImage: "waveform")
+                }
+            case .denied, .restricted:
+                Button {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                } label: {
+                    Label("Allow Siri in Settings", systemImage: "waveform")
+                }
+            default:
+                EmptyView()
+            }
+            Picker(selection: $settings.siriPreference) {
+                Text("Album").tag(PlayPreference.album)
+                Text("Song").tag(PlayPreference.song)
+                Text("Ask Me").tag(PlayPreference.ask)
+            } label: {
+                Label("Album or Song", systemImage: "square.stack")
+            }
+            Picker(selection: $settings.siriArtistPlay) {
+                Text("Top Songs").tag(SiriArtistPlay.popular)
+                Text("Shuffle All").tag(SiriArtistPlay.shuffle)
+            } label: {
+                Label("Artists", systemImage: "music.microphone")
+            }
+            Toggle(isOn: $settings.siriAvoidsAlternateVersions) {
+                Label("Studio Versions First", systemImage: "music.note")
+            }
+        } header: {
+            Text("Siri")
+        } footer: {
+            Text("Say “Play Off the Wall by Michael Jackson on Orfea”. Album or Song picks what plays when a name is both; say “the song” or “the album” to choose each time. Studio Versions First keeps live, demo and remix versions for when you ask for them, and the original album before a greatest hits.")
+        }
+        .onAppear { status = INPreferences.siriAuthorizationStatus() }
+    }
+}
+#endif

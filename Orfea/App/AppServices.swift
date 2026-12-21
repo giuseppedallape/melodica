@@ -6,11 +6,19 @@ import PlexKit
 /// and brings back the queue first, as opening the app would.
 @MainActor
 final class AppServices {
-    private let app: AppModel
-    private let player: PlayerModel
-    private let settings: AppSettings
+    let app: AppModel
+    let player: PlayerModel
+    let settings: AppSettings
     private let downloads: DownloadManager
     private let network: NetworkMonitor
+
+    /// Plays `tracks` once the library is connected and the player wired to it, as
+    /// widgets' commands do; for Siri.
+    func play(_ tracks: [PlexMetadata], startingAt index: Int = 0, shuffled: Bool, library: Library) async {
+        await PlaybackWiring.wire(player: player, library: library, downloads: downloads, settings: settings, network: network)
+        player.play(tracks, startingAt: index, shuffled: shuffled)
+        WidgetSync.shared.playerChanged(player, library: library)
+    }
 
     init(app: AppModel, player: PlayerModel, settings: AppSettings, downloads: DownloadManager, network: NetworkMonitor) {
         self.app = app
@@ -148,7 +156,7 @@ final class AppServices {
     }
 
     /// The library, connecting first if the app has only just been launched.
-    private func readyLibrary() async -> Library? {
+    func readyLibrary() async -> Library? {
         if let library = app.library { return library }
         if case .launching = app.phase { await app.start() }
         // Another caller may be connecting already: wait a little for it.
