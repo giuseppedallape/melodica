@@ -19,7 +19,7 @@ struct MainTabView: View {
             if UIDevice.current.userInterfaceIdiom == .phone {
                 PhoneTabView()
             } else {
-                AdaptiveTabView()
+                AdaptiveTabView().modifier(FollowsPageScheme())
             }
             #else
             AdaptiveTabView()
@@ -30,6 +30,26 @@ struct MainTabView: View {
         .environment(router)
     }
 }
+
+#if os(iOS)
+/// iPad: the sidebar and the mini player take the light or dark of the tinted page they
+/// float over, as the iPhone's tab bar does, and its white or black for their icons.
+private struct FollowsPageScheme: ViewModifier {
+    @State private var schemes = PageSchemes()
+    @Environment(\.colorScheme) private var system
+    @Environment(AppSettings.self) private var settings
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.colorScheme, schemes.current ?? system)
+            // The sidebar's icons too, white or black like the page's buttons: the accent
+            // would vanish into a cover of the same colour.
+            .tint(schemes.current.map { $0 == .dark ? Color.white : Color.black } ?? settings.look.accent.color)
+            .environment(schemes)
+            .animation(.easeInOut(duration: 0.4), value: schemes.current)
+    }
+}
+#endif
 
 /// iPad and Mac: tabs that turn into a sidebar listing the library and every playlist.
 private struct AdaptiveTabView: View {

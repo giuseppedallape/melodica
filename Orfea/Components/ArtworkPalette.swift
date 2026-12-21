@@ -304,8 +304,47 @@ private struct ArtworkTint: ViewModifier {
             .toolbarColorScheme(scheme, for: .navigationBar)
             // Left to itself the glass sometimes stays light over a dark page.
             .toolbarColorScheme(scheme, for: .tabBar)
+            .modifier(SharesPageScheme(scheme: scheme))
             #endif
             .animation(.easeInOut(duration: 0.4), value: palette)
         #endif
     }
 }
+
+#if os(iOS)
+/// The light or dark of the tinted pages on screen, newest last. On the iPad the sidebar and
+/// the mini player float over the page's colour: left light over a dark cover they turn it a
+/// washed-out pastel, so they take the page's scheme while it shows.
+@Observable
+final class PageSchemes {
+    private var pages: [UUID: (scheme: ColorScheme, order: Int)] = [:]
+    private var counter = 0
+
+    /// The scheme of the page shown last, or nil when no tinted page is on screen.
+    var current: ColorScheme? { pages.values.max { $0.order < $1.order }?.scheme }
+
+    func show(_ id: UUID, _ scheme: ColorScheme) {
+        if let page = pages[id] {
+            if page.scheme != scheme { pages[id]?.scheme = scheme }
+        } else {
+            counter += 1
+            pages[id] = (scheme, counter)
+        }
+    }
+
+    func hide(_ id: UUID) { pages[id] = nil }
+}
+
+private struct SharesPageScheme: ViewModifier {
+    let scheme: ColorScheme
+    @Environment(PageSchemes.self) private var schemes: PageSchemes?
+    @State private var id = UUID()
+
+    func body(content: Content) -> some View {
+        content
+            .onAppear { schemes?.show(id, scheme) }
+            .onChange(of: scheme) { _, new in schemes?.show(id, new) }
+            .onDisappear { schemes?.hide(id) }
+    }
+}
+#endif
