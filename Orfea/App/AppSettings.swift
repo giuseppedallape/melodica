@@ -32,8 +32,25 @@ final class AppSettings {
         didSet {
             guard equalizer != oldValue else { return }
             equalizerChanged?(equalizer.output)
-            guard let data = try? JSONEncoder().encode(equalizer) else { return }
-            defaults.set(data, forKey: Keys.equalizer)
+            save(encoding: equalizer, Keys.equalizer)
+            // The sound chosen while listening is for the device it's heard on.
+            for profile in oldValue.own where !equalizer.exists(.own(profile.id)) {
+                outputDevices.profileDeleted(.own(profile.id))
+            }
+            if let device = outputDevices.current, outputDevices.sound(of: device) != equalizer.sound {
+                outputDevices.remember(equalizer.sound)
+            }
+        }
+    }
+    /// The devices the music has been played on, each with its sound: see `OutputDevices`.
+    /// The equalizer always plays the current one's.
+    var outputDevices: OutputDevices {
+        didSet {
+            guard outputDevices != oldValue else { return }
+            save(encoding: outputDevices, Keys.outputDevices)
+            guard outputDevices.mode != .same, let device = outputDevices.current else { return }
+            let sound = outputDevices.sound(of: device)
+            if equalizer.sound != sound { equalizer.play(sound) }
         }
     }
     /// Plays the new curve; set by the app, which has the player.
@@ -68,8 +85,8 @@ final class AppSettings {
     /// The player's styles, the accent colour, Home's shelves: see `Look`.
     var look: Look {
         didSet {
-            guard look != oldValue, let data = try? JSONEncoder().encode(look) else { return }
-            defaults.set(data, forKey: Keys.look)
+            guard look != oldValue else { return }
+            save(encoding: look, Keys.look)
         }
     }
 
@@ -83,6 +100,7 @@ final class AppSettings {
         static let normalizesVolume = "settings.playback.normalize"
         static let crossfade = "settings.playback.crossfade"
         static let equalizer = "settings.equalizer"
+        static let outputDevices = "settings.outputDevices"
         static let equalizerInPlayer = "settings.equalizer.inPlayer"
         static let equalizerInBar = "settings.equalizer.inBar"
         static let look = "settings.look"
@@ -104,6 +122,7 @@ final class AppSettings {
         normalizesVolume = defaults.object(forKey: Keys.normalizesVolume) as? Bool ?? true
         crossfade = defaults.object(forKey: Keys.crossfade) as? Double ?? 0
         equalizer = defaults.data(forKey: Keys.equalizer).flatMap { try? JSONDecoder().decode(Equalizer.self, from: $0) } ?? Equalizer()
+        outputDevices = defaults.data(forKey: Keys.outputDevices).flatMap { try? JSONDecoder().decode(OutputDevices.self, from: $0) } ?? OutputDevices()
         showsEqualizerInPlayer = defaults.object(forKey: Keys.equalizerInPlayer) as? Bool ?? true
         showsEqualizerInBar = defaults.object(forKey: Keys.equalizerInBar) as? Bool ?? true
         showsMenuBarPlayer = defaults.object(forKey: Keys.menuBarPlayer) as? Bool ?? true
@@ -115,6 +134,11 @@ final class AppSettings {
 
     private func save(_ value: Any, _ key: String) {
         defaults.set(value, forKey: key)
+    }
+
+    private func save(encoding value: some Encodable, _ key: String) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
+        defaults.set(data, forKey: key)
     }
 }
 

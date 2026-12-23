@@ -258,6 +258,7 @@ private struct PlaybackConnection: ViewModifier {
     @Environment(DownloadManager.self) private var downloads
     @Environment(AppSettings.self) private var settings
     @Environment(NetworkMonitor.self) private var network
+    @Environment(OutputMonitor.self) private var outputs: OutputMonitor?
     @Environment(\.scenePhase) private var scenePhase
 
     func body(content: Content) -> some View {
@@ -269,6 +270,9 @@ private struct PlaybackConnection: ViewModifier {
             .onChange(of: player.currentID) { WidgetSync.shared.playerChanged(player, library: library) }
             .onChange(of: player.isPlaying) { WidgetSync.shared.playerChanged(player, library: library) }
             .task { await WidgetSync.shared.refreshLibrary(library) }
+            .onChange(of: player.isPlaying && isInSight, initial: true) { _, isListening in
+                outputs?.isListening = isListening
+            }
             #if os(iOS)
             .task(id: library.server.id) { await SiriMedia.shared.teachNames(from: library) }
             #endif
@@ -281,6 +285,15 @@ private struct PlaybackConnection: ViewModifier {
                 }
             }
             .onDisappear { player.stop() }
+    }
+
+    /// A Mac's window is in sight behind another app's too.
+    private var isInSight: Bool {
+        #if os(macOS)
+        scenePhase != .background
+        #else
+        scenePhase == .active
+        #endif
     }
 }
 
@@ -336,6 +349,7 @@ private struct PlayerChrome: ViewModifier {
             #endif
             // On the Mac the player is a bar of its own (`MacPlayerBar`); only the HUD is shared.
             .overlay { noticeHUD }
+            .presentsDeviceNotices()
             .presentsStudio()
             // Widgets: an album, an artist, or the player.
             .task(id: app.pendingLink) {

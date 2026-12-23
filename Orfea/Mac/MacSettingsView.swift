@@ -7,7 +7,7 @@ import PlexKit
 /// sense on a Mac, with Personalization (the player, lyrics, colours, Home, the library)
 /// as its own tab.
 struct MacSettingsView: View {
-    enum Pane: Hashable { case general, playback, downloads, appearance }
+    enum Pane: Hashable { case general, playback, devices, downloads, appearance }
 
     @AppStorage("settings.mac.pane") private var pane = Pane.general
 
@@ -20,6 +20,10 @@ struct MacSettingsView: View {
             Tab("Playback", systemImage: "play.circle", value: Pane.playback) {
                 MacPlaybackSettings()
                     .frame(width: 560, height: 640)
+            }
+            Tab("Devices", systemImage: "headphones", value: Pane.devices) {
+                DevicesSettings()
+                    .frame(width: 560, height: 510)
             }
             Tab("Downloads", systemImage: "arrow.down.circle", value: Pane.downloads) {
                 MacDownloadSettings()
@@ -39,6 +43,7 @@ extension MacSettingsView.Pane: RawRepresentable {
         switch rawValue {
         case "general": self = .general
         case "playback": self = .playback
+        case "devices": self = .devices
         case "downloads": self = .downloads
         case "appearance": self = .appearance
         default: return nil
@@ -49,6 +54,7 @@ extension MacSettingsView.Pane: RawRepresentable {
         switch self {
         case .general: "general"
         case .playback: "playback"
+        case .devices: "devices"
         case .downloads: "downloads"
         case .appearance: "appearance"
         }

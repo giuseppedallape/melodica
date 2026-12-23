@@ -79,6 +79,8 @@ struct NowPlayingView: View {
         )
         .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { isPadPlayer = $0 }
         .ignoresSafeArea()
+        // Over the window's own.
+        .presentsDeviceNotices(panelBackground: pageColor.mix(with: .black, by: 0.45))
         .presentsStudio()
         .fontDesign(look.typeface.design)
         .background { background }

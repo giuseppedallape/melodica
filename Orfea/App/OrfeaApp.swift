@@ -6,6 +6,7 @@ struct OrfeaApp: App {
     @State private var app: AppModel
     @State private var player: PlayerModel
     @State private var settings: AppSettings
+    @State private var outputs: OutputMonitor
     @State private var network: NetworkMonitor
     @State private var downloads: DownloadManager
     @State private var watchLink: WatchLink
@@ -25,6 +26,8 @@ struct OrfeaApp: App {
         let settings = AppSettings()
         player.engine.equalizer = settings.equalizer.output
         settings.equalizerChanged = { [weak player] curve in player?.engine.equalizer = curve }
+        // After the engine's told: the device in use may have another sound.
+        let outputs = OutputMonitor(settings: settings)
         let network = NetworkMonitor()
         let downloads = DownloadManager(
             sessionIdentifier: DownloadManager.appSessionIdentifier,
@@ -34,6 +37,7 @@ struct OrfeaApp: App {
         _app = State(initialValue: app)
         _player = State(initialValue: player)
         _settings = State(initialValue: settings)
+        _outputs = State(initialValue: outputs)
         _network = State(initialValue: network)
         _downloads = State(initialValue: downloads)
         // Widgets, Control Center and Shortcuts: ready before any window, since an
@@ -154,6 +158,7 @@ struct OrfeaApp: App {
             .environment(app)
             .environment(player)
             .environment(settings)
+            .environment(outputs)
             .environment(network)
             .environment(downloads)
             .environment(watchLink)

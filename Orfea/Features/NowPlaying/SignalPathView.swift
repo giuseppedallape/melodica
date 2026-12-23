@@ -1,4 +1,5 @@
 import AVFoundation
+import Combine
 import PlexKit
 import SwiftUI
 
@@ -11,7 +12,10 @@ struct SignalPathView: View {
     @Environment(\.dismiss) private var dismiss
     let quality: AudioQuality?
 
-    @State private var route = OutputRoute.current()
+    /// The hardware's rate isn't observed: looked at again when the route changes.
+    @State private var routeChanges = 0
+
+    private var route: OutputRoute { OutputRoute(settings.outputDevices.current) }
 
     var body: some View {
         #if os(macOS)
@@ -21,11 +25,13 @@ struct SignalPathView: View {
         #endif
     }
 
+    @ViewBuilder
     private var listBody: some View {
+        let _ = routeChanges
         NavigationStack {
             List {
                 Section("Source") {
-                    row("doc.waveform", sourceTitle, sourceDetail)
+                    row("music.note", sourceTitle, sourceDetail)
                 }
                 Section("Processing") {
                     if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
@@ -77,9 +83,8 @@ struct SignalPathView: View {
             #endif
         }
         #if os(iOS)
-        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { _ in
-            route = OutputRoute.current()
-        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
+            .receive(on: DispatchQueue.main)) { _ in routeChanges += 1 }
         #endif
     }
 
@@ -99,7 +104,7 @@ struct SignalPathView: View {
     /// The signal's journey, in order: where it starts, what's done to it, where it ends.
     private var stages: [Stage] {
         var list: [(String, LocalizedStringKey, Text, Text?, Color)] = []
-        list.append(("doc.waveform", "Source", sourceTitle, sourceDetail, .secondary))
+        list.append(("music.note", "Source", sourceTitle, sourceDetail, .secondary))
         if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
             list.append(("arrow.triangle.2.circlepath", "Server", Text("Converted"), Text("MP3 · \(bitrate) kbps"), .orange))
         } else {
@@ -218,7 +223,7 @@ struct SignalPathView: View {
             return (false, "Lossy along the way", "The source or the stream is compressed with loss.")
         }
         if route.isLossy {
-            return (false, "Lossless up to the phone", "The file plays untouched, but this output compresses the sound again on its way.")
+            return (false, "Lossless up to Bluetooth", "Nothing is lost until this output, which compresses the sound again on its way.")
         }
         if settings.equalizer.isShaping {
             return (false, "Lossless, equalized", "The equalizer shapes the sound, so the samples aren't bit-perfect. Turn it off to hear the file as it is.")
@@ -235,46 +240,34 @@ struct SignalPathView: View {
 
 /// The current audio output, described for people.
 struct OutputRoute {
-    var name: String
-    var kind: LocalizedStringKey
-    var symbol: String
-    var isLossy: Bool
+    let name: String
+    let kind: LocalizedStringResource
+    let symbol: String
+    var isLossy = false
     var note: LocalizedStringKey?
 
-    static func current() -> OutputRoute {
-        #if os(iOS)
-        guard let port = AVAudioSession.sharedInstance().currentRoute.outputs.first else {
-            return OutputRoute(name: "—", kind: "", symbol: "speaker.slash", isLossy: false)
+    init(_ device: OutputDevice?) {
+        guard let device else {
+            name = "—"
+            kind = ""
+            symbol = "speaker.slash"
+            return
         }
-        // A USB device can report itself as plain headphones (AirPods Max on the cable
-        // do): its USB audio engine gives it away.
-        let isUSB = port.portType == .usbAudio || port.uid.hasPrefix("AppleUSBAudioEngine")
-        // The device's own symbol (AirPods Max, HomePod…), else the one for its kind.
-        let device = OutputDeviceSymbol.symbol(for: port)
-        if isUSB {
-            return OutputRoute(name: port.portName, kind: "USB", symbol: device ?? "cable.connector", isLossy: false,
-                               note: "USB audio: the hardware follows the song's sample rate when it supports it.")
-        }
-        switch port.portType {
-        case .bluetoothA2DP, .bluetoothLE, .bluetoothHFP:
-            return OutputRoute(name: port.portName, kind: "Bluetooth", symbol: device ?? "headphones", isLossy: true,
-                               note: "Bluetooth sends compressed audio (AAC), whatever the source. For lossless, connect by cable: on AirPods Max with USB-C, plug in the cable and choose \u{201C}USB audio\u{201D} among the outputs, or turn Bluetooth off.")
+        name = device.name
+        kind = device.kind.title
+        symbol = device.symbol
+        switch device.kind {
+        case .usb:
+            #if os(iOS)
+            note = "USB audio: the hardware follows the song's sample rate when it supports it."
+            #endif
+        case .bluetooth:
+            isLossy = true
+            note = "Bluetooth sends compressed audio (AAC), whatever the source. For lossless, connect by cable: on AirPods Max with USB-C, plug in the cable and choose \u{201C}USB audio\u{201D} among the outputs, or turn Bluetooth off."
         case .airPlay:
-            return OutputRoute(name: port.portName, kind: "AirPlay", symbol: device ?? "airplayaudio", isLossy: false,
-                               note: "AirPlay carries lossless audio, at the resolution the AirPlay protocol uses rather than the file's.")
-        case .headphones, .lineOut:
-            return OutputRoute(name: port.portName, kind: "Wired", symbol: device ?? "headphones", isLossy: false)
-        case .HDMI:
-            return OutputRoute(name: port.portName, kind: "HDMI", symbol: "tv", isLossy: false)
-        case .builtInSpeaker:
-            return OutputRoute(name: port.portName, kind: "Speaker", symbol: "iphone", isLossy: false)
-        case .carAudio:
-            return OutputRoute(name: port.portName, kind: "CarPlay", symbol: "car", isLossy: false)
+            note = "AirPlay carries lossless audio, at the resolution the AirPlay protocol uses rather than the file's."
         default:
-            return OutputRoute(name: port.portName, kind: "", symbol: "speaker.wave.2", isLossy: false)
+            break
         }
-        #else
-        return OutputRoute(name: "Mac", kind: "System output", symbol: "desktopcomputer", isLossy: false)
-        #endif
     }
 }

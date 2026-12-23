@@ -90,6 +90,7 @@ apart for each server.
 - **Gapless playback** and **crossfade**, with exact seeking in streams and downloaded files alike.
 - **Volume normalization** from the server's loudness data (Plex analysis or ReplayGain).
 - **Equalizer**: ten bands to drag over the music's live spectrum, twenty profiles to start from and your own to save. It's a tap away in the player and in the player bar (or hidden, from Settings), it lowers the level by just what a boost needs so nothing clips, and off it leaves every sample alone.
+- **Devices**: Orfea remembers whatever you listen on, headphones, speakers, screens and the device itself, each with its own equalizer profile, name and icon. Change output and the sound follows: silently, with a brief notice, or asking first. The same headphones over Bluetooth and on the cable can be combined into one.
 - **Signal Path** shows the source format, how it reaches you (original, transcoded or downloaded), what was done to it and where it plays.
 - Knows your **output device** and shows its own symbol: AirPods, AirPods Max (also over USB-C), HomePod and more.
 - **Streaming quality** set apart for Wi-Fi and cellular: Original, 320, 192 or 128 kbps.
@@ -213,7 +214,7 @@ Xcode then lists every string left to translate.
 
 **Done**
 - [x] Plex: sign-in, server discovery, browsing, search, playlists
-- [x] Own audio engine: gapless, exact seeking, crossfade, normalization, equalizer, signal path
+- [x] Own audio engine: gapless, exact seeking, crossfade, normalization, equalizer with a profile per device, signal path
 - [x] Apple Music–style design: artwork-tinted pages, zoom transitions, a new player
 - [x] Synced lyrics with on-device translation, kept for offline
 - [x] Downloads, offline mode, streaming quality per network

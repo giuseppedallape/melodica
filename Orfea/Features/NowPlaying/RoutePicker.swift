@@ -1,5 +1,5 @@
 import AVKit
-import Combine
+import PlexKit
 import SwiftUI
 
 /// The system AirPlay / output device picker. On iOS it shows the device audio is
@@ -7,24 +7,27 @@ import SwiftUI
 /// when it's the iPhone's own speaker.
 #if os(iOS)
 struct RoutePicker: View {
-    @State private var device = OutputDeviceSymbol.current()
+    @Environment(AppSettings.self) private var settings
+
+    private var symbol: String? {
+        guard let device = settings.outputDevices.current else { return nil }
+        // Its own speaker, unless the person gave it a symbol.
+        return device.kind == .builtIn ? device.customSymbol : device.symbol
+    }
 
     var body: some View {
-        SystemRoutePicker(showsOwnIcon: device == nil)
+        SystemRoutePicker(showsOwnIcon: symbol == nil)
             .overlay {
-                if let device {
-                    Image(systemName: device)
+                if let symbol {
+                    Image(systemName: symbol)
                         .font(.system(size: 22))
                         .foregroundStyle(.secondary)
                         .contentTransition(.symbolEffect(.replace))
                         .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
             }
-            .animation(.default, value: device)
-            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)
-                .receive(on: DispatchQueue.main)) { _ in
-                device = OutputDeviceSymbol.current()
-            }
+            .animation(.default, value: symbol)
     }
 }
 

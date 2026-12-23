@@ -91,6 +91,15 @@ struct SettingsView: View {
                         Label("Equalizer", systemImage: "slider.vertical.3")
                     }
                 }
+                NavigationLink {
+                    DevicesSettings()
+                } label: {
+                    LabeledContent {
+                        if let device = settings.outputDevices.current { Text(verbatim: device.name) }
+                    } label: {
+                        Label("Devices", systemImage: "headphones")
+                    }
+                }
             } header: {
                 Text("Playback")
             } footer: {

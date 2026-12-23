@@ -185,6 +185,7 @@ extension View {
 /// The volume behind its speaker, with where the sound goes.
 private struct MacVolumeButton: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(AppSettings.self) private var settings
     @State private var isShown = false
 
     var body: some View {
@@ -198,11 +199,24 @@ private struct MacVolumeButton: View {
         .accessibilityLabel(Text("Volume"))
         .accessibilityValue(Text(player.volume, format: .percent.precision(.fractionLength(0))))
         .popover(isPresented: $isShown, arrowEdge: .top) {
-            HStack(spacing: 10) {
-                MacVolumeControl(sliderWidth: 150)
-                RoutePicker()
-                    .frame(width: 26, height: 26)
-                    .help(Text("AirPlay"))
+            VStack(alignment: .leading, spacing: 8) {
+                if let device = settings.outputDevices.current {
+                    HStack(spacing: 6) {
+                        Image(systemName: device.symbol)
+                            .accessibilityHidden(true)
+                        Text(verbatim: device.name)
+                            .lineLimit(1)
+                    }
+                    .font(.callout.weight(.medium))
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: 210, alignment: .leading)
+                }
+                HStack(spacing: 10) {
+                    MacVolumeControl(sliderWidth: 150)
+                    RoutePicker()
+                        .frame(width: 26, height: 26)
+                        .help(Text("AirPlay"))
+                }
             }
             .padding(12)
         }

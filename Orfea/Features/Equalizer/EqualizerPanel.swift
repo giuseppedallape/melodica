@@ -16,9 +16,22 @@ struct EqualizerPanel: View {
         let equalizer = settings.equalizer
         VStack(alignment: .leading, spacing: 16) {
             HStack {
-                Text("Equalizer")
-                    .font(.title3.bold())
-                    .accessibilityAddTraits(.isHeader)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Equalizer")
+                        .font(.title3.bold())
+                        .accessibilityAddTraits(.isHeader)
+                    // Whose sound this is.
+                    if let device = settings.outputDevices.current, settings.outputDevices.mode != .same {
+                        HStack(spacing: 5) {
+                            Image(systemName: device.symbol)
+                                .accessibilityHidden(true)
+                            Text(verbatim: device.name)
+                                .lineLimit(1)
+                        }
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    }
+                }
                 Spacer()
                 Toggle("Equalizer", isOn: $settings.equalizer.isOn)
                     .labelsHidden()
@@ -208,18 +221,28 @@ struct EqualizerProfileMenu: View {
         } set: { profile in
             withAnimation(.smooth(duration: 0.35)) { settings.equalizer.choose(profile) }
         }) {
-            if !equalizer.own.isEmpty {
-                Section("Your Profiles") {
-                    ForEach(equalizer.own) { Text(verbatim: $0.name).tag(Equalizer.Profile.own($0.id)) }
-                }
-            }
-            Section("Sound") { presets(EqualizerPreset.sound) }
-            Section("Music") { presets(EqualizerPreset.music) }
-            Section("Moment") { presets(EqualizerPreset.moment) }
+            EqualizerProfileOptions(equalizer: equalizer) { $0 }
         }
+    }
+}
+
+/// Every profile, in groups, for a picker of profiles or of something with a profile.
+struct EqualizerProfileOptions<Tag: Hashable>: View {
+    let equalizer: Equalizer
+    let tag: (Equalizer.Profile) -> Tag
+
+    var body: some View {
+        if !equalizer.own.isEmpty {
+            Section("Your Profiles") {
+                ForEach(equalizer.own) { Text(verbatim: $0.name).tag(tag(.own($0.id))) }
+            }
+        }
+        Section("Sound") { presets(EqualizerPreset.sound) }
+        Section("Music") { presets(EqualizerPreset.music) }
+        Section("Moment") { presets(EqualizerPreset.moment) }
     }
 
     private func presets(_ list: [EqualizerPreset]) -> some View {
-        ForEach(list) { Text($0.title).tag(Equalizer.Profile.preset($0)) }
+        ForEach(list) { Text($0.title).tag(tag(.preset($0))) }
     }
 }

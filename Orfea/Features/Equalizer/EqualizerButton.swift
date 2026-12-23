@@ -1,3 +1,4 @@
+import PlexKit
 import SwiftUI
 
 /// The full-screen player's button: the equalizer in a sheet on the iPhone, in a popover
