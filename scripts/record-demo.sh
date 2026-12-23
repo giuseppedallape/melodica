@@ -4,7 +4,7 @@
 #   scripts/record-demo.sh              every clip, then the sequence
 #   scripts/record-demo.sh 03 04        only these, after a full run (the sequence is made again)
 #
-# Before the first time: run Orfea on the simulator and sign in to the demo server once.
+# Before the first time: run Orfea on the simulator and sign in to a server once.
 # No password is ever read or written here.
 #
 # Settings, as environment variables:
@@ -19,11 +19,11 @@
 set -euo pipefail
 cd "${0:A:h}/.."
 
-: ${DEMO_ALBUM:="It's Time for Adventure"}
-: ${DEMO_HOME_ALBUM:="Kuddelmuddel"}
-: ${DEMO_SONG:="Le Grand Village"}
-# The signal path needs a lossless song (FLAC, ALAC): without one, take 03 is skipped.
-: ${DEMO_LOSSLESS_ALBUM:=""}
+: ${DEMO_ALBUM:="Zanaka"}
+: ${DEMO_HOME_ALBUM:="The Mountain"}
+: ${DEMO_SONG:="Heads Up"}
+# The signal path needs a lossless song (FLAC, ALAC): set to nothing, take 03 is skipped.
+: ${DEMO_LOSSLESS_ALBUM="Zanaka"}
 readonly out=$PWD/demo-clips
 readonly work=$(mktemp -d "${TMPDIR:-/tmp}/orfea-demo.XXXXXX")
 readonly sync=$work/sync
@@ -94,7 +94,7 @@ if [[ $(xcrun simctl spawn $device defaults read -g AppleLocale 2>/dev/null) != 
   xcrun simctl bootstatus $device -b >/dev/null
 fi
 xcrun simctl get_app_container $device $bundle >/dev/null 2>&1 ||
-  die "Orfea isn't on this simulator: run it once from Xcode and sign in to the demo server."
+  die "Orfea isn't on this simulator: run it once from Xcode and sign in to a server."
 saved_look=$(look || true)
 appearance=$(xcrun simctl ui $device appearance)
 xcrun simctl ui $device appearance light

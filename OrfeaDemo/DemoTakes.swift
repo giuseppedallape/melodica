@@ -8,11 +8,13 @@ final class DemoTakes: DemoTake {
     /// that the takes don't wait for the server.
     func test00Prepare() {
         openAlbum()
-        let download = button("Download")
-        if download.exists {
-            touch(download)
-            XCTAssertTrue(button("Remove Download").waitForExistence(timeout: 300), "The album didn't download")
+        // Pressed again when a song didn't make it: the button comes back.
+        let deadline = Date().addingTimeInterval(300)
+        while !button("Remove Download").exists, Date() < deadline {
+            if button("Download").exists { touch(button("Download")) }
+            pause(2)
         }
+        XCTAssertTrue(button("Remove Download").exists, "The album didn't download")
         touch(track)
         openPlayer()
         openStudio()

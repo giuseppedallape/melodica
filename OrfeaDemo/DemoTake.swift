@@ -144,9 +144,13 @@ class DemoTake: XCTestCase {
     // MARK: Places, off camera
 
     func openAlbum(_ title: String? = nil) {
-        touch(tab("Library"))
-        touch(row("Albums"))
-        touch(row(title ?? album), height: 0.15)
+        // By searching: in a large library the list doesn't reach it.
+        let title = title ?? album
+        touch(tab("Search"))
+        let field = app.descendants(matching: .any).matching(NSPredicate(format: "placeholderValue == %@", "Artists, Albums, Songs")).firstMatch
+        touch(field)
+        app.typeText(title)
+        touch(row("\(title), Album"))
         XCTAssertTrue(button("Download").waitForExistence(timeout: 15) || button("Remove Download").exists)
     }
 
