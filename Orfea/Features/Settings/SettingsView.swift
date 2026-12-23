@@ -78,6 +78,19 @@ struct SettingsView: View {
                 } label: {
                     Label("Crossfade", systemImage: "arrow.left.arrow.right")
                 }
+                NavigationLink {
+                    EqualizerSettings()
+                } label: {
+                    LabeledContent {
+                        if settings.equalizer.isOn {
+                            settings.equalizer.title(of: settings.equalizer.profile)
+                        } else {
+                            Text("Off")
+                        }
+                    } label: {
+                        Label("Equalizer", systemImage: "slider.vertical.3")
+                    }
+                }
             } header: {
                 Text("Playback")
             } footer: {

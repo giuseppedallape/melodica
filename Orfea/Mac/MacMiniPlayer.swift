@@ -22,12 +22,14 @@ struct MacMiniPlayer: View {
 
 private struct MacMiniPlayerContent: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(AppSettings.self) private var settings
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(\.openWindow) private var openWindow
     @State private var isHovered = false
     /// Lyrics or Up Next under the cover, as in Music's MiniPlayer; nil: the cover alone.
     @State private var panel: MacSidePanel.Content?
     @State private var dragFraction: Double?
+    @State private var showsEqualizer = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -82,7 +84,8 @@ private struct MacMiniPlayerContent: View {
                     }
             }
 
-            if isHovered || player.current == nil {
+            // The equalizer's popover hangs from its button: that stays while it's open.
+            if isHovered || showsEqualizer || player.current == nil {
                 controls
                     .transition(.opacity)
             }
@@ -156,6 +159,10 @@ private struct MacMiniPlayerContent: View {
             HStack {
                 panelToggle(.lyrics, symbol: "quote.bubble", label: "Lyrics")
                 Spacer()
+                if settings.showsEqualizerInBar {
+                    equalizerButton
+                    Spacer()
+                }
                 panelToggle(.queue, symbol: "list.bullet", label: "Up Next")
             }
             .padding(.horizontal, 14)
@@ -186,6 +193,19 @@ private struct MacMiniPlayerContent: View {
         .help(Text(label))
         .accessibilityLabel(Text(label))
         .accessibilityAddTraits(panel == content ? .isSelected : [])
+    }
+
+    private var equalizerButton: some View {
+        Button { showsEqualizer.toggle() } label: {
+            Image(systemName: "slider.vertical.3")
+                .font(.system(size: 12, weight: .semibold))
+                .frame(width: 26, height: 22)
+                .background(.white.opacity(settings.equalizer.isOn ? 0.3 : 0), in: .rect(cornerRadius: 5))
+        }
+        .buttonStyle(.plain)
+        .help(Text("Equalizer"))
+        .accessibilityLabel(Text("Equalizer"))
+        .popover(isPresented: $showsEqualizer, arrowEdge: .bottom) { EqualizerPopover() }
     }
 
     /// Click or drag to seek; the times at its ends.

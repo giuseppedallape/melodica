@@ -23,6 +23,8 @@ struct OrfeaApp: App {
         let app = AppModel()
         let player = PlayerModel()
         let settings = AppSettings()
+        player.engine.equalizer = settings.equalizer.output
+        settings.equalizerChanged = { [weak player] curve in player?.engine.equalizer = curve }
         let network = NetworkMonitor()
         let downloads = DownloadManager(
             sessionIdentifier: DownloadManager.appSessionIdentifier,

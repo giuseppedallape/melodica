@@ -287,10 +287,12 @@ struct NowPlayingView: View {
             }
 
             HStack(spacing: 22) {
+                if settings.showsEqualizerInPlayer { equalizerButton }
                 panelButton(.lyrics, systemImage: "quote.bubble", label: "Lyrics")
                 panelButton(.queue, systemImage: "list.bullet", label: "Up Next")
             }
-            .position(x: size.width * 0.905, y: size.height * 0.945)
+            // One more button grows to the left: the other two keep their place.
+            .position(x: size.width * 0.905 - (settings.showsEqualizerInPlayer ? 33 : 0), y: size.height * 0.945)
         }
         .frame(width: size.width, height: size.height)
         .onAppear { if panel == .artwork, let saved = Panel(rawValue: widePanel) { panel = saved } }
@@ -656,16 +658,24 @@ struct NowPlayingView: View {
         }
     }
 
-    /// Lyrics, AirPlay, Up Next.
+    /// Lyrics, the equalizer (unless hidden in Settings), AirPlay, Up Next.
     private var bottomBar: some View {
         HStack {
             panelButton(.lyrics, systemImage: "quote.bubble", label: "Lyrics")
             Spacer()
+            if settings.showsEqualizerInPlayer {
+                equalizerButton
+                Spacer()
+            }
             RoutePicker()
                 .frame(width: 44, height: 44)
             Spacer()
             panelButton(.queue, systemImage: "list.bullet", label: "Up Next")
         }
+    }
+
+    private var equalizerButton: some View {
+        PlayerEqualizerButton(background: pageColor.mix(with: .black, by: 0.45))
     }
 
     /// Opens a panel, or goes back to the cover when it's already open.

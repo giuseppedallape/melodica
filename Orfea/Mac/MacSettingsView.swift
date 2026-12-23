@@ -19,7 +19,7 @@ struct MacSettingsView: View {
             }
             Tab("Playback", systemImage: "play.circle", value: Pane.playback) {
                 MacPlaybackSettings()
-                    .frame(width: 560, height: 470)
+                    .frame(width: 560, height: 640)
             }
             Tab("Downloads", systemImage: "arrow.down.circle", value: Pane.downloads) {
                 MacDownloadSettings()
@@ -152,9 +152,10 @@ private struct MacAppearanceSettings: View {
     }
 }
 
-/// Streaming quality, volume normalization, crossfade.
+/// Streaming quality, volume normalization, crossfade, the equalizer.
 private struct MacPlaybackSettings: View {
     @Environment(AppSettings.self) private var settings
+    @State private var showsEqualizer = false
 
     var body: some View {
         @Bindable var settings = settings
@@ -190,6 +191,26 @@ private struct MacPlaybackSettings: View {
                 Text("Playback")
             } footer: {
                 Text("Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album.")
+            }
+
+            Section {
+                Toggle("Equalizer", isOn: $settings.equalizer.isOn)
+                LabeledContent("Profile") {
+                    HStack(spacing: 8) {
+                        EqualizerProfilePicker()
+                            .labelsHidden()
+                            .fixedSize()
+                            .accessibilityLabel(Text("Profile"))
+                        Button("Adjust…") { showsEqualizer = true }
+                            .popover(isPresented: $showsEqualizer, arrowEdge: .bottom) { EqualizerPopover() }
+                    }
+                }
+                Toggle("Button in the Player Bar", isOn: $settings.showsEqualizerInBar)
+                Toggle("Button in the Full-Screen Player", isOn: $settings.showsEqualizerInPlayer)
+            } header: {
+                Text("Equalizer")
+            } footer: {
+                Text("Off, your music plays exactly as it is in the file. Every profile can be adjusted while you listen, or saved as a new one.")
             }
         }
         .formStyle(.grouped)

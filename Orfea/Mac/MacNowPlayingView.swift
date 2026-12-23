@@ -17,6 +17,7 @@ struct MacNowPlayingView: View {
     /// Too narrow for the panel beside the cover (an iPad mini upright): it takes the
     /// cover's place on request.
     @State private var showsNarrowPanel = false
+    @State private var showsEqualizer = false
 
     var body: some View {
         ZStack {
@@ -49,7 +50,13 @@ struct MacNowPlayingView: View {
                 ContentUnavailableView("Not Playing", systemImage: "music.note")
             }
         }
-        .overlay(alignment: .topTrailing) { closeButton }
+        .overlay(alignment: .topTrailing) {
+            HStack(spacing: 10) {
+                if settings.showsEqualizerInPlayer { equalizerButton }
+                closeButton
+            }
+            .padding(16)
+        }
         #if os(iOS)
         // On the iPad, pulled down it goes, as a sheet would.
         .gesture(
@@ -93,7 +100,22 @@ struct MacNowPlayingView: View {
         .keyboardShortcut(.cancelAction)
         .help(Text("Close Now Playing"))
         .accessibilityLabel(Text("Close Now Playing"))
-        .padding(16)
+    }
+
+    private var equalizerButton: some View {
+        Button { showsEqualizer.toggle() } label: {
+            Image(systemName: "slider.vertical.3")
+                .font(.system(size: Self.closeSymbol, weight: .bold))
+                .foregroundStyle(settings.equalizer.isOn ? AnyShapeStyle(.primary) : AnyShapeStyle(.secondary))
+                .frame(width: Self.closeSide, height: Self.closeSide)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .glassEffect(.regular.interactive(), in: .circle)
+        .help(Text("Equalizer"))
+        .accessibilityLabel(Text("Equalizer"))
+        .accessibilityValue(settings.equalizer.isOn ? Text("On") : Text("Off"))
+        .popover(isPresented: $showsEqualizer, arrowEdge: .bottom) { EqualizerPopover() }
     }
 
     #if os(macOS)

@@ -3,10 +3,11 @@ import PlexKit
 import SwiftUI
 
 /// Where the sound comes from and what happens to it on the way: source file, server
-/// conversion, normalization, and the output with its real sample rate. Tells, plainly,
+/// conversion, normalization, the equalizer, and the output with its real sample rate. Tells, plainly,
 /// whether the music reaches the speakers untouched.
 struct SignalPathView: View {
     @Environment(PlayerModel.self) private var player
+    @Environment(AppSettings.self) private var settings
     @Environment(\.dismiss) private var dismiss
     let quality: AudioQuality?
 
@@ -34,6 +35,9 @@ struct SignalPathView: View {
                     }
                     if let gain = player.currentAppliedGain {
                         row("speaker.wave.2", Text("Volume normalized"), Text(gain.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always())) + " dB"))
+                    }
+                    if settings.equalizer.isShaping {
+                        row("slider.vertical.3", Text("Equalizer"), settings.equalizer.title(of: settings.equalizer.profile))
                     }
                     if let output = player.outputFormat, output.sampleRate != player.hardwareSampleRate, player.hardwareSampleRate > 0 {
                         row("waveform.path", Text("Resampled"), Text("\(kHz(output.sampleRate)) → \(kHz(player.hardwareSampleRate))"))
@@ -104,6 +108,9 @@ struct SignalPathView: View {
         if let gain = player.currentAppliedGain {
             list.append(("speaker.wave.2", "Level", Text("Volume normalized"),
                          Text(gain.formatted(.number.precision(.fractionLength(1)).sign(strategy: .always())) + " dB"), .orange))
+        }
+        if settings.equalizer.isShaping {
+            list.append(("slider.vertical.3", "Sound", Text("Equalizer"), settings.equalizer.title(of: settings.equalizer.profile), .orange))
         }
         if let output = player.outputFormat, output.sampleRate != player.hardwareSampleRate, player.hardwareSampleRate > 0 {
             list.append(("waveform.path", "Sample rate", Text("Resampled"),
@@ -212,6 +219,9 @@ struct SignalPathView: View {
         }
         if route.isLossy {
             return (false, "Lossless up to the phone", "The file plays untouched, but this output compresses the sound again on its way.")
+        }
+        if settings.equalizer.isShaping {
+            return (false, "Lossless, equalized", "The equalizer shapes the sound, so the samples aren't bit-perfect. Turn it off to hear the file as it is.")
         }
         if player.currentAppliedGain != nil {
             return (false, "Lossless, level adjusted", "Normalization changes the volume, so the samples aren't bit-perfect. Turn it off in Settings for a bit-perfect signal.")

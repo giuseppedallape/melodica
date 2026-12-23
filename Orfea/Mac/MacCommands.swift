@@ -104,6 +104,19 @@ struct MacCommands: Commands {
                 Text("All").tag(RepeatMode.all)
                 Text("One").tag(RepeatMode.one)
             }
+
+            Divider()
+
+            Menu("Equalizer") {
+                Toggle("Equalizer", isOn: Binding(
+                    get: { settings.equalizer.isOn },
+                    set: { settings.equalizer.isOn = $0 }
+                ))
+                .keyboardShortcut("e", modifiers: [.command, .option])
+                Divider()
+                EqualizerProfileMenu(settings: settings)
+                    .pickerStyle(.inline)
+            }
         }
 
     }

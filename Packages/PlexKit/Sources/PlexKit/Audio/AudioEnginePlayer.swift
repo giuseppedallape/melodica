@@ -16,6 +16,10 @@ import AVFoundation
 /// **Formats.** Tracks with the same format follow each other without a gap. A different
 /// sample rate or channel count waits for the current track to finish playing, then
 /// reconnects the node.
+///
+/// **Equalizer.** It sits between the node and the mixer, so a change is heard at once
+/// (what's already decoded and scheduled goes through it too). Off or flat, it's
+/// bypassed: the samples come out as they went in.
 @MainActor
 public final class AudioEnginePlayer {
     public struct Item: Sendable {
@@ -57,6 +61,7 @@ public final class AudioEnginePlayer {
 
     private let engine = AVAudioEngine()
     private let node = AVAudioPlayerNode()
+    private let equalizerUnit = AVAudioUnitEQ(numberOfBands: EqualizerCurve.frequencies.count)
     private var connectedFormat: AVAudioFormat?
 
     /// The current track and the one after it, in play order. A track is opened (and
@@ -116,6 +121,8 @@ public final class AudioEnginePlayer {
     init(offlineFormat: AVAudioFormat?) {
         self.offlineFormat = offlineFormat
         engine.attach(node)
+        engine.attach(equalizerUnit)
+        setUpEqualizer()
         NotificationCenter.default.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.engineConfigurationChanged() }
         }
@@ -175,6 +182,106 @@ public final class AudioEnginePlayer {
     public var volume: Float {
         get { engine.mainMixerNode.outputVolume }
         set { engine.mainMixerNode.outputVolume = min(max(newValue, 0), 1) }
+    }
+
+    // MARK: Equalizer
+
+    /// The curve the music goes through; `nil` is off. Changes glide, so that moving a
+    /// band while listening makes no clicks.
+    public var equalizer: EqualizerCurve? {
+        didSet { if equalizer != oldValue { glideToEqualizer() } }
+    }
+    /// Whether the samples are being changed: a flat curve leaves them alone.
+    public var isEqualizing: Bool { equalizer.map { !$0.isFlat } ?? false }
+
+    /// What the unit is set to right now, on its way to `equalizer`.
+    private var equalizerLevels = EqualizerLevels()
+    private var equalizerGlide: Task<Void, Never>?
+
+    private struct EqualizerLevels: Equatable {
+        var gains = [Double](repeating: 0, count: EqualizerCurve.frequencies.count)
+        /// Lowers everything so the raised bands fit (`EqualizerFilters.headroom`).
+        var preamp = 0.0
+
+        init() {}
+
+        init(_ filters: EqualizerFilters) {
+            gains = filters.gains
+            preamp = filters.headroom
+        }
+
+        func moved(towards target: EqualizerLevels, by fraction: Double) -> EqualizerLevels {
+            var levels = self
+            for band in gains.indices { levels.gains[band] += (target.gains[band] - gains[band]) * fraction }
+            levels.preamp += (target.preamp - preamp) * fraction
+            return levels
+        }
+    }
+
+    private func setUpEqualizer() {
+        for (band, frequency) in zip(equalizerUnit.bands, EqualizerCurve.frequencies) {
+            band.filterType = .parametric
+            band.frequency = Float(frequency)
+            band.bandwidth = Float(EqualizerCurve.bandwidth)
+            band.gain = 0
+            band.bypass = false
+        }
+        equalizerUnit.globalGain = 0
+        equalizerUnit.bypass = true
+    }
+
+    private func glideToEqualizer() {
+        equalizerGlide?.cancel()
+        let target = equalizerTarget
+        let stays = isEqualizing
+        guard isPlaying else {
+            setEqualizer(target, bypass: !stays)
+            return
+        }
+        let start = equalizerLevels
+        let steps = 12
+        equalizerGlide = Task { [weak self] in
+            for step in 1...steps {
+                guard let self, !Task.isCancelled else { return }
+                // Bypassed only once it's flat again: until then it's still fading out.
+                let isLast = step == steps
+                setEqualizer(isLast ? target : start.moved(towards: target, by: Double(step) / Double(steps)),
+                             bypass: isLast && !stays)
+                if !isLast { try? await Task.sleep(for: .milliseconds(10)) }
+            }
+        }
+    }
+
+    private var equalizerTarget: EqualizerLevels {
+        EqualizerLevels((equalizer ?? .flat).filters(sampleRate: connectedFormat?.sampleRate ?? 44100))
+    }
+
+    private func setEqualizer(_ levels: EqualizerLevels, bypass: Bool) {
+        for (band, gain) in zip(equalizerUnit.bands, levels.gains) where band.gain != Float(gain) { band.gain = Float(gain) }
+        equalizerUnit.globalGain = Float(levels.preamp)
+        if equalizerUnit.bypass != bypass { equalizerUnit.bypass = bypass }
+        equalizerLevels = levels
+    }
+
+    /// The node through the equalizer into the mixer, at a track's format.
+    private func connect(_ format: AVAudioFormat?) {
+        // Running, the equalizer refuses another rate (and the engine traps). Nothing is
+        // playing at this point: what was scheduled has played out.
+        if engine.isRunning { engine.stop() }
+        engine.disconnectNodeOutput(node)
+        engine.disconnectNodeOutput(equalizerUnit)
+        engine.connect(node, to: equalizerUnit, format: format)
+        engine.connect(equalizerUnit, to: engine.mainMixerNode, format: format)
+        // A low-rate file has no 16 kHz: that band is left out, and set again after it.
+        if let format {
+            for (band, frequency) in zip(equalizerUnit.bands, EqualizerCurve.frequencies) {
+                band.frequency = Float(frequency)
+                band.bypass = !EqualizerFilters.isAudible(frequency, sampleRate: format.sampleRate)
+            }
+            // The same curve takes other gains at another rate.
+            equalizerGlide?.cancel()
+            setEqualizer(equalizerTarget, bypass: !isEqualizing)
+        }
     }
 
     /// Where visualizers listen: the mix, after the volume.
@@ -474,9 +581,8 @@ public final class AudioEnginePlayer {
         }
         #endif
         node.stop()
-        engine.disconnectNodeOutput(node)
-        engine.connect(node, to: engine.mainMixerNode, format: format)
         connectedFormat = format
+        connect(format)
         // A stopped node counts from zero again; keep the track's place on the timeline.
         let shift = scheduledEnd
         segments = segments.compactMap { segment in
@@ -572,7 +678,7 @@ public final class AudioEnginePlayer {
             try? engine.enableManualRenderingMode(.offline, format: offlineFormat, maximumFrameCount: 4096)
         }
         if connectedFormat == nil {
-            engine.connect(node, to: engine.mainMixerNode, format: nil)
+            connect(nil)
         }
         engine.prepare()
         try? engine.start()

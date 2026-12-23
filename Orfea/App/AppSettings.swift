@@ -27,6 +27,26 @@ final class AppSettings {
         didSet { save(crossfade, Keys.crossfade) }
     }
 
+    /// The equalizer: see `Equalizer`. The engine hears of every change at once.
+    var equalizer: Equalizer {
+        didSet {
+            guard equalizer != oldValue else { return }
+            equalizerChanged?(equalizer.output)
+            guard let data = try? JSONEncoder().encode(equalizer) else { return }
+            defaults.set(data, forKey: Keys.equalizer)
+        }
+    }
+    /// Plays the new curve; set by the app, which has the player.
+    @ObservationIgnored var equalizerChanged: ((EqualizerCurve?) -> Void)?
+    /// The equalizer's button in the full-screen player.
+    var showsEqualizerInPlayer: Bool {
+        didSet { save(showsEqualizerInPlayer, Keys.equalizerInPlayer) }
+    }
+    /// The equalizer's button in the player bar (iPad and Mac).
+    var showsEqualizerInBar: Bool {
+        didSet { save(showsEqualizerInBar, Keys.equalizerInBar) }
+    }
+
     /// Siri: when a name is both an album and a song, which one plays.
     var siriPreference: PlayPreference {
         didSet { save(siriPreference.rawValue, Keys.siriPreference) }
@@ -62,6 +82,9 @@ final class AppSettings {
         static let downloadOverCellular = "settings.downloads.cellular"
         static let normalizesVolume = "settings.playback.normalize"
         static let crossfade = "settings.playback.crossfade"
+        static let equalizer = "settings.equalizer"
+        static let equalizerInPlayer = "settings.equalizer.inPlayer"
+        static let equalizerInBar = "settings.equalizer.inBar"
         static let look = "settings.look"
         static let menuBarPlayer = "settings.mac.menuBarPlayer"
         static let siriPreference = "settings.siri.preference"
@@ -80,6 +103,9 @@ final class AppSettings {
         downloadOverCellular = defaults.object(forKey: Keys.downloadOverCellular) as? Bool ?? false
         normalizesVolume = defaults.object(forKey: Keys.normalizesVolume) as? Bool ?? true
         crossfade = defaults.object(forKey: Keys.crossfade) as? Double ?? 0
+        equalizer = defaults.data(forKey: Keys.equalizer).flatMap { try? JSONDecoder().decode(Equalizer.self, from: $0) } ?? Equalizer()
+        showsEqualizerInPlayer = defaults.object(forKey: Keys.equalizerInPlayer) as? Bool ?? true
+        showsEqualizerInBar = defaults.object(forKey: Keys.equalizerInBar) as? Bool ?? true
         showsMenuBarPlayer = defaults.object(forKey: Keys.menuBarPlayer) as? Bool ?? true
         siriPreference = defaults.string(forKey: Keys.siriPreference).flatMap(PlayPreference.init(rawValue:)) ?? .album
         siriAvoidsAlternateVersions = defaults.object(forKey: Keys.siriAvoidsAlternates) as? Bool ?? true

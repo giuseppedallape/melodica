@@ -8,6 +8,7 @@ import PlexKit
 /// would cover it.
 struct MacPlayerBar: View {
     @Environment(MacWindowModel.self) private var window
+    @Environment(AppSettings.self) private var settings
 
     /// Room every page leaves under its content, so its end can scroll clear of the bar.
     static let room: CGFloat = BarMetrics.height + 26
@@ -29,6 +30,7 @@ struct MacPlayerBar: View {
             MacTransportControls(isCompact: isCompact)
             MacPlayerDisplay(isCompact: isCompact)
             HStack(spacing: 4) {
+                if settings.showsEqualizerInBar { BarEqualizerButton() }
                 panelToggle(.lyrics, symbol: "quote.bubble", label: "Lyrics")
                 panelToggle(.queue, symbol: "list.bullet", label: "Up Next")
                 #if os(macOS)
@@ -103,6 +105,39 @@ private extension View {
         font(.system(size: BarMetrics.symbol, weight: .medium))
             .frame(width: BarMetrics.button, height: BarMetrics.button)
             .contentShape(.rect)
+    }
+}
+
+/// The equalizer over the bar, in the accent colour while it's on. Hidden from Settings.
+private struct BarEqualizerButton: View {
+    @Environment(AppSettings.self) private var settings
+    @State private var isShown = false
+
+    /// Above the bar: the Mac names the button's edge, the iPad the arrow's.
+    #if os(macOS)
+    private static let arrow: Edge = .top
+    #else
+    private static let arrow: Edge = .bottom
+    #endif
+
+    var body: some View {
+        let isOn = settings.equalizer.isOn
+        Button { isShown.toggle() } label: {
+            Image(systemName: "slider.vertical.3")
+                .foregroundStyle(isOn ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
+                .barButtonArea()
+        }
+        .buttonStyle(.plain)
+        .help(Text("Equalizer"))
+        .accessibilityLabel(Text("Equalizer"))
+        .accessibilityValue(isOn ? Text("On") : Text("Off"))
+        .popover(isPresented: $isShown, arrowEdge: Self.arrow) {
+            EqualizerPopover()
+                #if os(iOS)
+                // Readable over a colourful page.
+                .presentationBackground(.thickMaterial)
+                #endif
+        }
     }
 }
 
