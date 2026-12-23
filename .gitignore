@@ -13,3 +13,6 @@ Package.resolved
 
 # macOS
 .DS_Store
+
+# Recorded by scripts/record-demo.sh
+demo-clips/

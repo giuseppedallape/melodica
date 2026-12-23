@@ -36,6 +36,13 @@
 			remoteGlobalIDString = A10000000000000000001004;
 			remoteInfo = OrfeaWatchWidgets;
 		};
+		A10000000000000000006004 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A1000000000000000000A001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A10000000000000000001001;
+			remoteInfo = Orfea;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -79,6 +86,7 @@
 		A1000000000000000000F002 /* Orfea Watch App.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "Orfea Watch App.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F003 /* OrfeaWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OrfeaWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A1000000000000000000F004 /* OrfeaWatchWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = OrfeaWatchWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1000000000000000000F005 /* OrfeaDemo.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = OrfeaDemo.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -117,6 +125,11 @@
 			path = WatchShared;
 			sourceTree = "<group>";
 		};
+		A1000000000000000000C008 /* OrfeaDemo */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = OrfeaDemo;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -150,6 +163,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E011 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -163,6 +183,7 @@
 				A1000000000000000000C006 /* OrfeaWatchWidgets */,
 				A1000000000000000000C007 /* WatchShared */,
 				A1000000000000000000C005 /* Shared */,
+				A1000000000000000000C008 /* OrfeaDemo */,
 				A1000000000000000000A003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -174,6 +195,7 @@
 				A1000000000000000000F002 /* Orfea Watch App.app */,
 				A1000000000000000000F003 /* OrfeaWidgets.appex */,
 				A1000000000000000000F004 /* OrfeaWatchWidgets.appex */,
+				A1000000000000000000F005 /* OrfeaDemo.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -281,6 +303,29 @@
 			productReference = A1000000000000000000F004 /* OrfeaWatchWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A10000000000000000001005 /* OrfeaDemo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A10000000000000000002006 /* Build configuration list for PBXNativeTarget "OrfeaDemo" */;
+			buildPhases = (
+				A1000000000000000000E010 /* Sources */,
+				A1000000000000000000E011 /* Frameworks */,
+				A1000000000000000000E012 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A10000000000000000005004 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1000000000000000000C008 /* OrfeaDemo */,
+			);
+			name = OrfeaDemo;
+			packageProductDependencies = (
+			);
+			productName = OrfeaDemo;
+			productReference = A1000000000000000000F005 /* OrfeaDemo.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -302,6 +347,10 @@
 					};
 					A10000000000000000001004 = {
 						CreatedOnToolsVersion = 27.2;
+					};
+					A10000000000000000001005 = {
+						CreatedOnToolsVersion = 27.3;
+						TestTargetID = A10000000000000000001001;
 					};
 				};
 			};
@@ -339,6 +388,7 @@
 				A10000000000000000001002 /* Orfea Watch App */,
 				A10000000000000000001003 /* OrfeaWidgets */,
 				A10000000000000000001004 /* OrfeaWatchWidgets */,
+				A10000000000000000001005 /* OrfeaDemo */,
 			);
 		};
 /* End PBXProject section */
@@ -366,6 +416,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		A1000000000000000000E00E /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1000000000000000000E012 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -403,6 +460,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		A1000000000000000000E010 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -422,6 +486,11 @@
 			isa = PBXTargetDependency;
 			target = A10000000000000000001004 /* OrfeaWatchWidgets */;
 			targetProxy = A10000000000000000006003 /* PBXContainerItemProxy */;
+		};
+		A10000000000000000005004 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A10000000000000000001001 /* Orfea */;
+			targetProxy = A10000000000000000006004 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -848,6 +917,42 @@
 			};
 			name = Release;
 		};
+		A10000000000000000004009 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.orfea.OrfeaDemo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Orfea;
+			};
+			name = Debug;
+		};
+		A1000000000000000000400A /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = dev.orfea.OrfeaDemo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_TARGET_NAME = Orfea;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -892,6 +997,15 @@
 			buildConfigurations = (
 				A10000000000000000004007 /* Debug */,
 				A10000000000000000004008 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		A10000000000000000002006 /* Build configuration list for PBXNativeTarget "OrfeaDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A10000000000000000004009 /* Debug */,
+				A1000000000000000000400A /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

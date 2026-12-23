@@ -35,6 +35,7 @@ struct MiniPlayerView: View {
                 Text(player.current?.title ?? String(localized: "Not Playing"))
                     .font(.subheadline.weight(.medium))
                     .lineLimit(1)
+                    .accessibilityIdentifier("miniPlayer.title")
                 if !isCompact, let artist = player.current?.artistName {
                     Text(artist)
                         .font(.caption)

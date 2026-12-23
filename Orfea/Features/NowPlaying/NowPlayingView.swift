@@ -427,6 +427,7 @@ struct NowPlayingView: View {
             .buttonStyle(.plain)
             .transition(.opacity)
             .accessibilityHint(Text("Shows the signal path"))
+            .accessibilityIdentifier("nowPlaying.quality")
         } onSeek: {
             player.seek(to: $0)
         }
