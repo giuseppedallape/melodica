@@ -8,6 +8,16 @@ struct LibrarySettings: View {
     var body: some View {
         @Bindable var settings = settings
         Form {
+            #if os(iOS)
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                Section {
+                    OptionRow(title: "Library Page", selection: $settings.look.library.home)
+                } footer: {
+                    Text("What the Library tab opens on: a tile for each section, your music with the sections along the top, or a wall of covers by decade.")
+                }
+            }
+            #endif
+
             Section {
                 DensityPreview(density: settings.look.library.density)
                     .listRowInsets(EdgeInsets(top: 16, leading: 16, bottom: 16, trailing: 16))

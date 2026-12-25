@@ -7,9 +7,13 @@ import PlexKit
 nonisolated struct LibraryLook: Codable, Equatable {
     /// Rows of songs everywhere (albums, playlists, Songs) and of the lists.
     var density = RowDensity.standard
+    /// The Library tab's own page, on the iPhone (the iPad and the Mac have the sidebar).
+    var home = LibraryHome.tiles
     var artists = CollectionOptions(layout: .list, sort: .name)
     var albums = CollectionOptions(layout: .grid, sort: .name)
     var songs = CollectionOptions(layout: .list, sort: .name)
+    /// The Library tab as a wall: by year, so it falls into decades.
+    var wall = CollectionOptions(layout: .wall, sort: .year, size: .small)
 
     init() {}
 
@@ -17,9 +21,37 @@ nonisolated struct LibraryLook: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let base = LibraryLook()
         density = (try? c.decodeIfPresent(RowDensity.self, forKey: .density)) ?? base.density
+        home = (try? c.decodeIfPresent(LibraryHome.self, forKey: .home)) ?? base.home
+        wall = (try? c.decodeIfPresent(CollectionOptions.self, forKey: .wall)) ?? base.wall
         artists = (try? c.decodeIfPresent(CollectionOptions.self, forKey: .artists)) ?? base.artists
         albums = (try? c.decodeIfPresent(CollectionOptions.self, forKey: .albums)) ?? base.albums
         songs = (try? c.decodeIfPresent(CollectionOptions.self, forKey: .songs)) ?? base.songs
+    }
+}
+
+/// What the Library tab opens on.
+nonisolated enum LibraryHome: String, LookOption {
+    /// A coloured tile for each section, with covers from the library.
+    case tiles
+    /// The music at once; the sections are buttons along the top.
+    case tabs
+    /// Every cover, decade by decade.
+    case wall
+
+    var title: LocalizedStringKey {
+        switch self {
+        case .tiles: "Tiles"
+        case .tabs: "Tabs"
+        case .wall: "Wall"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .tiles: "rectangle.grid.2x2.fill"
+        case .tabs: "rectangle.topthird.inset.filled"
+        case .wall: "square.grid.3x3.fill"
+        }
     }
 }
 
@@ -35,8 +67,9 @@ nonisolated struct CollectionOptions: Codable, Equatable {
     var decade: Int?
     var genre: String?
 
-    init(layout: CollectionLayout, sort: LibrarySort) {
+    init(layout: CollectionLayout, sort: LibrarySort, size: GridSize = .medium) {
         self.layout = layout
+        self.size = size
         self.sort = sort
     }
 

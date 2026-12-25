@@ -267,25 +267,57 @@ struct AlbumListRow: View {
     }
 }
 
-/// Covers and nothing else, nearly touching: the record shop's wall.
-private struct CoverWall: View {
-    let albums: [PlexMetadata]
+/// Covers and nothing else, nearly touching: the record shop's wall. In one run, or in
+/// parts with a name each.
+struct CoverWall: View {
+    struct Part: Identifiable {
+        let id: Int
+        var title: Text?
+        var albums: [PlexMetadata]
+    }
+
+    let parts: [Part]
     let size: GridSize
+
+    init(albums: [PlexMetadata], size: GridSize) {
+        self.init(parts: [Part(id: 0, albums: albums)], size: size)
+    }
+
+    init(parts: [Part], size: GridSize) {
+        self.parts = parts
+        self.size = size
+    }
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: size.minimumWidth(wall: true)), spacing: 3)], spacing: 3) {
-            ForEach(albums) { album in
-                PlexLink(item: album, context: "albums") {
-                    ArtworkView(path: album.artworkPath, size: size.minimumWidth(wall: true) * 1.4, cornerRadius: 2, showsBorder: false)
-                        .zoomSourceHere()
-                        .cardHoverControls(for: album)
+            ForEach(parts) { part in
+                Section {
+                    ForEach(part.albums) { cover($0) }
+                } header: {
+                    if let title = part.title {
+                        title
+                            .font(.title2.bold())
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, ShelfMetrics.margin - 3)
+                            .padding(.top, 18)
+                            .padding(.bottom, 6)
+                            .accessibilityAddTraits(.isHeader)
+                    }
                 }
-                .buttonStyle(.pressableCard)
-                .playbackContextMenu(for: album)
-                .accessibilityLabel(Text(album.title))
             }
         }
         .padding(.horizontal, 3)
+    }
+
+    private func cover(_ album: PlexMetadata) -> some View {
+        PlexLink(item: album, context: "albums") {
+            ArtworkView(path: album.artworkPath, size: size.minimumWidth(wall: true) * 1.4, cornerRadius: 2, showsBorder: false)
+                .zoomSourceHere()
+                .cardHoverControls(for: album)
+        }
+        .buttonStyle(.pressableCard)
+        .playbackContextMenu(for: album)
+        .accessibilityLabel(Text(album.title))
     }
 }
 

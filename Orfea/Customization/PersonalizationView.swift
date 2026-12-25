@@ -58,7 +58,11 @@ struct PersonalizationView: View {
                     LibrarySettings()
                 } label: {
                     SettingsRow("Library", systemImage: "square.stack.fill", color: .indigo) {
+                        #if os(iOS)
+                        Text(UIDevice.current.userInterfaceIdiom == .phone ? look.library.home.title : look.library.density.title)
+                        #else
                         Text(look.library.density.title)
+                        #endif
                     }
                 }
                 #if os(iOS)
