@@ -69,4 +69,9 @@ struct SongLevelsTests {
         #expect(try #require(intro.trackLoudness()).gainDB(albumMode: false) < 19.5)
         #expect(SongLevels(points: [], loudness: nil, weight: 0, peak: 0).trackLoudness() == nil)
     }
+
+    @Test func readsABiography() {
+        let html = "Air are a &quot;French&quot; duo.<br>Rock &amp; more.  <a target='_blank' href=\"https://www.last.fm/music/Air\">Read more on Last.fm</a>"
+        #expect(SubsonicArtist.plain(html) == "Air are a \"French\" duo.\nRock & more.")
+    }
 }

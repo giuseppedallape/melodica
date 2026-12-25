@@ -32,7 +32,7 @@ struct ArtistDetailView: View {
         /// Every release, newest first: albums, singles and live records.
         let albums: [PlexMetadata]
         let popular: [PlexMetadata]
-        let details: PlexMetadata?
+        var details: PlexMetadata?
 
         var summary: String? {
             guard let text = details?.summary?.trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty else { return nil }
@@ -129,7 +129,10 @@ struct ArtistDetailView: View {
     private func reload() async {
         loadError = nil
         do {
+            // The server may look the biography up on the internet: the page doesn't wait for it.
+            async let details = try? library.server.item(artist.ratingKey)
             page = try await load()
+            page?.details = await details
         } catch {
             loadError = error.localizedDescription
         }
@@ -137,11 +140,10 @@ struct ArtistDetailView: View {
 
     private func load() async throws -> Page {
         let server = library.server
-        async let details = try? server.item(artist.ratingKey)
         async let popular = (try? server.popularTracks(of: artist.ratingKey, limit: 10)) ?? []
         let albums = try await server.albums(ofArtist: artist.ratingKey)
             .sorted { ($0.originallyAvailableAt ?? String($0.year ?? 0)) > ($1.originallyAvailableAt ?? String($1.year ?? 0)) }
-        return Page(albums: albums, popular: await popular, details: await details)
+        return Page(albums: albums, popular: await popular)
     }
 
     // MARK: Hero

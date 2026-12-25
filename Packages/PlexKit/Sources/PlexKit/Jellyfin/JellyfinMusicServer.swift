@@ -265,22 +265,33 @@ public struct JellyfinMusicServer: MusicServer {
                                 "Filters": "IsPlayed", "Limit": String(limit)])
     }
 
+    private struct Filters: Decodable {
+        let years: [Int]?
+        let genres: [String]?
+        enum CodingKeys: String, CodingKey { case years = "Years", genres = "Genres" }
+    }
+
+    /// The years and genres the library's albums have.
+    private func albumFilters() async throws -> Filters {
+        try await client.get(Filters.self, "/Items/Filters", query: [
+            URLQueryItem(name: "ParentId", value: library.id), URLQueryItem(name: "UserId", value: session.userID),
+            URLQueryItem(name: "IncludeItemTypes", value: Kind.album.rawValue),
+        ])
+    }
+
     public func filterValues(_ filter: AlbumFilter) async throws -> [PlexFilterValue] {
         switch filter {
         case .genre:
-            return try await client.get(JellyfinItems.self, "/MusicGenres", query: [
+            async let all = client.get(JellyfinItems.self, "/MusicGenres", query: [
                 URLQueryItem(name: "ParentId", value: library.id), URLQueryItem(name: "UserId", value: session.userID),
                 URLQueryItem(name: "SortBy", value: "SortName"),
-            ]).items.map { PlexFilterValue(key: $0.id, title: $0.name ?? "") }
+            ]).items
+            // It lists those of songs and artists too: only the albums' have something to show.
+            let used = Set(((try? await albumFilters())?.genres ?? []).map { $0.lowercased() })
+            return try await all.filter { used.isEmpty || used.contains(($0.name ?? "").lowercased()) }
+                .map { PlexFilterValue(key: $0.id, title: $0.name ?? "") }
         case .decade:
-            struct Filters: Decodable {
-                let years: [Int]?
-                enum CodingKeys: String, CodingKey { case years = "Years" }
-            }
-            let years = try await client.get(Filters.self, "/Items/Filters", query: [
-                URLQueryItem(name: "ParentId", value: library.id), URLQueryItem(name: "UserId", value: session.userID),
-                URLQueryItem(name: "IncludeItemTypes", value: Kind.album.rawValue),
-            ]).years ?? []
+            let years = try await albumFilters().years ?? []
             let decades = Set(years.filter { $0 > 0 }.map { $0 / 10 * 10 }).sorted(by: >)
             return decades.map { PlexFilterValue(key: String($0), title: String($0)) }
         }

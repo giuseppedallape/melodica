@@ -95,9 +95,17 @@ public struct SubsonicMusicServer: MusicServer {
     }
 
     public func item(_ id: String) async throws -> PlexMetadata? {
+        await find(id, withBiography: true)
+    }
+
+    private func find(_ id: String, withBiography: Bool = false) async -> PlexMetadata? {
         if let song = try? await client.call("getSong", ["id": id]).song { return song.metadata }
         if let album = try? await client.call("getAlbum", ["id": id]).album { return album.metadata }
-        if let artist = try? await client.call("getArtist", ["id": id]).artist { return artist.metadata }
+        if let artist = try? await client.call("getArtist", ["id": id]).artist {
+            // Only when it's the one asked for: the server may have to look it up on the internet.
+            let info = withBiography ? try? await client.call("getArtistInfo2", ["id": id]).artistInfo2 : nil
+            return artist.metadata(biography: info?.biography)
+        }
         if let playlist = try? await client.call("getPlaylist", ["id": id]).playlist { return playlist.metadata }
         return nil
     }
@@ -105,7 +113,7 @@ public struct SubsonicMusicServer: MusicServer {
     public func items(_ ids: [String]) async throws -> [PlexMetadata] {
         try await withThrowingTaskGroup(of: (Int, PlexMetadata?).self) { group in
             for (index, id) in ids.enumerated() {
-                group.addTask { (index, try await item(id)) }
+                group.addTask { (index, await find(id)) }
             }
             var found: [(Int, PlexMetadata?)] = []
             for try await result in group { found.append(result) }

@@ -36,6 +36,7 @@ public struct SubsonicResponse: Decodable, Sendable {
         }
         let structuredLyrics: [Structured]?
     }
+    struct ArtistInfo: Decodable, Sendable { let biography: String? }
     struct PlainLyrics: Decodable, Sendable { let value: String? }
     struct TranscodeDecision: Decodable, Sendable {
         let canTranscode: Bool?
@@ -60,6 +61,7 @@ public struct SubsonicResponse: Decodable, Sendable {
     let genres: Genres?
     let lyricsList: LyricsList?
     let lyrics: PlainLyrics?
+    let artistInfo2: ArtistInfo?
     let transcodeDecision: TranscodeDecision?
 }
 
@@ -120,9 +122,23 @@ struct SubsonicArtist: Decodable, Sendable {
     let userRating: Int?
     let album: [SubsonicAlbum]?
 
-    var metadata: PlexMetadata {
-        PlexMetadata(ratingKey: id, type: "artist", title: name, thumb: coverArt, art: coverArt,
+    var metadata: PlexMetadata { metadata(biography: nil) }
+
+    func metadata(biography: String?) -> PlexMetadata {
+        PlexMetadata(ratingKey: id, type: "artist", title: name, summary: biography.map(Self.plain), thumb: coverArt, art: coverArt,
                      childCount: albumCount, userRating: rating(starred: starred, userRating: userRating))
+    }
+
+    /// A biography comes as HTML, ending with a link to read on at Last.fm.
+    static func plain(_ html: String) -> String {
+        var text = html.replacing(/<a\b[^>]*>\s*Read more[^<]*<\/a>\.?/.ignoresCase(), with: "")
+            .replacing(/<br\s*\/?>|<\/p>/.ignoresCase(), with: "\n")
+            .replacing(/<[^>]+>/, with: "")
+        for (entity, character) in [("&quot;", "\""), ("&#34;", "\""), ("&#39;", "'"), ("&apos;", "'"),
+                                    ("&lt;", "<"), ("&gt;", ">"), ("&nbsp;", " "), ("&amp;", "&")] {
+            text = text.replacingOccurrences(of: entity, with: character)
+        }
+        return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 

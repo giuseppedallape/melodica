@@ -78,6 +78,7 @@ it feels like it was made by Apple, and it treats your files with respect.
 | Star ratings | ✅ | — | ✅ |
 | Synced lyrics | ✅ | ✅ | ✅ |
 | Volume normalization | ✅ loudness analysis | ✅ the server's, or measured on the device | ✅ ReplayGain, or measured on the device |
+| Artist biographies | ✅ | ✅ if the server has them | ✅ if the server gets them (Last.fm) |
 | Singles, EPs and live albums apart | ✅ | — | ✅ if the server tells |
 | Waveform seek bar | ✅ loudness analysis | ✅ worked out on the device | ✅ worked out on the device |
 | Listening history and stats | ✅ | ✅ kept on the device | ✅ kept on the device |
