@@ -350,6 +350,9 @@ private struct ThemePicker: View {
                                 .font(.footnote.weight(isOn ? .semibold : .regular))
                                 .foregroundStyle(isOn ? .primary : .secondary)
                         }
+                        // UltraBlur's cover is drawn far larger than its tile: clipped, but
+                        // it would still take the taps meant for the themes beside it.
+                        .contentShape(.rect)
                     }
                     .buttonStyle(.pressableCard)
                     .accessibilityAddTraits(isOn ? .isSelected : [])

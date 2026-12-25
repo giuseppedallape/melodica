@@ -52,6 +52,8 @@ struct ArtworkView: View {
                 }
             }
             .clipShape(shape)
+            // Clipping only hides what's cut off: without this it would still take taps.
+            .contentShape(.rect)
             .overlay { shape.stroke(.primary.opacity(showsBorder ? 0.08 : 0), lineWidth: 0.5) }
             .task(id: url?.absoluteString ?? path) {
                 if let url, let cached = ImageCache.shared.cached(url) {
