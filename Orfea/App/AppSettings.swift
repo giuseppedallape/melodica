@@ -59,6 +59,10 @@ final class AppSettings {
     var showsEqualizerInPlayer: Bool {
         didSet { save(showsEqualizerInPlayer, Keys.equalizerInPlayer) }
     }
+    /// iPhone: the full-screen player turns with the phone.
+    var playerRotates: Bool {
+        didSet { save(playerRotates, Keys.playerRotates) }
+    }
     /// The equalizer's button in the player bar (iPad and Mac).
     var showsEqualizerInBar: Bool {
         didSet { save(showsEqualizerInBar, Keys.equalizerInBar) }
@@ -102,6 +106,7 @@ final class AppSettings {
         static let equalizer = "settings.equalizer"
         static let outputDevices = "settings.outputDevices"
         static let equalizerInPlayer = "settings.equalizer.inPlayer"
+        static let playerRotates = "settings.player.rotates"
         static let equalizerInBar = "settings.equalizer.inBar"
         static let look = "settings.look"
         static let menuBarPlayer = "settings.mac.menuBarPlayer"
@@ -124,6 +129,7 @@ final class AppSettings {
         equalizer = defaults.data(forKey: Keys.equalizer).flatMap { try? JSONDecoder().decode(Equalizer.self, from: $0) } ?? Equalizer()
         outputDevices = defaults.data(forKey: Keys.outputDevices).flatMap { try? JSONDecoder().decode(OutputDevices.self, from: $0) } ?? OutputDevices()
         showsEqualizerInPlayer = defaults.object(forKey: Keys.equalizerInPlayer) as? Bool ?? true
+        playerRotates = defaults.object(forKey: Keys.playerRotates) as? Bool ?? true
         showsEqualizerInBar = defaults.object(forKey: Keys.equalizerInBar) as? Bool ?? true
         showsMenuBarPlayer = defaults.object(forKey: Keys.menuBarPlayer) as? Bool ?? true
         siriPreference = defaults.string(forKey: Keys.siriPreference).flatMap(PlayPreference.init(rawValue:)) ?? .album
@@ -168,6 +174,9 @@ extension PlaybackQuality {
 final class NetworkMonitor {
     private(set) var isExpensive = false
     private(set) var isConnected = true
+    /// Grows each time the device is online in a new way: another network, or back from none.
+    private(set) var changes = 0
+    @ObservationIgnored private var route: String?
 
     @ObservationIgnored private let monitor = NWPathMonitor()
 
@@ -176,7 +185,12 @@ final class NetworkMonitor {
         monitor.pathUpdateHandler = { @Sendable [weak self] path in
             let expensive = path.isExpensive
             let connected = path.status == .satisfied
+            let route = connected ? "\(path.availableInterfaces.map(\.name)) \(path.gateways)" : ""
             Task { @MainActor in
+                if let self, self.route != route {
+                    if self.route != nil, connected { self.changes += 1 }
+                    self.route = route
+                }
                 self?.isExpensive = expensive
                 self?.isConnected = connected
             }

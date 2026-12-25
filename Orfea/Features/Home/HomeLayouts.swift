@@ -14,7 +14,7 @@ struct HomeComponentView: View {
         if let shelf = library.home.shelf(for: component), !shelf.items.isEmpty {
             content(shelf)
         } else if isPreview {
-            placeholder(isLoading: library.home.shelf(for: component) == nil)
+            placeholder(isLoading: library.home.isWaiting(for: [component]))
         }
     }
 
@@ -491,7 +491,8 @@ private struct GridLayout: View {
 // MARK: - Mosaic
 
 /// Blocks of five: one big cover with its name on it beside four small ones, the big
-/// one swapping sides from block to block.
+/// one swapping sides from block to block. What's left over makes a smaller block of the
+/// same height, with no holes.
 private struct MosaicLayout: View {
     let items: [PlexMetadata]
     let context: String
@@ -499,15 +500,28 @@ private struct MosaicLayout: View {
     private static let gap: CGFloat = 6
 
     var body: some View {
-        let blocks = stride(from: 0, to: items.count, by: 5).map { Array($0..<min($0 + 5, items.count)) }
+        let blocks = Self.blocks(items.count)
         ShelfScrollView {
-            LazyHStack(spacing: Self.gap) {
+            // Not lazy: that guesses the length from the first block, and the narrower ones
+            // at the end would leave the last out of reach.
+            HStack(spacing: Self.gap) {
                 ForEach(Array(blocks.enumerated()), id: \.offset) { number, block in
-                    self.block(block, bigFirst: number.isMultiple(of: 2))
-                        .containerRelativeFrame(.horizontal) { width, _ in
-                            // One block fills the width; more leave the next one peeking.
-                            min(width - ShelfMetrics.margin * 2 - (blocks.count > 1 ? 24 : 0), 560)
+                    let tiles = MosaicBlock(bigFirst: number.isMultiple(of: 2), gap: Self.gap)
+                    tiles {
+                        ForEach(block, id: \.self) { index in
+                            if MosaicBlock.isBig(index - block.lowerBound, of: block.count) {
+                                bigTile(index)
+                            } else {
+                                smallTile(index)
+                            }
                         }
+                    }
+                    .containerRelativeFrame(.horizontal) { width, _ in
+                        // One block fills the width; more leave the next one peeking.
+                        // The width comes without the shelf's margins.
+                        if blocks.count == 1 { return min(width, 560) }
+                        return tiles.width(of: block.count, besideFull: min(width - ShelfMetrics.margin * 2 - 24, 560))
+                    }
                 }
             }
             .scrollTargetLayout()
@@ -517,15 +531,17 @@ private struct MosaicLayout: View {
         .scrollIndicators(.hidden)
     }
 
-    @ViewBuilder
-    private func block(_ indices: [Int], bigFirst: Bool) -> some View {
-        let big = indices.count == 5 ? indices.first : nil
-        let small = big == nil ? indices : Array(indices.dropFirst())
-        HStack(spacing: Self.gap) {
-            if bigFirst, let big { bigTile(big) }
-            smallGrid(small)
-            if !bigFirst, let big { bigTile(big) }
+    /// Fives, then what's left; four is a three and a one.
+    private static func blocks(_ count: Int) -> [Range<Int>] {
+        var blocks: [Range<Int>] = []
+        var start = 0
+        while start < count {
+            let left = count - start
+            let size = left >= 5 ? 5 : min(left, 3)
+            blocks.append(start..<start + size)
+            start += size
         }
+        return blocks
     }
 
     private func bigTile(_ index: Int) -> some View {
@@ -557,24 +573,71 @@ private struct MosaicLayout: View {
         }
     }
 
-    private func smallGrid(_ indices: [Int]) -> some View {
-        Grid(horizontalSpacing: Self.gap, verticalSpacing: Self.gap) {
-            ForEach(Array(stride(from: 0, to: 4, by: 2)), id: \.self) { row in
-                GridRow {
-                    ForEach(row..<row + 2, id: \.self) { slot in
-                        if slot < indices.count {
-                            let index = indices[slot]
-                            HomeItemButton(items: items, index: index, context: context) {
-                                ArtworkView(path: items[index].artworkPath, size: 170, cornerRadius: 10)
-                                    .zoomSourceHere()
-                            }
-                            .accessibilityLabel(Text(items[index].title))
-                        } else {
-                            Color.clear.aspectRatio(1, contentMode: .fit)
-                        }
-                    }
-                }
+    private func smallTile(_ index: Int) -> some View {
+        HomeItemButton(items: items, index: index, context: context) {
+            ArtworkView(path: items[index].artworkPath, size: 170, cornerRadius: 10)
+                .zoomSourceHere()
+        }
+        .accessibilityLabel(Text(items[index].title))
+    }
+}
+
+/// Places a block's covers: big ones as tall as the block, small ones stacked in twos.
+/// Five are a big and four small, three a big and two small, two and one all big.
+private struct MosaicBlock: Layout {
+    let bigFirst: Bool
+    let gap: CGFloat
+
+    static func isBig(_ position: Int, of count: Int) -> Bool {
+        position == 0 || count < 3
+    }
+
+    /// The block's width when it's as tall as a full block of the given width.
+    func width(of count: Int, besideFull full: CGFloat) -> CGFloat {
+        width(of: count, height: (full - gap) / 2)
+    }
+
+    private func width(of count: Int, height: CGFloat) -> CGFloat {
+        switch count {
+        case 1: height
+        case 3: height + gap + (height - gap) / 2
+        default: height * 2 + gap
+        }
+    }
+
+    private func height(of count: Int, width: CGFloat) -> CGFloat {
+        switch count {
+        case 1: width
+        case 3: (width - gap / 2) / 1.5
+        default: (width - gap) / 2
+        }
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions(by: CGSize(width: 340, height: 170)).width
+        return CGSize(width: width, height: max(height(of: subviews.count, width: width), 0))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let count = subviews.count
+        let big = height(of: count, width: bounds.width)
+        let small = (big - gap) / 2
+        let smallsWidth = bounds.width - big - gap
+        for (position, subview) in subviews.enumerated() {
+            let isBig = Self.isBig(position, of: count)
+            var point = bounds.origin
+            if count < 3 {
+                point.x += CGFloat(position) * (big + gap)
+            } else if isBig {
+                point.x += bigFirst ? 0 : smallsWidth + gap
+            } else {
+                // Row by row: two columns in a five, one in a three.
+                let (row, column) = count == 5 ? ((position - 1) / 2, (position - 1) % 2) : (position - 1, 0)
+                point.x += (bigFirst ? big + gap : 0) + CGFloat(column) * (small + gap)
+                point.y += CGFloat(row) * (small + gap)
             }
+            let side = isBig ? big : small
+            subview.place(at: point, proposal: ProposedViewSize(width: side, height: side))
         }
     }
 }

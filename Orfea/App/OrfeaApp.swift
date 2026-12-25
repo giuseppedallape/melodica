@@ -168,5 +168,6 @@ struct OrfeaApp: App {
             .task {
                 await app.start()
             }
+            .onChange(of: network.changes) { Task { await app.checkConnection() } }
     }
 }

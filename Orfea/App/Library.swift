@@ -36,6 +36,15 @@ final class Library {
         self.pins = SidebarPins(serverID: server.id, libraryID: server.libraryID)
     }
 
+    /// Takes over from the same library at an address that stopped answering.
+    func resume(from old: Library) {
+        old.home.stop()
+        favoriteOverrides = old.favoriteOverrides
+        playlists = old.playlists
+        playlistsLoaded = old.playlistsLoaded
+        playlistRevisions = old.playlistRevisions
+    }
+
     var connectionKind: LocalizedStringKey? {
         guard let connection else { return nil }
         return if connection.relay { "Relay" } else if connection.local { "Local" } else { "Remote" }

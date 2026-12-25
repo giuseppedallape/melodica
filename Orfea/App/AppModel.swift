@@ -36,6 +36,7 @@ final class AppModel {
     @ObservationIgnored private var servers: [PlexResource] = []
     @ObservationIgnored private var signInTask: Task<Void, Never>?
     @ObservationIgnored private var isStarting = false
+    @ObservationIgnored private var isCheckingConnection = false
     /// Receives the account whenever it's ready or gone, for the Apple Watch.
     @ObservationIgnored var watchLink: WatchLink?
     @ObservationIgnored private let webAuth = WebAuthSession()
@@ -149,8 +150,12 @@ final class AppModel {
               let saved = try? JSONDecoder().decode(SavedSession.self, from: Data(json.utf8))
         else { return false }
         var connection = saved.connection
-        if await !PlexConnectionResolver.isReachable(connection, resource: saved.resource, client: clientInfo) {
-            // Another network: the server's other known addresses, still without plex.tv.
+        var isUsable = false
+        if !connection.relay {
+            isUsable = await PlexConnectionResolver.isReachable(connection, resource: saved.resource, client: clientInfo)
+        }
+        if !isUsable {
+            // Another network (or the slow relay last time): the server's other known addresses, still without plex.tv.
             guard let other = try? await PlexConnectionResolver.resolve(saved.resource, client: clientInfo, timeout: 3)
             else { return false }
             connection = other
@@ -160,6 +165,37 @@ final class AppModel {
         open(Library(server: PlexMusicServer(client: server, section: saved.section), connection: connection), resource: saved.resource, token: token)
         Task { await refreshAccount(token: token) }
         return true
+    }
+
+    /// The network changed or the server stopped answering: if its address no longer works
+    /// (home to away, a VPN, a new IP) the library goes on at one that does. The pages and
+    /// the music stay where they are.
+    func checkConnection() async {
+        guard !isCheckingConnection, let library, let connection = library.connection,
+              let plex = library.server as? PlexMusicServer, let token = accountToken,
+              let json = keychain.string(for: Keys.lastSession),
+              let saved = try? JSONDecoder().decode(SavedSession.self, from: Data(json.utf8)),
+              saved.resource.clientIdentifier == plex.id
+        else { return }
+        isCheckingConnection = true
+        defer { isCheckingConnection = false }
+
+        // Plex's relay works but is slow: from there, a direct address is always worth a look.
+        if !connection.relay,
+           await PlexConnectionResolver.isReachable(connection, resource: saved.resource, client: clientInfo) { return }
+        var resource = saved.resource
+        var found = try? await PlexConnectionResolver.resolve(resource, client: clientInfo)
+        if found == nil, let current = try? await plexTV.servers(token: token).first(where: { $0.clientIdentifier == plex.id }) {
+            resource = current
+            found = try? await PlexConnectionResolver.resolve(resource, client: clientInfo)
+        }
+        // The same one answering again, or another server opened meanwhile: nothing to do.
+        guard let found, found != connection, self.library === library,
+              let server = try? PlexServerClient(resource: resource, connection: found, accountToken: token, client: clientInfo)
+        else { return }
+        let moved = Library(server: PlexMusicServer(client: server, section: plex.section), connection: found)
+        moved.resume(from: library)
+        open(moved, resource: resource, token: token)
     }
 
     /// Servers and profile from plex.tv, without touching what's open.
