@@ -1,10 +1,10 @@
 import Foundation
 
-/// A track's loudness analysis from Plex, and the gain that brings it to a common level.
+/// A track's loudness, and the gain that brings it to a common level.
 public struct TrackLoudness: Sendable, Equatable {
     /// Integrated loudness of the track, LUFS.
     public var loudness: Double
-    /// Plex's track and album gains (dB), relative to its own reference level.
+    /// Track and album gains (dB), relative to the same reference level.
     public var gain: Double
     public var albumGain: Double?
     /// Sample peaks, linear (1 = full scale).
@@ -22,15 +22,22 @@ public struct TrackLoudness: Sendable, Equatable {
         self.albumPeak = albumPeak
     }
 
+    /// What a gain of 0 dB means to Plex, in LUFS: the median of a library's albums (it
+    /// measures them its own way, so they range from -19 to -22).
+    static let plexReference = -19.7
+
+    /// Plex's `gain` is the album's too, the same for all its songs: only `loudness` is the
+    /// song's own. The album's level is worked out from its gain.
     public init?(stream: PlexStream) {
-        guard let loudness = stream.loudness, let gain = stream.gain else { return nil }
-        self.init(loudness: loudness, gain: gain, albumGain: stream.albumGain, peak: stream.peak, albumPeak: stream.albumPeak)
+        guard let loudness = stream.loudness, stream.gain != nil else { return nil }
+        let album = stream.albumGain.map { Self.plexReference - $0 }
+        self.init(loudness: loudness, gain: 0, albumGain: album.map { loudness - $0 }, peak: stream.peak, albumPeak: stream.albumPeak)
     }
 
     /// The gain in dB that brings the track (or, in album mode, its whole album, keeping
     /// the album's own balance between tracks) to `target`, never past full scale.
     public func gainDB(albumMode: Bool, target: Double = TrackLoudness.target) -> Double {
-        // Plex's gains aim at its own reference; the track's loudness says where that is.
+        // The gains aim at a reference; the track's loudness says where that is.
         let shift = target - loudness - gain
         let useAlbum = albumMode && albumGain != nil
         var db = (useAlbum ? albumGain! : gain) + shift

@@ -131,13 +131,13 @@ struct NowPlayingView: View {
             let cache = WaveformCache.shared, next = player.nextTrack, mayStream = network?.isExpensive == false
             levels = cache.cached(track, library: library)
             if levels == nil {
-                let loaded = await cache.levels(for: track, next: next, library: library, player: player, mayStream: mayStream)
+                let loaded = await cache.levels(for: track, library: library, player: player, mayStream: mayStream)
                 guard !Task.isCancelled, track.ratingKey == player.current?.ratingKey else { return }
                 withAnimation { levels = loaded }
             }
             // The next one while this plays, so it's there from its first second.
             if let next, !Task.isCancelled {
-                _ = await cache.levels(for: next, next: track, library: library, player: player, mayStream: mayStream)
+                _ = await cache.levels(for: next, library: library, player: player, mayStream: mayStream)
             }
         }
         .onChange(of: panel) { _, _ in queueExpanded = false }

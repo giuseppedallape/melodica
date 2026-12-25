@@ -28,7 +28,8 @@ struct SongLevelsTests {
     }
 
     @Test func hearsHowLoudAndWhen() async throws {
-        let levels = try await SongLevels.listen(to: QuietInTheMiddle(), duration: 10, points: 10)
+        let heard = try await SongLevels.listen(to: QuietInTheMiddle(), duration: 10, points: 10)
+        let levels = heard.points
         #expect(levels.count == 10)
         // A sine is 3 dB below its peak; a tenth is 20 dB less.
         for (second, level) in levels.enumerated() {
@@ -41,7 +42,31 @@ struct SongLevelsTests {
             try await SongLevels.listen(to: QuietInTheMiddle(), duration: 20)
         }
         // A length rounded up isn't one.
-        let levels = try await SongLevels.listen(to: QuietInTheMiddle(), duration: 10.4, points: 100)
+        let levels = try await SongLevels.listen(to: QuietInTheMiddle(), duration: 10.4, points: 100).points
         #expect(levels.last! > -4)
+    }
+
+    /// What ffmpeg's ebur128 says of the same sound: a stereo sine at 1 kHz, full scale, is
+    /// 0 LUFS (-3 dB a channel, two of them), and the quiet part is left out.
+    @Test func measuresLoudnessAsTheStandardSays() async throws {
+        let heard = try await SongLevels.listen(to: QuietInTheMiddle(), duration: 10)
+        #expect(abs(try #require(heard.loudness) - 0) < 0.3)
+        #expect(abs(heard.peak - 1) < 0.001)
+    }
+
+    @Test func anAlbumKeepsItsBalance() throws {
+        let loud = SongLevels(points: [], loudness: -10, weight: 2000, peak: 0.9)
+        let soft = SongLevels(points: [], loudness: -14, weight: 2000, peak: 0.5)
+        let intro = SongLevels(points: [], loudness: -35, weight: 600, peak: 0.1)
+        let album = [intro, loud, soft]
+        // The intro is too quiet to count: the mean energy of -10 and -14.
+        let whole = 10 * log10((pow(10, -1) + pow(10, -1.4)) / 2)
+        for song in album {
+            #expect(abs(try #require(song.trackLoudness(in: album)).gainDB(albumMode: true) - (-16 - whole)) < 0.001)
+        }
+        #expect(abs(try #require(soft.trackLoudness()).gainDB(albumMode: true) - -2) < 0.001)
+        // Never past full scale.
+        #expect(try #require(intro.trackLoudness()).gainDB(albumMode: false) < 19.5)
+        #expect(SongLevels(points: [], loudness: nil, weight: 0, peak: 0).trackLoudness() == nil)
     }
 }

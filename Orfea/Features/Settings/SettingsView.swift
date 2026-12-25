@@ -121,7 +121,7 @@ struct SettingsView: View {
             } header: {
                 Text("Playback")
             } footer: {
-                Text("Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album.")
+                Text("Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album. Where the server has no analysis, Orfea measures the songs itself over Wi-Fi: the first time, they may play as they are.")
             }
 
             #if os(iOS)

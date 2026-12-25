@@ -78,8 +78,9 @@ final class PlayerModel {
         var rateLimit: Int?
     }
 
-    /// Normalization and crossfade, read from the settings by the app shell.
-    @ObservationIgnored var options: () -> (normalizesVolume: Bool, crossfade: TimeInterval) = { (false, 0) }
+    /// Normalization and crossfade, read from the settings by the app shell, and whether songs
+    /// may be streamed just to measure their volume.
+    @ObservationIgnored var options: () -> (normalizesVolume: Bool, crossfade: TimeInterval, mayMeasure: Bool) = { (false, 0, false) }
 
     /// The normalization gain applied to each queue entry, in dB (signal path view).
     private(set) var appliedGain: [UUID: Double] = [:]
@@ -476,10 +477,7 @@ final class PlayerModel {
         // Tracks of one album keep their transitions (gapless), whatever the setting.
         let sameAlbumAsPrevious = album != nil && previousTrack?.parentRatingKey == album
         let crossfade = options.crossfade > 0 && previousTrack != nil && !sameAlbumAsPrevious ? options.crossfade : 0
-        // Album mode when a neighbour in the queue is from the same album: the album
-        // keeps its own balance between tracks.
-        let neighbours = [index > 0 ? queue[index - 1] : nil, index + 1 < queue.count ? queue[index + 1] : nil]
-        let albumMode = album != nil && neighbours.contains { $0?.track.parentRatingKey == album }
+        let albumMode = playsInAlbum(index)
 
         var base = resolved.open
         if resolved.quality == .original {
@@ -505,7 +503,11 @@ final class PlayerModel {
         let track = entry.track
         let open: @Sendable () async throws -> any AudioTrackSource = { [weak self, base] in
             async let source = base()
-            guard let loudness = await server.loudness(for: track) else { return try await source }
+            let unlevelled = await self?.followsUnlevelled(sameAlbumAsPrevious ? previous : nil) ?? false
+            guard let loudness = await SongListener.shared.loudness(of: track, inAlbum: albumMode, followsUnlevelled: unlevelled, server: server) else {
+                await self?.recordGain(nil, for: id)
+                return try await source
+            }
             let db = loudness.gainDB(albumMode: albumMode)
             await self?.recordGain(db, for: id)
             return GainedSource(try await source, gain: Float(pow(10, db / 20)))
@@ -517,8 +519,30 @@ final class PlayerModel {
         convertedAnyway.insert(id)
     }
 
-    private func recordGain(_ db: Double, for id: UUID) {
+    private func recordGain(_ db: Double?, for id: UUID) {
         appliedGain[id] = db
+    }
+
+    private func followsUnlevelled(_ previous: UUID?) -> Bool {
+        previous.map { appliedGain[$0] == nil } ?? false
+    }
+
+    /// Whether a neighbour in the queue is from the same album: the album then keeps its own
+    /// balance between tracks.
+    private func playsInAlbum(_ index: Int) -> Bool {
+        guard let album = queue[index].track.parentRatingKey else { return false }
+        return (index > 0 && queue[index - 1].track.parentRatingKey == album)
+            || (index + 1 < queue.count && queue[index + 1].track.parentRatingKey == album)
+    }
+
+    /// Has the volume of the next song known before it starts, and this one's for next time.
+    private func prepareVolume() {
+        let options = options()
+        guard options.normalizesVolume, elapsed > 3, let server, let currentIndex else { return }
+        let next = autoNextID.flatMap { id in queue.firstIndex { $0.id == id } }
+        let songs = [next, currentIndex].compactMap(\.self)
+            .map { SongListener.Queued(track: queue[$0].track, inAlbum: playsInAlbum($0)) }
+        SongListener.shared.prepare(songs, server: server, player: self, mayStream: options.mayMeasure)
     }
 
     /// The engine moved to the next track by itself, without a gap.
@@ -647,6 +671,7 @@ final class PlayerModel {
         guard current != nil, isPlaying, !isBuffering else { return }
         elapsed = engine.currentTime
         measureOutput()
+        prepareVolume()
         if Date.now.timeIntervalSince(lastTimelineReport) > 10 {
             report(.playing)
         }

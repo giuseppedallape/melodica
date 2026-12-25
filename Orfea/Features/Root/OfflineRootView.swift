@@ -21,7 +21,7 @@ struct OfflineRootView: View {
         .playerChrome()
         .task {
             // Only downloaded files can play without a server.
-            player.options = { [settings] in (false, settings.crossfade) }
+            player.options = { [settings] in (false, settings.crossfade, false) }
             player.sourceResolver = { [downloads] track in
                 downloads.localFile(for: track).map { .init(open: AudioSources.file($0.url), quality: $0.quality, isLocal: true) }
             }

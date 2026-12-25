@@ -77,7 +77,7 @@ it feels like it was made by Apple, and it treats your files with respect.
 | Favourites | ✅ | ✅ | ✅ |
 | Star ratings | ✅ | — | ✅ |
 | Synced lyrics | ✅ | ✅ | ✅ |
-| Volume normalization | ✅ loudness analysis | ✅ if the server scans loudness | ✅ if the files have ReplayGain tags |
+| Volume normalization | ✅ loudness analysis | ✅ the server's, or measured on the device | ✅ ReplayGain, or measured on the device |
 | Singles, EPs and live albums apart | ✅ | — | ✅ if the server tells |
 | Waveform seek bar | ✅ loudness analysis | ✅ worked out on the device | ✅ worked out on the device |
 | Listening history and stats | ✅ | ✅ kept on the device | ✅ kept on the device |
@@ -92,7 +92,7 @@ apart for each server.
 
 - **Its own audio engine**, built on `AVAudioEngine`, with a native FLAC reader and decoder that streams over HTTP ranges. ALAC, WAV, AIFF, MP3, AAC and Opus play as they are too, decoded by the system. What it can't read (WavPack, WMA, surround files…) the server converts: to FLAC if the file is lossless, or else to MP3.
 - **Gapless playback** and **crossfade**, with exact seeking in streams and downloaded files alike.
-- **Volume normalization** from the server's loudness data (Plex or Jellyfin analysis, ReplayGain).
+- **Volume normalization** from the server's loudness data (Plex or Jellyfin analysis, ReplayGain). Where there's none, Orfea measures the songs itself (ITU-R BS.1770) over Wi-Fi while others play, and remembers it. The songs of an album played together all get the same gain, so it keeps its balance.
 - **Equalizer**: ten bands to drag over the music's live spectrum, twenty profiles to start from and your own to save. It's a tap away in the player and in the player bar (or hidden, from Settings), it lowers the level by just what a boost needs so nothing clips, and off it leaves every sample alone.
 - **Devices**: Orfea remembers whatever you listen on, headphones, speakers, screens and the device itself, each with its own equalizer profile, name and icon. Change output and the sound follows: silently, with a brief notice, or asking first. The same headphones over Bluetooth and on the cable can be combined into one.
 - **Adapt to Audio Output** (off by default): with Original quality, the server sends FLAC at the highest rate the output can use, 48 kHz over Bluetooth, AirPlay, HDMI, in the car or on the iPhone's own speakers. A cable or a USB device gets what it turns out to support, the Mac what its output is set to. The player then says **Optimized**, and the Signal Path why. Files at 48 kHz or less, and downloads, play as they are.
@@ -231,7 +231,7 @@ Xcode then lists every string left to translate.
 - [x] Lossless streaming fitted to the audio output, on every server
 - [x] Playlists made and edited in the app
 - [x] iPhone player in landscape, and a Library page in three layouts
-- [x] Waveform seek bar on every server
+- [x] Waveform seek bar and volume normalization on every server
 - [x] Personalization: themes, player looks, a Home made of components, library layouts
 - [x] Widgets, Control Center controls, App Intents, playing by name with Siri
 - [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept apart per server

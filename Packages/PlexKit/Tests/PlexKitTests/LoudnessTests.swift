@@ -30,7 +30,19 @@ import Testing
         let json = """
         {"id":1,"streamType":2,"codec":"flac","albumGain":"-6.68","albumPeak":"0.964954","gain":"-6.68","loudness":"-14.62","peak":"0.799576","samplingRate":96000}
         """
-        let stream = try JSONDecoder().decode(PlexStream.self, from: Data(json.utf8))
-        #expect(TrackLoudness(stream: stream) == time)
+        let loudness = try #require(TrackLoudness(stream: JSONDecoder().decode(PlexStream.self, from: Data(json.utf8))))
+        #expect(abs(loudness.gainDB(albumMode: false) - (-16 + 14.62)) < 0.001)
+        #expect(loudness.peak == 0.799576 && loudness.albumPeak == 0.964954)
+    }
+
+    /// Two songs of one album as Plex tells them: the same gain, their own loudness.
+    @Test func plexAlbumsKeepTheirBalance() throws {
+        let gains = try [-13.0, -18.4].map { loudness in
+            let json = #"{"id":1,"streamType":2,"albumGain":"-5.00","albumPeak":"0.98","gain":"-5.00","loudness":"\#(loudness)","peak":"0.9"}"#
+            let stream = try JSONDecoder().decode(PlexStream.self, from: Data(json.utf8))
+            return try #require(TrackLoudness(stream: stream)).gainDB(albumMode: true)
+        }
+        #expect(abs(gains[0] - gains[1]) < 0.001)
+        #expect(abs(gains[0] - (-16 + 19.7 - 5)) < 0.001)
     }
 }

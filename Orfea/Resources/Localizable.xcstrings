@@ -9830,88 +9830,6 @@
         }
       }
     },
-    "Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalizza volume porta tutti i brani allo stesso volume percepito, usando l'analisi del server; i brani dello stesso album mantengono i loro rapporti. Il crossfade fonde un brano nel successivo, ma mai due brani dello stesso album."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalizar volumen lleva todas las canciones al mismo volumen percibido, según el análisis de tu servidor; las canciones de un mismo álbum mantienen su equilibrio. El crossfade mezcla una canción con la siguiente, pero nunca dos canciones del mismo álbum."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normaliser le volume amène tous les titres au même niveau sonore, d’après l’analyse de votre serveur ; les titres d’un même album gardent leurs proportions. Le fondu enchaîné mêle un titre au suivant, mais jamais deux titres du même album."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lautstärke normalisieren bringt alle Titel auf dieselbe Lautheit, anhand der Analyse deines Servers; Titel desselben Albums behalten ihr Verhältnis zueinander. Überblenden mischt einen Titel in den nächsten, aber nie zwei Titel desselben Albums."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalizar volume leva todas as músicas ao mesmo volume percebido, usando a análise do seu servidor; as músicas do mesmo álbum mantêm o equilíbrio. O crossfade mistura uma música na seguinte, mas nunca duas músicas do mesmo álbum."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Volume normaliseren brengt alle nummers op dezelfde luidheid, op basis van de analyse van je server; nummers van hetzelfde album behouden hun onderlinge verhouding. Crossfade laat nummers in elkaar overlopen, maar nooit twee nummers van hetzelfde album."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "「音量を標準化」は、サーバの解析結果をもとにすべての曲を同じ音量感にそろえます。同じアルバムの曲は互いのバランスを保ちます。クロスフェードは曲同士を重ねてつなぎますが、同じアルバムの2曲には適用しません。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“标准化音量”会根据服务器的分析，将所有歌曲调整到相同的响度；同一专辑的歌曲保持彼此的平衡。淡入淡出会让歌曲相互衔接，但绝不会用于同一专辑的两首歌曲之间。"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalizuj głośność wyrównuje głośność wszystkich utworów na podstawie analizy serwera; utwory z tego samego albumu zachowują wzajemne proporcje. Crossfade płynnie łączy utwory, ale nigdy dwóch utworów z tego samego albumu."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "«Нормализовать громкость» приводит все песни к одному уровню громкости по анализу вашего сервера; песни одного альбома сохраняют баланс между собой. Кроссфейд смешивает песни друг с другом, но никогда две песни одного альбома."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "“볼륨 노멀라이즈”는 서버의 분석을 바탕으로 모든 노래를 같은 음량으로 맞추며, 같은 앨범의 노래는 서로의 균형을 유지합니다. 크로스페이드는 노래를 서로 이어 주지만, 같은 앨범의 두 노래에는 적용하지 않습니다."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Normalisera volymen jämnar ut alla låtar till samma ljudstyrka med hjälp av serverns analys; låtar från samma album behåller sin inbördes balans. Övertoning blandar låtar i varandra, men aldrig två låtar från samma album."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ses Düzeyini Normalleştir, sunucunuzun analizini kullanarak tüm şarkıları aynı yüksekliğe getirir; aynı albümdeki şarkılar kendi aralarındaki dengeyi korur. Çapraz geçiş şarkıları birbirine karıştırır, ancak aynı albümdeki iki şarkıyı asla."
-          }
-        }
-      }
-    },
     "Not found." : {
       "localizations" : {
         "it" : {
@@ -55125,6 +55043,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dalga biçimi, Plex sunucunuzun ses yüksekliği analizinden gelir. Jellyfin ve Navidrome’da olduğu gibi analiz yoksa Orfea şarkıyı bir kez dinleyerek kendisi çıkarır: Wi-Fi üzerinden, birkaç MB ile. Hazır olana kadar çubuğu görürsünüz."
+          }
+        }
+      }
+    },
+    "Normalize Volume brings every song to the same loudness, using your server's analysis; songs of the same album keep their balance. Crossfade blends songs into each other, but never two songs of the same album. Where the server has no analysis, Orfea measures the songs itself over Wi-Fi: the first time, they may play as they are." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normalizza volume porta tutti i brani allo stesso volume percepito, usando l'analisi del server; i brani dello stesso album mantengono i loro rapporti. Il crossfade fonde un brano nel successivo, ma mai due brani dello stesso album. Se il server non ha un'analisi, Orfea misura i brani da sé in Wi-Fi: la prima volta potrebbero suonare così come sono."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normalizar volumen lleva todas las canciones al mismo volumen percibido, según el análisis de tu servidor; las canciones de un mismo álbum mantienen su equilibrio. El crossfade mezcla una canción con la siguiente, pero nunca dos canciones del mismo álbum. Si el servidor no tiene análisis, Orfea mide las canciones por su cuenta por Wi-Fi: la primera vez pueden sonar tal como son."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normaliser le volume amène tous les titres au même niveau sonore, d’après l’analyse de votre serveur ; les titres d’un même album gardent leurs proportions. Le fondu enchaîné mêle un titre au suivant, mais jamais deux titres du même album. Si le serveur n’a pas d’analyse, Orfea mesure lui-même les titres en Wi-Fi : la première fois, ils peuvent être lus tels quels."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lautstärke normalisieren bringt alle Titel auf dieselbe Lautheit, anhand der Analyse deines Servers; Titel desselben Albums behalten ihr Verhältnis zueinander. Überblenden mischt einen Titel in den nächsten, aber nie zwei Titel desselben Albums. Hat der Server keine Analyse, misst Orfea die Titel selbst über WLAN: Beim ersten Mal werden sie eventuell unverändert gespielt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normalizar volume leva todas as músicas ao mesmo volume percebido, usando a análise do seu servidor; as músicas do mesmo álbum mantêm o equilíbrio. O crossfade mistura uma música na seguinte, mas nunca duas músicas do mesmo álbum. Se o servidor não tiver análise, o Orfea mede as músicas por conta própria no Wi-Fi: na primeira vez, elas podem tocar como são."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume normaliseren brengt alle nummers op dezelfde luidheid, op basis van de analyse van je server; nummers van hetzelfde album behouden hun onderlinge verhouding. Crossfade laat nummers in elkaar overlopen, maar nooit twee nummers van hetzelfde album. Heeft de server geen analyse, dan meet Orfea de nummers zelf via wifi: de eerste keer klinken ze mogelijk zoals ze zijn."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「音量を標準化」は、サーバの解析結果をもとにすべての曲を同じ音量感にそろえます。同じアルバムの曲は互いのバランスを保ちます。クロスフェードは曲同士を重ねてつなぎますが、同じアルバムの2曲には適用しません。サーバに解析結果がない場合は、OrfeaがWi-Fi接続時に自分で曲を測定します。初回はそのままの音量で再生されることがあります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“标准化音量”会根据服务器的分析，将所有歌曲调整到相同的响度；同一专辑的歌曲保持彼此的平衡。淡入淡出会让歌曲相互衔接，但绝不会用于同一专辑的两首歌曲之间。如果服务器没有分析结果，Orfea 会通过 Wi-Fi 自行测量歌曲：首次播放时可能保持原始音量。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normalizuj głośność wyrównuje głośność wszystkich utworów na podstawie analizy serwera; utwory z tego samego albumu zachowują wzajemne proporcje. Crossfade płynnie łączy utwory, ale nigdy dwóch utworów z tego samego albumu. Gdy serwer nie ma analizy, Orfea sama mierzy utwory przez Wi-Fi: za pierwszym razem mogą brzmieć bez zmian."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«Нормализовать громкость» приводит все песни к одному уровню громкости по анализу вашего сервера; песни одного альбома сохраняют баланс между собой. Кроссфейд смешивает песни друг с другом, но никогда две песни одного альбома. Если на сервере нет анализа, Orfea сама измеряет песни по Wi-Fi: в первый раз они могут звучать без изменений."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“볼륨 노멀라이즈”는 서버의 분석을 바탕으로 모든 노래를 같은 음량으로 맞추며, 같은 앨범의 노래는 서로의 균형을 유지합니다. 크로스페이드는 노래를 서로 이어 주지만, 같은 앨범의 두 노래에는 적용하지 않습니다. 서버에 분석이 없으면 Orfea가 Wi-Fi에서 직접 노래를 측정합니다. 처음에는 원래 음량으로 재생될 수 있습니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Normalisera volymen jämnar ut alla låtar till samma ljudstyrka med hjälp av serverns analys; låtar från samma album behåller sin inbördes balans. Övertoning blandar låtar i varandra, men aldrig två låtar från samma album. Saknar servern analys mäter Orfea låtarna själv via Wi-Fi: första gången kan de spelas som de är."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses Düzeyini Normalleştir, sunucunuzun analizini kullanarak tüm şarkıları aynı yüksekliğe getirir; aynı albümdeki şarkılar kendi aralarındaki dengeyi korur. Çapraz geçiş şarkıları birbirine karıştırır, ancak aynı albümdeki iki şarkıyı asla. Sunucuda analiz yoksa Orfea şarkıları Wi-Fi üzerinden kendisi ölçer: ilk seferde oldukları gibi çalabilirler."
           }
         }
       }

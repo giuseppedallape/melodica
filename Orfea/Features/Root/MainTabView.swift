@@ -315,7 +315,7 @@ enum PlaybackWiring {
             let limit = settings.adaptsToOutput && quality == .original ? player?.outputRateLimit(on: settings.outputDevices.current?.kind) : nil
             return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality, rateLimit: limit)
         }
-        player.options = { [settings] in (settings.normalizesVolume, settings.crossfade) }
+        player.options = { [settings, network] in (settings.normalizesVolume, settings.crossfade, !network.isExpensive && network.isConnected) }
         await player.restoreQueue(for: library.server.id)
     }
 }
