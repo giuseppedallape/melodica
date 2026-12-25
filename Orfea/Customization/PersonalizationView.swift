@@ -185,7 +185,7 @@ struct PlayerLookSettings: View {
                 } header: {
                     Text("Playback")
                 } footer: {
-                    Text("The waveform is drawn from your Plex server's loudness analysis; songs it hasn't analysed yet show the bar.")
+                    Text("The waveform comes from your Plex server's loudness analysis. Where there's none, as on Jellyfin and Navidrome, Orfea works it out by listening to the song once: over Wi-Fi, it takes a few MB. Until it's ready you see the bar.")
                 }
 
                 Section {

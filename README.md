@@ -79,7 +79,7 @@ it feels like it was made by Apple, and it treats your files with respect.
 | Synced lyrics | ✅ | ✅ | ✅ |
 | Volume normalization | ✅ loudness analysis | ✅ if the server scans loudness | ✅ if the files have ReplayGain tags |
 | Singles, EPs and live albums apart | ✅ | — | ✅ if the server tells |
-| Waveform seek bar | ✅ | — | — |
+| Waveform seek bar | ✅ loudness analysis | ✅ worked out on the device | ✅ worked out on the device |
 | Listening history and stats | ✅ | ✅ kept on the device | ✅ kept on the device |
 | Plays reported to the server | ✅ | ✅ | ✅ scrobbles |
 | Apple Watch | ✅ | ✅ | ✅ |
@@ -110,7 +110,7 @@ apart for each server.
 - A player with Apple Music's proportions that **zooms out of the mini player**. Pull it down by the cover to close it.
 - **Landscape on iPhone**, if you want it: only the player turns, the rest of the app stays upright.
 - **Synced lyrics** that follow the song and scroll on their own, with **on-device translation** through Apple's Translation framework. Lyrics are saved once loaded, so they're there next time even offline. Artist bios can be translated too.
-- A **waveform seek bar** drawn from the track's real loudness, and live **visualizers**.
+- A **waveform seek bar** drawn from the track's real loudness, on iPhone and iPad, and live **visualizers**. Where the server has no analysis, Orfea listens to the song once over Wi-Fi, in a few seconds, and remembers it.
 - **Up Next** with drag to reorder, shuffle and repeat. Tap the title or the artist to go to the album or the artist.
 
 ### 🏠 Home and library
@@ -231,6 +231,7 @@ Xcode then lists every string left to translate.
 - [x] Lossless streaming fitted to the audio output, on every server
 - [x] Playlists made and edited in the app
 - [x] iPhone player in landscape, and a Library page in three layouts
+- [x] Waveform seek bar on every server
 - [x] Personalization: themes, player looks, a Home made of components, library layouts
 - [x] Widgets, Control Center controls, App Intents, playing by name with Siri
 - [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept apart per server

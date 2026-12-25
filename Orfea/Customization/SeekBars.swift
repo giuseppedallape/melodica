@@ -134,7 +134,8 @@ private func relativeDrag(width: CGFloat, value: Double, dragValue: Binding<Doub
 
 // MARK: Levels
 
-/// Each song's waveform from the server's loudness analysis, fetched once.
+/// Each song's waveform: from the server's loudness analysis, or else from listening to the
+/// song, once, and keeping what was heard on disk.
 @MainActor
 final class WaveformCache {
     static let shared = WaveformCache()
@@ -142,12 +143,17 @@ final class WaveformCache {
     private var levels: [String: [Float]] = [:]
     /// Songs the server hasn't analysed: not asked again this session.
     private var unavailable: Set<String> = []
+    private var listening: [String: Task<[Float]?, Never>] = [:]
 
-    func cached(_ track: PlexMetadata) -> [Float]? { levels[track.ratingKey] }
+    private func key(_ track: PlexMetadata, _ library: Library?) -> String {
+        "\(library?.server.id ?? "offline")-\(track.ratingKey)"
+    }
+
+    func cached(_ track: PlexMetadata, library: Library?) -> [Float]? { levels[key(track, library)] }
 
     /// 0…1 per point, or nil when the server has no analysis for this song.
     func levels(for track: PlexMetadata, library: Library?) async -> [Float]? {
-        let key = track.ratingKey
+        let key = key(track, library)
         if let known = levels[key] { return known }
         guard let library, !unavailable.contains(key) else { return nil }
         guard let decibels = await library.server.waveform(for: track, samples: 160) else {
@@ -159,16 +165,87 @@ final class WaveformCache {
         return normalized
     }
 
+    /// The same, listening to the song when the server has nothing: its download, or a light
+    /// conversion (a few MB), which `mayStream` allows. Listening to any song but this one
+    /// and `next` stops.
+    func levels(for track: PlexMetadata, next: PlexMetadata?, library: Library?, player: PlayerModel, mayStream: Bool) async -> [Float]? {
+        let key = key(track, library)
+        let wanted = [key, next.map { self.key($0, library) }]
+        for (other, task) in listening where !wanted.contains(other) {
+            task.cancel()
+            listening[other] = nil
+        }
+
+        if let known = levels[key] { return known }
+        if let task = listening[key] { return await task.value }
+        let task = Task { () -> [Float]? in
+            if let kept = await LevelsStore.read(key, duration: track.duration) { return kept }
+            if let told = await levels(for: track, library: library) { return told }
+            // Songs skipped one after the other aren't worth asking for.
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled, let duration = track.durationSeconds, duration > 0 else { return nil }
+            for open in openers(for: track, player: player, library: library, mayStream: mayStream) {
+                guard let heard = try? await SongLevels.listen(to: try await open(), duration: duration) else {
+                    // Dropped, or cut short: on to the next.
+                    if Task.isCancelled { return nil }
+                    continue
+                }
+                let normalized = Self.normalize(heard, range: 14)
+                await LevelsStore.write(normalized, key, duration: track.duration)
+                return normalized
+            }
+            return nil
+        }
+        listening[key] = task
+        let result = await task.value
+        if listening[key] == task { listening[key] = nil }
+        if let result { levels[key] = result }
+        return result
+    }
+
+    private func openers(for track: PlexMetadata, player: PlayerModel, library: Library?, mayStream: Bool)
+        -> [@Sendable () async throws -> any AudioTrackSource] {
+        if let local = player.sourceResolver?(track), local.isLocal { return [local.open] }
+        guard mayStream, let server = library?.server else { return [] }
+        let light = server.audioSource(for: track, quality: .low, localFile: nil)
+        return [light, light]
+    }
+
     /// dB to 0.1…1 between the song's quiet and loud ends (its 5th and 98th
     /// percentiles), so even a song mastered loud throughout shows its shape.
-    static func normalize(_ decibels: [Double]) -> [Float] {
+    ///
+    /// `range`: the most dB between the two, so silence at the ends doesn't flatten the rest.
+    static func normalize(_ decibels: [Double], range: Double = .infinity) -> [Float] {
         let sorted = decibels.sorted()
         func percentile(_ p: Double) -> Double { sorted[min(Int(Double(sorted.count - 1) * p), sorted.count - 1)] }
         let high = percentile(0.98)
-        let low = min(percentile(0.05), high - 6)
+        let low = min(max(percentile(0.05), high - range), high - 6)
         return decibels.map { value in
             let linear = min(max((value - low) / (high - low), 0), 1)
             return Float(0.1 + 0.9 * pow(linear, 1.3))
         }
+    }
+}
+
+/// Waveforms worked out on this device, on disk (about 1 KB a song).
+private nonisolated enum LevelsStore {
+    /// The length tells a song from another that got its key when the library was rebuilt.
+    private static func file(_ key: String, _ duration: Int?) -> URL {
+        let name = "\(key)-\(duration ?? 0)".map { $0.isLetter || $0.isNumber || $0 == "-" ? String($0) : "_" }.joined()
+        return URL.cachesDirectory.appending(path: "Levels", directoryHint: .isDirectory).appending(path: name + ".json")
+    }
+
+    @concurrent
+    static func read(_ key: String, duration: Int?) async -> [Float]? {
+        guard let data = try? Data(contentsOf: file(key, duration)),
+              let levels = try? JSONDecoder().decode([Float].self, from: data), !levels.isEmpty else { return nil }
+        return levels
+    }
+
+    @concurrent
+    static func write(_ levels: [Float], _ key: String, duration: Int?) async {
+        let file = file(key, duration)
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(levels.map { ($0 * 100).rounded() / 100 }).write(to: file, options: .atomic)
     }
 }

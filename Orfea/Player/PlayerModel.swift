@@ -340,6 +340,11 @@ final class PlayerModel {
 
     // MARK: Engine
 
+    /// The song that follows by itself.
+    var nextTrack: PlexMetadata? {
+        autoNextID.flatMap { id in queue.first { $0.id == id }?.track }
+    }
+
     /// What plays after the current entry when it ends, honoring repeat.
     private var autoNextID: UUID? {
         guard let currentIndex else { return nil }

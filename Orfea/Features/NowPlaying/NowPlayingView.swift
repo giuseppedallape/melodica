@@ -16,6 +16,7 @@ struct NowPlayingView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(PageRouter.self) private var router: PageRouter?
     @Environment(AppSettings.self) private var settings
+    @Environment(NetworkMonitor.self) private var network: NetworkMonitor?
 
     private enum Panel: String {
         case artwork, lyrics, queue
@@ -124,13 +125,19 @@ struct NowPlayingView: View {
             if let track = player.current { _ = await library?.lyrics(for: track) }
         }
         // The waveform, when that's the seek bar's style.
-        .task(id: WaveformRequest(track: player.current?.ratingKey, wanted: look.seekBar == .waveform)) {
+        .task(id: WaveformRequest(track: player.current?.ratingKey, next: player.nextTrack?.ratingKey,
+                                  wanted: look.seekBar == .waveform, mayStream: network?.isExpensive == false)) {
             guard look.seekBar == .waveform, let track = player.current else { return }
-            levels = WaveformCache.shared.cached(track)
+            let cache = WaveformCache.shared, next = player.nextTrack, mayStream = network?.isExpensive == false
+            levels = cache.cached(track, library: library)
             if levels == nil {
-                let loaded = await WaveformCache.shared.levels(for: track, library: library)
-                guard track.ratingKey == player.current?.ratingKey else { return }
-                levels = loaded
+                let loaded = await cache.levels(for: track, next: next, library: library, player: player, mayStream: mayStream)
+                guard !Task.isCancelled, track.ratingKey == player.current?.ratingKey else { return }
+                withAnimation { levels = loaded }
+            }
+            // The next one while this plays, so it's there from its first second.
+            if let next, !Task.isCancelled {
+                _ = await cache.levels(for: next, next: track, library: library, player: player, mayStream: mayStream)
             }
         }
         .onChange(of: panel) { _, _ in queueExpanded = false }
@@ -825,5 +832,7 @@ private extension View {
 /// Reloads the waveform when the song changes or the style is switched on.
 private struct WaveformRequest: Equatable {
     let track: String?
+    let next: String?
     let wanted: Bool
+    let mayStream: Bool
 }

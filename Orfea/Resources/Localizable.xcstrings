@@ -26476,88 +26476,6 @@
         }
       }
     },
-    "The waveform is drawn from your Plex server's loudness analysis; songs it hasn't analysed yet show the bar." : {
-      "localizations" : {
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La forma d'onda viene dall'analisi del volume fatta dal tuo server Plex; i brani non ancora analizzati mostrano la barra."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La forma de onda se dibuja con el análisis de volumen de tu servidor Plex; las canciones aún sin analizar muestran la barra."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La forme d’onde est tracée d’après l’analyse du volume de votre serveur Plex ; les titres pas encore analysés affichent la barre."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Wellenform wird aus der Lautheitsanalyse deines Plex-Servers gezeichnet; noch nicht analysierte Titel zeigen den Balken."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A forma de onda é desenhada a partir da análise de volume do seu servidor Plex; as músicas ainda não analisadas mostram a barra."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "De golfvorm wordt getekend op basis van de luidheidsanalyse van je Plex-server; nummers die nog niet zijn geanalyseerd tonen de balk."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "波形はPlexサーバの音量解析から描画されます。まだ解析されていない曲にはバーが表示されます。"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "波形根据你的 Plex 服务器的响度分析绘制；尚未分析的歌曲会显示进度条。"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Przebieg fali jest rysowany na podstawie analizy głośności serwera Plex; utwory jeszcze nieprzeanalizowane pokazują pasek."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Форма волны строится по анализу громкости вашего сервера Plex; песни, которые ещё не проанализированы, показывают полосу."
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "파형은 Plex 서버의 음량 분석으로 그려지며, 아직 분석되지 않은 노래는 막대로 표시됩니다."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vågformen ritas utifrån din Plex-servers ljudstyrkeanalys; låtar som ännu inte analyserats visar stapeln."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dalga biçimi, Plex sunucunuzun ses yüksekliği analizinden çizilir; henüz analiz edilmemiş şarkılarda çubuk görünür."
-          }
-        }
-      }
-    },
     "Visualizers listen to what Orfea plays, after the volume, and only while the player is on screen." : {
       "localizations" : {
         "it" : {
@@ -55125,6 +55043,88 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sunucunuz şarkıyı kayıpsız olarak, bu çıkışın yararlanabileceği en yüksek örnekleme hızında gönderir. Dosyanın geri kalanı boşa harcanan veri olurdu."
+          }
+        }
+      }
+    },
+    "The waveform comes from your Plex server's loudness analysis. Where there's none, as on Jellyfin and Navidrome, Orfea works it out by listening to the song once: over Wi-Fi, it takes a few MB. Until it's ready you see the bar." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forma d’onda viene dall’analisi del volume del tuo server Plex. Dove manca, come su Jellyfin e Navidrome, la calcola Orfea ascoltando il brano una volta: in Wi-Fi, con pochi MB. Finché non è pronta vedi la barra."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forma de onda viene del análisis de volumen de tu servidor Plex. Donde no lo hay, como en Jellyfin y Navidrome, Orfea la calcula escuchando la canción una vez: por Wi-Fi, con unos pocos MB. Hasta que esté lista verás la barra."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La forme d’onde vient de l’analyse du volume de votre serveur Plex. Là où il n’y en a pas, comme sur Jellyfin et Navidrome, Orfea la calcule en écoutant le morceau une fois : en Wi-Fi, avec quelques Mo. En attendant, la barre s’affiche."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Wellenform stammt aus der Lautheitsanalyse deines Plex-Servers. Wo es keine gibt, wie bei Jellyfin und Navidrome, berechnet Orfea sie, indem es den Titel einmal anhört: über WLAN, mit wenigen MB. Bis dahin siehst du den Balken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A forma de onda vem da análise de volume do seu servidor Plex. Onde não há, como no Jellyfin e no Navidrome, o Orfea a calcula ouvindo a música uma vez: por Wi-Fi, com poucos MB. Até ficar pronta, você vê a barra."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De golfvorm komt uit de luidheidsanalyse van je Plex-server. Waar die ontbreekt, zoals bij Jellyfin en Navidrome, berekent Orfea hem door het nummer één keer te beluisteren: via wifi, met een paar MB. Tot die klaar is, zie je de balk."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "波形はPlexサーバの音量解析から描画されます。JellyfinやNavidromeのように解析がない場合は、Orfeaが曲を一度聴いて作成します（Wi-Fi接続時、数MB）。準備ができるまではバーが表示されます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "波形来自你的 Plex 服务器的响度分析。如果没有分析（例如 Jellyfin 和 Navidrome），Orfea 会将歌曲听一遍来生成波形：通过 Wi-Fi，只需几 MB。准备好之前会显示进度条。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przebieg fali pochodzi z analizy głośności serwera Plex. Gdy jej brakuje, jak w Jellyfin i Navidrome, Orfea wyznacza go, odsłuchując utwór raz: przez Wi-Fi, zużywając kilka MB. Do tego czasu widać pasek."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Форма волны берётся из анализа громкости вашего сервера Plex. Если его нет, как в Jellyfin и Navidrome, Orfea строит её сама, один раз прослушав песню: по Wi-Fi, это несколько МБ. Пока она не готова, показывается полоса."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "파형은 Plex 서버의 음량 분석에서 가져옵니다. Jellyfin이나 Navidrome처럼 분석이 없는 경우 Orfea가 노래를 한 번 들어 직접 만듭니다. Wi-Fi에서 몇 MB만 사용하며, 준비될 때까지는 막대가 표시됩니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vågformen kommer från din Plex-servers ljudstyrkeanalys. Där den saknas, som på Jellyfin och Navidrome, tar Orfea fram den genom att lyssna på låten en gång: via Wi-Fi, med några få MB. Tills den är klar ser du stapeln."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dalga biçimi, Plex sunucunuzun ses yüksekliği analizinden gelir. Jellyfin ve Navidrome’da olduğu gibi analiz yoksa Orfea şarkıyı bir kez dinleyerek kendisi çıkarır: Wi-Fi üzerinden, birkaç MB ile. Hazır olana kadar çubuğu görürsünüz."
           }
         }
       }
