@@ -20,6 +20,15 @@ final class MacWindowModel {
     var destination: MacDestination? = .home
     var searchText = ""
     var isSearchFocused = false
+    @ObservationIgnored private var recentSearches: (serverID: String, searches: RecentSearches)?
+
+    /// The searches made on a server, for the field and the results alike.
+    func recents(of serverID: String) -> RecentSearches {
+        if let recentSearches, recentSearches.serverID == serverID { return recentSearches.searches }
+        let searches = RecentSearches(serverID: serverID)
+        recentSearches = (serverID, searches)
+        return searches
+    }
 
     /// Where the page is, beside the sidebar: the player and the side panel float over it.
     /// In the window's coordinates.
@@ -165,6 +174,18 @@ struct MacRootView: View {
                 .navigationSplitViewColumnWidth(min: 540, ideal: 900)
         }
         .searchable(text: $window.searchText, isPresented: $window.isSearchFocused, placement: .sidebar, prompt: "Search")
+        .searchSuggestions {
+            let recents = window.recents(of: library.server.id)
+            if !window.isSearching, !recents.items.isEmpty {
+                Section("Recent Searches") {
+                    ForEach(recents.items, id: \.self) { text in
+                        Label(text, systemImage: "clock.arrow.circlepath").searchCompletion(text)
+                    }
+                }
+                Button("Clear Recent Searches", role: .destructive) { recents.clear() }
+            }
+        }
+        .onSubmit(of: .search) { window.recents(of: library.server.id).add(window.searchText) }
         // Behind another window the system would also paint a strip there, cutting the
         // page's colour.
         .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -223,7 +244,7 @@ struct MacRootView: View {
     @ViewBuilder
     private var detail: some View {
         if window.isSearching {
-            PlexStack { MacSearchResults(query: window.searchText) }
+            PlexStack { MacSearchResults(query: window.searchText, recents: window.recents(of: library.server.id)) }
         } else {
             switch window.destination ?? .home {
             case .home: PlexStack { HomeView() }.id(MacDestination.home)
@@ -274,16 +295,55 @@ struct MacRootView: View {
 /// The search field at the top of the iPad's sidebar, where the Mac's split view puts it.
 private struct SidebarSearchField: View {
     @Environment(MacWindowModel.self) private var window
+    @Environment(Library.self) private var library
     @FocusState private var isFocused: Bool
 
     var body: some View {
+        let recents = window.recents(of: library.server.id)
+        VStack(spacing: 0) {
+            field(recents)
+            // Before a letter is typed, what was looked for last.
+            if isFocused, !window.isSearching, !recents.items.isEmpty { list(recents) }
+        }
+        .animation(.smooth(duration: 0.2), value: isFocused)
+    }
+
+    private func list(_ recents: RecentSearches) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Recent Searches")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Clear") { recents.clear() }
+                    .font(.footnote)
+            }
+            .padding(.vertical, 8)
+            ForEach(recents.items.prefix(6), id: \.self) { text in
+                Button { window.searchText = text } label: {
+                    Label(text, systemImage: "clock.arrow.circlepath")
+                        .lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 9)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 26)
+        .padding(.bottom, 8)
+        .transition(.opacity)
+    }
+
+    private func field(_ recents: RecentSearches) -> some View {
         @Bindable var window = window
-        HStack(spacing: 8) {
+        return HStack(spacing: 8) {
             Image(systemName: "magnifyingglass")
                 .foregroundStyle(.secondary)
             TextField("Search", text: $window.searchText)
                 .focused($isFocused)
                 .submitLabel(.search)
+                .onSubmit { recents.add(window.searchText) }
                 .autocorrectionDisabled()
             if !window.searchText.isEmpty {
                 Button { window.searchText = "" } label: {

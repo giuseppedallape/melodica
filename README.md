@@ -125,6 +125,7 @@ apart for each server.
 - **Album and artist pages coloured by their artwork.** Artist pages have a hero photo, Top Songs and the whole discography, with singles, EPs and live albums in sections of their own.
 - **The iPhone's Library page, three ways:** tiles, tabs, or a wall of your covers.
 - **Playlists** you make, rename, reorder and delete in the app.
+- **Search** as you type, everything at once or only artists, albums, songs or playlists, with your recent searches kept apart for each server.
 - Library lists **your way**:
   - list, grid or an artwork wall, in three densities;
   - sorted by name, artist, album, year, recently added, recently played, most played or at random;
@@ -233,6 +234,7 @@ Xcode then lists every string left to translate.
 - [x] Playlists made and edited in the app
 - [x] iPhone player in landscape, and a Library page in three layouts
 - [x] Waveform seek bar and volume normalization on every server
+- [x] Search with filters and recent searches, on every server
 - [x] Personalization: themes, player looks, a Home made of components, library layouts
 - [x] Widgets, Control Center controls, App Intents, playing by name with Siri
 - [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept apart per server
@@ -246,7 +248,6 @@ Xcode then lists every string left to translate.
 **Next**
 - [ ] 🧪 A public TestFlight beta
 - [ ] 🚗 CarPlay
-- [ ] 🔍 Search with filters and recent searches, on every server
 - [ ] 🧱 Split `PlexKit` into modules: a shared core plus Plex, Jellyfin and Subsonic
 
 **Not planned for now:** radio and "sonic" mixes, scrobbling to Last.fm from the app (Navidrome can do it itself), one library across several servers.

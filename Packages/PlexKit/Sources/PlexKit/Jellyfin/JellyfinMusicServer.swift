@@ -192,7 +192,8 @@ public struct JellyfinMusicServer: MusicServer {
         async let playlists = list(.playlist, ["SearchTerm": query, "Limit": String(limit)], inLibrary: false)
         let groups: [(String, String, [PlexMetadata])] = [
             ("artist", "Artists", (try? await artists) ?? []),
-            ("album", "Albums", (try? await albums) ?? []),
+            // The rest may be missing, but no answer at all isn't "nothing found".
+            ("album", "Albums", try await albums),
             ("track", "Songs", (try? await tracks) ?? []),
             ("playlist", "Playlists", (try? await playlists) ?? []),
         ]

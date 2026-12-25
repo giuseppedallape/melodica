@@ -257,67 +257,89 @@ private struct MacFilteredAlbums: View {
 /// shelves, songs in a two-column list, as Music's search on the Mac.
 struct MacSearchResults: View {
     @Environment(Library.self) private var library
-    @Environment(PlayerModel.self) private var player
 
     let query: String
+    let recents: RecentSearches
 
-    @State private var hubs: [PlexHub] = []
-    @State private var isSearching = false
-
-    private static let order = ["artist", "album", "track", "playlist"]
+    @State private var search = LibrarySearch()
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
-                PageTitle("Results for “\(query.trimmingCharacters(in: .whitespaces))”")
-                    .padding(.bottom, -12)
-                ForEach(hubs) { hub in
-                    switch hub.type {
-                    case "artist":
-                        ArtistShelf(title: LocalizedStringKey(hub.title), artists: hub.metadata)
-                    case "track":
-                        songs(hub)
-                    default:
-                        AlbumShelf(title: LocalizedStringKey(hub.title), context: "search-\(hub.id)", albums: hub.metadata)
-                    }
+                VStack(alignment: .leading, spacing: 12) {
+                    PageTitle("Results for “\(query.trimmingCharacters(in: .whitespaces))”")
+                    SearchKindPicker(kind: $search.kind, margin: ShelfMetrics.margin)
+                }
+                .padding(.bottom, -12)
+                ForEach(search.results) { results in
+                    if search.kind == .all { shelf(results) } else { page(results) }
                 }
             }
             .padding(.vertical, 20)
         }
-        .overlay {
-            if hubs.isEmpty && !isSearching {
-                ContentUnavailableView.search(text: query)
-            }
-        }
+        .overlay { SearchStatus(search: search, query: query) }
         .tabTitle("Search")
-        .task(id: query) { await search() }
+        .task(id: search.request(query)) {
+            await search.run(search.request(query), server: library.server, recents: recents)
+        }
     }
 
-    private func songs(_ hub: PlexHub) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(hub.title)
-                .font(.title2.bold())
-                .padding(.horizontal, ShelfMetrics.margin)
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 24)], spacing: 0) {
-                ForEach(hub.metadata.prefix(12)) { track in
-                    TrackListRow(track: track, tracks: hub.metadata, showsArtwork: true)
+    /// A few of a kind, among the others.
+    @ViewBuilder
+    private func shelf(_ results: LibrarySearch.Results) -> some View {
+        switch results.kind {
+        case .artist:
+            ArtistShelf(title: results.kind.title, artists: results.items)
+        case .track:
+            VStack(alignment: .leading, spacing: 8) {
+                Text(results.kind.title)
+                    .font(.title2.bold())
+                    .padding(.horizontal, ShelfMetrics.margin)
+                songs(results.items)
+            }
+        default:
+            AlbumShelf(title: results.kind.title, context: "search-\(results.kind.rawValue)", albums: results.items)
+        }
+    }
+
+    /// All of the kind chosen.
+    @ViewBuilder
+    private func page(_ results: LibrarySearch.Results) -> some View {
+        switch results.kind {
+        case .artist:
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 130), spacing: 20, alignment: .top)], spacing: 24) {
+                ForEach(results.items) { artist in
+                    PlexLink(item: artist, context: "search-artists") {
+                        VStack(spacing: 8) {
+                            ArtworkView(path: artist.thumb, size: 120, isCircle: true)
+                                .frame(width: 120)
+                                .zoomSourceHere()
+                            Text(artist.title)
+                                .font(.subheadline)
+                                .lineLimit(2)
+                                .multilineTextAlignment(.center)
+                        }
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.pressableCard)
+                    .playbackContextMenu(for: artist)
                 }
             }
             .padding(.horizontal, ShelfMetrics.margin)
+        case .track:
+            songs(results.items)
+        default:
+            AlbumGrid(albums: results.items, context: "search-\(results.kind.rawValue)")
         }
     }
 
-    private func search() async {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { hubs = []; return }
-        isSearching = true
-        defer { isSearching = false }
-        try? await Task.sleep(for: .milliseconds(250))
-        guard !Task.isCancelled,
-              let results = try? await library.server.search(text, limit: 10) else { return }
-        hubs = results
-            .filter { Self.order.contains($0.type) && !$0.metadata.isEmpty }
-            .sorted { (Self.order.firstIndex(of: $0.type) ?? 9) < (Self.order.firstIndex(of: $1.type) ?? 9) }
+    private func songs(_ tracks: [PlexMetadata]) -> some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 24)], spacing: 0) {
+            ForEach(tracks) { track in
+                TrackListRow(track: track, tracks: tracks, showsArtwork: true)
+            }
+        }
+        .padding(.horizontal, ShelfMetrics.margin)
     }
 }
 

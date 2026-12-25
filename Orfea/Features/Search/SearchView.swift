@@ -3,48 +3,49 @@ import PlexKit
 
 struct SearchView: View {
     @Environment(Library.self) private var library
+
+    var body: some View {
+        // Another server has its own recent searches.
+        SearchPage(serverID: library.server.id)
+            .id(library.server.id)
+    }
+}
+
+private struct SearchPage: View {
+    @Environment(Library.self) private var library
     @Environment(PlayerModel.self) private var player
 
     @State private var query = ""
-    @State private var hubs: [PlexHub] = []
-    @State private var isSearching = false
+    @State private var search = LibrarySearch()
+    @State private var recents: RecentSearches
     #if os(macOS)
     @FocusState private var fieldFocused: Bool
     #endif
 
-    private static let supportedTypes: Set<String> = ["artist", "album", "track", "playlist"]
+    init(serverID: String) {
+        _recents = State(initialValue: RecentSearches(serverID: serverID))
+    }
+
+    private var isTyping: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         List {
-            ForEach(hubs) { hub in
-                Section(hub.title) {
-                    ForEach(Array(hub.metadata.enumerated()), id: \.element.id) { index, item in
-                        if item.kind == .track {
-                            Button { player.play(hub.metadata, startingAt: index) } label: {
-                                TrackRow(track: item, showsArtwork: true)
-                            }
-                            .buttonStyle(.plain)
-                            .playbackContextMenu(for: item)
-                        } else {
-                            PlexLink(item: item, context: "search-\(hub.title)") {
-                                SearchResultRow(item: item)
-                            }
-                            .playbackContextMenu(for: item)
-                        }
-                    }
-                }
+            if isTyping {
+                ForEach(search.results) { section($0) }
+            } else if !recents.items.isEmpty {
+                recentSearches
             }
         }
         .listStyle(.plain)
         .overlay {
-            if query.isEmpty {
+            if isTyping {
+                SearchStatus(search: search, query: query)
+            } else if recents.items.isEmpty {
                 ContentUnavailableView(
                     "Search Your Library",
                     systemImage: "magnifyingglass",
                     description: Text("Find artists, albums, songs and playlists.")
                 )
-            } else if hubs.isEmpty && !isSearching {
-                ContentUnavailableView.search(text: query)
             }
         }
         .tabTitle("Search")
@@ -54,8 +55,71 @@ struct SearchView: View {
         .safeAreaInset(edge: .top) { macSearchField }
         #else
         .searchable(text: $query, prompt: "Artists, Albums, Songs")
+        .safeAreaBar(edge: .top) {
+            if isTyping {
+                SearchKindPicker(kind: $search.kind)
+                    .padding(.vertical, 6)
+            }
+        }
         #endif
-        .task(id: query) { await search() }
+        .onSubmit(of: .search) { recents.add(query) }
+        .task(id: search.request(query)) {
+            await search.run(search.request(query), server: library.server, recents: recents)
+        }
+    }
+
+    private func section(_ results: LibrarySearch.Results) -> some View {
+        Section {
+            ForEach(Array(results.items.enumerated()), id: \.element.id) { index, item in
+                if item.kind == .track {
+                    Button { player.play(results.items, startingAt: index) } label: {
+                        TrackRow(track: item, showsArtwork: true)
+                    }
+                    .buttonStyle(.plain)
+                    .playbackContextMenu(for: item)
+                } else {
+                    PlexLink(item: item, context: "search-\(results.kind.rawValue)") {
+                        SearchResultRow(item: item)
+                    }
+                    .playbackContextMenu(for: item)
+                }
+            }
+        } header: {
+            // The filter above says it already.
+            if search.kind == .all {
+                HStack {
+                    Text(results.kind.title)
+                    Spacer()
+                    if search.hasMore(results) {
+                        Button("See All") { search.kind = results.kind }
+                            .font(.subheadline)
+                    }
+                }
+            }
+        }
+    }
+
+    private var recentSearches: some View {
+        Section {
+            ForEach(recents.items, id: \.self) { text in
+                Button { query = text } label: {
+                    Label(text, systemImage: "clock.arrow.circlepath")
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(.rect)
+                }
+                .buttonStyle(.plain)
+                .swipeActions {
+                    Button("Remove", role: .destructive) { withAnimation { recents.remove(text) } }
+                }
+            }
+        } header: {
+            HStack {
+                Text("Recent Searches")
+                Spacer()
+                Button("Clear") { withAnimation { recents.clear() } }
+                    .font(.subheadline)
+            }
+        }
     }
 
     #if os(macOS)
@@ -85,20 +149,6 @@ struct SearchView: View {
         .onAppear { fieldFocused = true }
     }
     #endif
-
-    private func search() async {
-        let text = query.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else {
-            hubs = []
-            return
-        }
-        isSearching = true
-        defer { isSearching = false }
-        try? await Task.sleep(for: .milliseconds(300))
-        guard !Task.isCancelled,
-              let results = try? await library.server.search(text, limit: 10) else { return }
-        hubs = results.filter { Self.supportedTypes.contains($0.type) }
-    }
 }
 
 private struct SearchResultRow: View {

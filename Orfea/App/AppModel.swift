@@ -291,6 +291,7 @@ final class AppModel {
         UserDefaults.standard.removeObject(forKey: Keys.activeServer)
         QueueStore.clear()
         LyricsStore.clear()
+        RecentSearches.clearAll()
         phase = .signedOut
         syncWatch() // Only now that nothing is open: the Watch signs out too.
     }
