@@ -34,7 +34,9 @@ struct SignalPathView: View {
                     row("music.note", sourceTitle, sourceDetail)
                 }
                 Section("Processing") {
-                    if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
+                    if let rate = player.currentTailoredRate {
+                        row("arrow.triangle.branch", Text("Optimized"), Text("FLAC · \(kHz(Double(rate)))"))
+                    } else if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
                         row("arrow.triangle.2.circlepath", Text("Converted by the server"), Text("MP3 · \(bitrate) kbps"))
                     } else {
                         row("checkmark.seal", Text("Decoded lossless"), Text("Nothing converted"))
@@ -105,7 +107,9 @@ struct SignalPathView: View {
     private var stages: [Stage] {
         var list: [(String, LocalizedStringKey, Text, Text?, Color)] = []
         list.append(("music.note", "Source", sourceTitle, sourceDetail, .secondary))
-        if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
+        if let rate = player.currentTailoredRate {
+            list.append(("arrow.triangle.branch", "Server", Text("Optimized"), Text("FLAC · \(kHz(Double(rate)))"), .green))
+        } else if let delivered = player.currentDeliveredQuality, let bitrate = delivered.bitrate {
             list.append(("arrow.triangle.2.circlepath", "Server", Text("Converted"), Text("MP3 · \(bitrate) kbps"), .orange))
         } else {
             list.append(("checkmark.seal", "Decoding", Text("Lossless"), Text("Nothing converted"), .green))
@@ -219,6 +223,9 @@ struct SignalPathView: View {
     private var verdict: (isPerfect: Bool, title: LocalizedStringKey, detail: LocalizedStringKey) {
         let lossless = quality?.isLossless == true && player.currentDeliveredQuality?.bitrate == nil
         let rateMatches = player.outputFormat.map { $0.sampleRate == player.hardwareSampleRate } ?? false
+        if player.currentTailoredRate != nil {
+            return (false, "Optimized for this output", "Your server sends the song lossless, at the highest rate this output can use. The rest of the file would be data for nothing.")
+        }
         if !lossless {
             return (false, "Lossy along the way", "The source or the stream is compressed with loss.")
         }

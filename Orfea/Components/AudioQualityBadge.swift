@@ -23,8 +23,32 @@ struct AudioQualityBadge: View {
     }
 }
 
+/// What's being heard: the file's quality, or the stream's when the server converts it.
+struct PlayingQualityBadge: View {
+    let quality: AudioQuality?
+    let delivered: PlaybackQuality?
+    /// Lossless, at the highest rate the output can use rather than the file's.
+    var isOptimized = false
+
+    var body: some View {
+        if isOptimized {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.triangle.branch")
+                Text("Optimized")
+            }
+            .font(.caption.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityElement(children: .combine)
+        } else if let delivered, delivered != .original {
+            StreamQualityBadge(quality: delivered)
+        } else if let quality {
+            AudioQualityBadge(quality: quality)
+        }
+    }
+}
+
 /// Same place for a stream converted by the server ("192 kbps").
-struct StreamQualityBadge: View {
+private struct StreamQualityBadge: View {
     let quality: PlaybackQuality
 
     var body: some View {

@@ -31,6 +31,20 @@ extension PlexServerClient {
             }
         }
     }
+
+    /// `track` converted by the server to a FLAC at `sampleRate`. Its bit depth stays: Plex
+    /// takes no limit for that.
+    func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> @Sendable () async throws -> any AudioTrackSource {
+        let server = self
+        return {
+            let sessions = TranscodeSessions(server: server)
+            return try await ProgressiveTrackSource.flacTranscode(session: server.http.session, sampleRate: sampleRate) { offset in
+                server.flacStreamURL(for: track, sampleRate: sampleRate, sessionID: sessions.next(), offset: offset)
+            } prepare: { url in
+                await server.prepareTranscode(url)
+            }
+        }
+    }
 }
 #endif
 

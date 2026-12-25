@@ -390,6 +390,21 @@ public struct JellyfinMusicServer: MusicServer {
             } prepare: { _ in }
         }
     }
+
+    public func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)? {
+        let client = client
+        return {
+            try await ProgressiveTrackSource.flacTranscode(session: client.http.session, sampleRate: sampleRate) { offset in
+                client.mediaURL("/Audio/\(track.ratingKey)/stream.flac", query: [
+                    URLQueryItem(name: "audioCodec", value: "flac"),
+                    URLQueryItem(name: "audioSampleRate", value: String(sampleRate)),
+                    URLQueryItem(name: "maxAudioChannels", value: "2"),
+                    URLQueryItem(name: "deviceId", value: client.deviceID),
+                    URLQueryItem(name: "startTimeTicks", value: String(Int64(offset * 10_000_000))),
+                ])
+            } prepare: { _ in }
+        }
+    }
     #endif
 }
 

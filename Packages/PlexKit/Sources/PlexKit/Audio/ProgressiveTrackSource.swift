@@ -32,6 +32,13 @@ public actor ProgressiveTrackSource: AudioTrackSource {
         }
     }
 
+    /// The stream's own format; `nil` when it turns out not to be audio.
+    func openedFormat() async throws -> AVAudioFormat? {
+        try await openIfNeeded()
+        while outputFormat == nil, try await feed() {}
+        return outputFormat
+    }
+
     public func seek(to seconds: TimeInterval) async throws {
         try await open(at: seconds)
     }
@@ -43,7 +50,10 @@ public actor ProgressiveTrackSource: AudioTrackSource {
                 return PCMChunk(buffer: pcm)
             }
             if ended { return nil }
-            if try await !feed() { ended = true }
+            if try await !feed() {
+                ended = true
+                try decoder?.finish()
+            }
         }
     }
 
@@ -78,9 +88,14 @@ final class StreamDecoder {
     private var pending = Data()
     private var descriptions: [AudioStreamPacketDescription] = []
     private var maxPacketSize = 0
+    /// FLAC: the first frame, to push the last one out.
+    private var firstPacket: Data?
+    private var hasStarted = false
+    private let isFLAC: Bool
 
     init(fileType: AudioFileTypeID, outputFormat: AVAudioFormat?) throws {
         self.outputFormat = outputFormat
+        isFLAC = fileType == kAudioFileFLACType
         let status = AudioFileStreamOpen(Unmanaged.passUnretained(self).toOpaque(), { client, streamID, property, _ in
             Unmanaged<StreamDecoder>.fromOpaque(client).takeUnretainedValue().property(property, of: streamID)
         }, { client, byteCount, packetCount, data, packets in
@@ -100,6 +115,14 @@ final class StreamDecoder {
             AudioFileStreamParseBytes(stream, UInt32(raw.count), raw.baseAddress, [])
         }
         guard status == noErr else { throw FLACDecoder.DecodeError.decodeFailed(status) }
+    }
+
+    /// The stream is over. A FLAC frame doesn't say how long it is, so the parser holds the
+    /// last one until another begins: the first again, itself held and never heard.
+    func finish() throws {
+        guard let firstPacket else { return }
+        self.firstPacket = nil
+        try parse(firstPacket)
     }
 
     /// Decodes what's been parsed once there's at least `minimumFrames` (or everything
@@ -163,6 +186,10 @@ final class StreamDecoder {
     private func received(byteCount: UInt32, packetCount: UInt32, data: UnsafeRawPointer,
                           packets: UnsafeMutablePointer<AudioStreamPacketDescription>?) {
         guard let packets else { return }
+        if isFLAC, !hasStarted, packetCount > 0 {
+            firstPacket = Data(bytes: data + Int(packets[0].mStartOffset), count: Int(packets[0].mDataByteSize))
+        }
+        hasStarted = true
         let base = Int64(pending.count)
         pending.append(data.assumingMemoryBound(to: UInt8.self), count: Int(byteCount))
         for i in 0..<Int(packetCount) {

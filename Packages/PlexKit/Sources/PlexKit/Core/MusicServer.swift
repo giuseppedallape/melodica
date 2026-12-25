@@ -94,8 +94,17 @@ public protocol MusicServer: Sendable {
     /// How `AudioEnginePlayer` opens `track`: a downloaded file, the original or a transcode.
     func audioSource(for track: PlexMetadata, quality: PlaybackQuality, localFile: URL?)
         -> @Sendable () async throws -> any AudioTrackSource
+    /// How to open `track` converted to a FLAC at `sampleRate`, for an output that can't use
+    /// more; `nil` when this kind of server can't. Opening throws when it wouldn't.
+    func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)?
     #endif
 }
+
+#if !os(watchOS)
+extension MusicServer {
+    public func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)? { nil }
+}
+#endif
 
 /// Albums for one of Home's shelves.
 public enum AlbumShelf: Hashable, Sendable {

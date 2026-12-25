@@ -184,6 +184,12 @@ private struct MacPlaybackSettings: View {
             }
 
             Section {
+                Toggle("Adapt to Audio Output", isOn: $settings.adaptsToOutput)
+            } footer: {
+                Text("Has your server send lossless audio at the highest rate the output can use: over Bluetooth, a 24-bit/192 kHz file comes at 48 kHz, with less data and nothing lost on the way there. Works with Original quality. Downloads play as they are, and a song already playing goes on as it is.")
+            }
+
+            Section {
                 Toggle("Normalize Volume", isOn: $settings.normalizesVolume)
                 Picker("Crossfade", selection: $settings.crossfade) {
                     Text("Off").tag(0.0)

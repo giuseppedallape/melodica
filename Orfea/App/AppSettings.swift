@@ -12,6 +12,16 @@ final class AppSettings {
     var cellularQuality: PlaybackQuality {
         didSet { save(cellularQuality.rawValue, Keys.cellularQuality) }
     }
+    /// Asks for no more than the output can use: see `OutputRate`.
+    var adaptsToOutput: Bool {
+        didSet {
+            guard adaptsToOutput != oldValue else { return }
+            save(adaptsToOutput, Keys.adaptsToOutput)
+            streamingChanged?()
+        }
+    }
+    /// The sound goes elsewhere, or `adaptsToOutput` changed; set by the app, which has the player.
+    @ObservationIgnored var streamingChanged: (() -> Void)?
     var downloadQuality: PlaybackQuality {
         didSet { save(downloadQuality.rawValue, Keys.downloadQuality) }
     }
@@ -48,6 +58,7 @@ final class AppSettings {
         didSet {
             guard outputDevices != oldValue else { return }
             save(encoding: outputDevices, Keys.outputDevices)
+            if outputDevices.current?.connections.first != oldValue.current?.connections.first { streamingChanged?() }
             guard outputDevices.mode != .same, let device = outputDevices.current else { return }
             let sound = outputDevices.sound(of: device)
             if equalizer.sound != sound { equalizer.play(sound) }
@@ -99,6 +110,7 @@ final class AppSettings {
     private enum Keys {
         static let wifiQuality = "settings.streaming.wifi"
         static let cellularQuality = "settings.streaming.cellular"
+        static let adaptsToOutput = "settings.streaming.adaptsToOutput"
         static let downloadQuality = "settings.downloads.quality"
         static let downloadOverCellular = "settings.downloads.cellular"
         static let normalizesVolume = "settings.playback.normalize"
@@ -122,6 +134,7 @@ final class AppSettings {
         }
         wifiQuality = quality(Keys.wifiQuality, .original)
         cellularQuality = quality(Keys.cellularQuality, .high)
+        adaptsToOutput = defaults.object(forKey: Keys.adaptsToOutput) as? Bool ?? false
         downloadQuality = quality(Keys.downloadQuality, .original)
         downloadOverCellular = defaults.object(forKey: Keys.downloadOverCellular) as? Bool ?? false
         normalizesVolume = defaults.object(forKey: Keys.normalizesVolume) as? Bool ?? true

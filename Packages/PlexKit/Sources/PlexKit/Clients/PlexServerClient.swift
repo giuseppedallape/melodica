@@ -285,6 +285,27 @@ public struct PlexServerClient: Sendable {
         ])
     }
 
+    /// The same, converted to a FLAC at `sampleRate` at most.
+    func flacStreamURL(for track: PlexMetadata, sampleRate: Int, sessionID: String, offset: TimeInterval) -> URL? {
+        guard let url = transcodedStreamURL(for: track, bitrate: 0, protocol: .http, sessionID: sessionID, offset: offset),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return nil }
+        components.path = components.path.replacingOccurrences(of: "start.mp3", with: "start.flac")
+        // `replace`: without it Plex keeps to the MP3 of its own profile.
+        let profile = "add-transcode-target(type=musicProfile&context=streaming&protocol=http&container=flac&audioCodec=flac&replace=true)"
+            + "+add-limitation(scope=musicCodec&scopeName=flac&type=upperBound&name=audio.samplingRate&value=\(sampleRate))"
+        components.queryItems = components.queryItems?.compactMap { item in
+            switch item.name {
+            // No limit there: it would lower the rate further.
+            case "musicBitrate", "maxAudioBitrate": nil
+            case "X-Plex-Client-Profile-Extra": URLQueryItem(name: item.name, value: profile)
+            default: item
+            }
+        }
+        // A bare plus would reach the server as a space.
+        components.percentEncodedQuery = components.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
+        return components.url
+    }
+
     /// The platform a transcode request names. Plex Media Server answers 400 Bad Request
     /// to music transcodes for "watchOS" and "macOS" (seen December 2026; the same request
     /// as "iOS" works), so both ask as iOS: they take the same formats.

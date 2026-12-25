@@ -152,8 +152,8 @@ struct MacNowPlayingView: View {
                 .lineLimit(1)
                 .padding(.bottom, 18)
 
-            PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
-                if let quality { AudioQualityBadge(quality: quality) }
+            PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) { [badge] in
+                badge
             } onSeek: { player.seek(to: $0) }
             .padding(.bottom, 14)
 
@@ -169,6 +169,10 @@ struct MacNowPlayingView: View {
             #endif
         }
         .animation(.smooth, value: track.ratingKey)
+    }
+
+    private var badge: PlayingQualityBadge {
+        PlayingQualityBadge(quality: quality, delivered: player.currentDeliveredQuality, isOptimized: player.currentTailoredRate != nil)
     }
 
     /// The cover and the controls, or the panel with the song small above it, and a
@@ -192,8 +196,8 @@ struct MacNowPlayingView: View {
                 .accessibilityAddTraits(.isButton)
                 .accessibilityHint(Text("Shows the cover"))
                 sidePanel(showsPicker: false)
-                PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) {
-                    if let quality { AudioQualityBadge(quality: quality) }
+                PlaybackScrubber(elapsed: player.elapsed, duration: player.duration) { [badge] in
+                    badge
                 } onSeek: { player.seek(to: $0) }
                 transport
             } else {

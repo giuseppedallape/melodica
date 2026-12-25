@@ -425,7 +425,7 @@ struct MacPlayerDisplay: View {
                             .contentShape(.rect)
                     }
                     .buttonStyle(.plain)
-                    .help(Text(quality.isHiRes ? "Hi-Res Lossless" : "Lossless"))
+                    .help(player.currentTailoredRate != nil ? Text("Optimized") : player.currentDeliveredQuality?.bitrate.map { Text("\($0) kbps") } ?? Text(quality.isHiRes ? "Hi-Res Lossless" : "Lossless"))
                     .accessibilityLabel(Text("Shows the signal path"))
                     .popover(isPresented: $showsSignalPath, arrowEdge: Self.signalPathArrow) {
                         SignalPathView(quality: quality)

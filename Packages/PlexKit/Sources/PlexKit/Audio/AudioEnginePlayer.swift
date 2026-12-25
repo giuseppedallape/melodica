@@ -158,6 +158,17 @@ public final class AudioEnginePlayer {
         }
     }
 
+    /// Whether `replaceNext` can still act: the next track isn't being heard or lined up
+    /// for the output yet.
+    public var canReplaceNext: Bool { lineup.count > 1 && feedIndex == 0 && !allScheduled }
+
+    /// The same next track from another source, without touching the current one.
+    public func replaceNext(_ item: Item) {
+        guard canReplaceNext, lineup[1].item.id == item.id else { return }
+        Self.close(lineup.removeLast().track)
+        lineup.append(entry(item))
+    }
+
     public func play() {
         guard !isPlaying else { return }
         isPlaying = true

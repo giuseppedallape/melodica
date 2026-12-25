@@ -54718,6 +54718,416 @@
           }
         }
       }
+    },
+    "Adapt to Audio Output" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adatta all’uscita audio"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adaptar a la salida de audio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adapter à la sortie audio"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "An Audioausgabe anpassen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adaptar à saída de áudio"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aanpassen aan audio-uitvoer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "オーディオ出力に合わせる"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适应音频输出"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dostosuj do wyjścia audio"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Подстраивать под аудиовыход"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "오디오 출력에 맞추기"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anpassa till ljudutgången"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ses Çıkışına Uyarla"
+          }
+        }
+      }
+    },
+    "Optimized" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottimizzato"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimizado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimisé"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimiert"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otimizado"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geoptimaliseerd"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最適化済み"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已优化"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoptymalizowano"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оптимизировано"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "최적화됨"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimerat"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimize Edildi"
+          }
+        }
+      }
+    },
+    "Optimized for this output" : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottimizzato per questa uscita"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimizado para esta salida"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimisé pour cette sortie"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für diese Ausgabe optimiert"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otimizado para esta saída"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geoptimaliseerd voor deze uitvoer"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この出力に最適化"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已针对此输出优化"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zoptymalizowano dla tego wyjścia"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Оптимизировано для этого выхода"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 출력에 최적화됨"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Optimerat för den här utgången"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu çıkış için optimize edildi"
+          }
+        }
+      }
+    },
+    "Has your server send lossless audio at the highest rate the output can use: over Bluetooth, a 24-bit/192 kHz file comes at 48 kHz, with less data and nothing lost on the way there. Works with Original quality. Downloads play as they are, and a song already playing goes on as it is." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server manda audio lossless alla frequenza più alta che l’uscita può sfruttare: via Bluetooth un file 24 bit/192 kHz arriva a 48 kHz, con meno dati e senza perdite fino a lì. Funziona con la qualità Originale. I download si riproducono così come sono e un brano già in riproduzione continua com’è."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu servidor envía audio lossless a la frecuencia más alta que la salida puede aprovechar: por Bluetooth, un archivo de 24 bits/192 kHz llega a 48 kHz, con menos datos y sin pérdidas hasta ahí. Funciona con la calidad Original. Las descargas se reproducen tal cual y una canción que ya suena sigue como está."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre serveur envoie du son lossless à la fréquence la plus élevée que la sortie peut exploiter : en Bluetooth, un fichier 24 bits/192 kHz arrive à 48 kHz, avec moins de données et sans perte jusque-là. Fonctionne avec la qualité Original. Les téléchargements sont lus tels quels, et un morceau en cours continue tel quel."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Server sendet verlustfreies Audio mit der höchsten Abtastrate, die die Ausgabe nutzen kann: Über Bluetooth kommt eine Datei mit 24 Bit/192 kHz mit 48 kHz an, mit weniger Daten und bis dorthin ohne Verlust. Funktioniert mit der Qualität „Original“. Downloads werden unverändert abgespielt, und ein laufender Titel läuft unverändert weiter."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor envia áudio lossless na maior frequência que a saída consegue aproveitar: por Bluetooth, um arquivo de 24 bits/192 kHz chega a 48 kHz, com menos dados e sem perdas até ali. Funciona com a qualidade Original. Os downloads tocam como são, e uma música que já está tocando continua como está."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je server stuurt lossless audio met de hoogste samplefrequentie die de uitvoer kan benutten: via bluetooth komt een bestand van 24 bit/192 kHz binnen op 48 kHz, met minder data en tot daar zonder verlies. Werkt met de kwaliteit Origineel. Downloads worden ongewijzigd afgespeeld en een nummer dat al speelt, gaat ongewijzigd door."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出力で活かせる最も高いサンプルレートのロスレス音声をサーバが送ります。Bluetoothでは24ビット/192 kHzのファイルが48 kHzで届き、データ量を抑えつつ、そこまでは劣化しません。音質が「オリジナル」のときに機能します。ダウンロードはそのまま再生され、再生中の曲はそのまま続きます。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器会以输出设备能发挥的最高采样率发送无损音频：通过蓝牙时，24 位/192 kHz 的文件会以 48 kHz 传来，数据更少，且到此为止没有损失。适用于“原始”音质。下载的音乐按原样播放，正在播放的歌曲保持不变。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer wysyła dźwięk lossless z najwyższą częstotliwością, jaką wyjście potrafi wykorzystać: przez Bluetooth plik 24 bity/192 kHz dociera w 48 kHz, z mniejszą ilością danych i do tego miejsca bez strat. Działa z jakością Oryginał. Pobrane utwory są odtwarzane bez zmian, a utwór już odtwarzany gra dalej bez zmian."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер отправляет звук lossless с наибольшей частотой, которую может использовать аудиовыход: по Bluetooth файл 24 бита/192 кГц приходит в 48 кГц — меньше трафика и никаких потерь до этого места. Работает с качеством «Оригинал». Загрузки воспроизводятся как есть, а уже играющая песня продолжается без изменений."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 출력에서 활용할 수 있는 가장 높은 샘플 레이트의 무손실 오디오를 보냅니다. Bluetooth에서는 24비트/192kHz 파일이 48kHz로 전송되어 데이터가 줄고 거기까지는 손실이 없습니다. ‘원본’ 음질에서 작동합니다. 다운로드한 음악은 그대로 재생되며, 이미 재생 중인 노래는 그대로 계속됩니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servern skickar lossless-ljud med den högsta samplingsfrekvens som utgången kan utnyttja: via Bluetooth kommer en fil på 24 bitar/192 kHz i 48 kHz, med mindre data och utan förluster dit. Fungerar med kvaliteten Original. Hämtningar spelas som de är, och en låt som redan spelas fortsätter som den är."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunuz, çıkışın yararlanabileceği en yüksek örnekleme hızında kayıpsız ses gönderir: Bluetooth’ta 24 bit/192 kHz bir dosya 48 kHz olarak gelir; daha az veri kullanır ve oraya kadar kayıp olmaz. Orijinal kalitesiyle çalışır. İndirilenler olduğu gibi çalar, çalmakta olan şarkı da olduğu gibi devam eder."
+          }
+        }
+      }
+    },
+    "Your server sends the song lossless, at the highest rate this output can use. The rest of the file would be data for nothing." : {
+      "localizations" : {
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il server manda il brano lossless, alla frequenza più alta che questa uscita può sfruttare. Il resto del file sarebbero dati sprecati."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu servidor envía la canción en lossless, a la frecuencia más alta que esta salida puede aprovechar. El resto del archivo serían datos desperdiciados."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre serveur envoie le morceau en lossless, à la fréquence la plus élevée que cette sortie peut exploiter. Le reste du fichier ne serait que des données gaspillées."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Server sendet den Titel verlustfrei mit der höchsten Abtastrate, die diese Ausgabe nutzen kann. Der Rest der Datei wären verschwendete Daten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O servidor envia a música em lossless, na maior frequência que esta saída consegue aproveitar. O resto do arquivo seria desperdício de dados."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je server stuurt het nummer lossless, met de hoogste samplefrequentie die deze uitvoer kan benutten. De rest van het bestand zou verspilde data zijn."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この出力で活かせる最も高いサンプルレートで、サーバが曲をロスレスで送っています。それ以上はデータの無駄になります。"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器以此输出能发挥的最高采样率无损发送歌曲。文件的其余部分只会浪费数据。"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Serwer wysyła utwór w jakości lossless, z najwyższą częstotliwością, jaką to wyjście potrafi wykorzystać. Reszta pliku byłaby zmarnowanymi danymi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сервер отправляет песню в lossless с наибольшей частотой, которую может использовать этот выход. Остальная часть файла была бы лишним трафиком."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "서버가 이 출력에서 활용할 수 있는 가장 높은 샘플 레이트로 노래를 무손실 전송합니다. 파일의 나머지는 데이터 낭비일 뿐입니다."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Servern skickar låten lossless, med den högsta samplingsfrekvens som den här utgången kan utnyttja. Resten av filen vore bortkastade data."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sunucunuz şarkıyı kayıpsız olarak, bu çıkışın yararlanabileceği en yüksek örnekleme hızında gönderir. Dosyanın geri kalanı boşa harcanan veri olurdu."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

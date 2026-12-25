@@ -77,6 +77,14 @@ struct SettingsView: View {
             }
 
             Section {
+                Toggle(isOn: $settings.adaptsToOutput) {
+                    Label("Adapt to Audio Output", systemImage: "arrow.triangle.branch")
+                }
+            } footer: {
+                Text("Has your server send lossless audio at the highest rate the output can use: over Bluetooth, a 24-bit/192 kHz file comes at 48 kHz, with less data and nothing lost on the way there. Works with Original quality. Downloads play as they are, and a song already playing goes on as it is.")
+            }
+
+            Section {
                 Toggle(isOn: $settings.normalizesVolume) {
                     Label("Normalize Volume", systemImage: "speaker.wave.2")
                 }

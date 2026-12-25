@@ -305,13 +305,15 @@ enum PlaybackWiring {
     static func wire(player: PlayerModel, library: Library, downloads: DownloadManager, settings: AppSettings, network: NetworkMonitor) async {
         downloads.attach(to: library.server)
         player.attach(to: library.server)
-        player.sourceResolver = { [downloads, settings, network, server = library.server] track in
+        player.sourceResolver = { [downloads, settings, network, weak player, server = library.server] track in
             // Downloaded beats streaming; otherwise the quality for the current network.
             if let local = downloads.localFile(for: track) {
                 return .init(open: server.audioSource(for: track, quality: local.quality, localFile: local.url), quality: local.quality, isLocal: true)
             }
             let quality = network.isExpensive ? settings.cellularQuality : settings.wifiQuality
-            return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality)
+            // The original only as far as the output can follow it.
+            let limit = settings.adaptsToOutput && quality == .original ? player?.outputRateLimit(on: settings.outputDevices.current?.kind) : nil
+            return .init(open: server.audioSource(for: track, quality: quality, localFile: nil), quality: quality, rateLimit: limit)
         }
         player.options = { [settings] in (settings.normalizesVolume, settings.crossfade) }
         await player.restoreQueue(for: library.server.id)

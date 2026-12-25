@@ -196,6 +196,18 @@ struct StreamURLTests {
         #expect(value("X-Plex-Token") == "tok")
     }
 
+    @Test func tailoredAsksForFLACAtTheOutputsRate() throws {
+        let url = try #require(server.flacStreamURL(for: track(), sampleRate: 48000, sessionID: "S", offset: 60))
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
+        #expect(url.path().hasSuffix("/transcode/universal/start.flac"))
+        #expect(value("offset") == "60.000")
+        #expect(value("musicBitrate") == nil)
+        #expect(value("X-Plex-Client-Profile-Extra")?.contains("&replace=true)+add-limitation(") == true)
+        #expect(value("X-Plex-Client-Profile-Extra")?.contains("name=audio.samplingRate&value=48000)") == true)
+        #expect(url.query(percentEncoded: true)?.contains("+") == false)
+    }
+
     @Test func estimatesTranscodedSize() {
         #expect(PlaybackQuality.high.estimatedBytes(duration: 100) == 4_000_000)
         #expect(PlaybackQuality.original.estimatedBytes(duration: 100) == nil)

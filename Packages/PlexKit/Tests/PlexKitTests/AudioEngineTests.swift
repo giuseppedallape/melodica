@@ -138,6 +138,29 @@ import Testing
         #expect(!finished)
     }
 
+    /// The next track from another source while the first one plays: heard from there, and
+    /// the first one doesn't notice.
+    @Test func replacesTheNextTracksSource() async throws {
+        let a = try file(1), b = try file(2)
+        let refA = try FLACTests.reference(a), refB = try FLACTests.reference(b)
+        let player = makePlayer()
+        let id = UUID()
+        var advanced: [UUID] = []
+        player.onAdvance = { advanced.append($0) }
+        player.load(item(a), next: AudioEnginePlayer.Item(id: id) { try await FLACTrackSource(FileByteSource(url: a)) })
+        player.play()
+        var output: [[Float]] = [[], []]
+        try await render(player, seconds: 0.3, into: &output)
+        #expect(player.canReplaceNext)
+        player.replaceNext(AudioEnginePlayer.Item(id: id) { try await FLACTrackSource(FileByteSource(url: b)) })
+        try await render(player, seconds: Double(refA.frameLength + refB.frameLength) / rate, into: &output)
+
+        #expect(advanced == [id])
+        let lengthA = Int(refA.frameLength), lengthB = Int(refB.frameLength)
+        #expect(Array(output[0][0..<lengthA]) == Array(UnsafeBufferPointer(start: refA.floatChannelData![0], count: lengthA)))
+        #expect(Array(output[0][lengthA..<lengthA + lengthB]) == Array(UnsafeBufferPointer(start: refB.floatChannelData![0], count: lengthB)))
+    }
+
     /// With a crossfade the end of A and the start of B overlap, equal-power, and the
     /// rest of each plays untouched.
     @Test func crossfadesIntoTheNextTrack() async throws {

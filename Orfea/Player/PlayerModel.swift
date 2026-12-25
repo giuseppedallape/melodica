@@ -57,6 +57,8 @@ final class PlayerModel {
     @ObservationIgnored let engine = AudioEnginePlayer()
     /// The music as frequency bands, for the visualizers.
     @ObservationIgnored let spectrum = SpectrumMonitor()
+    /// The output changed while the current song was being heard.
+    @ObservationIgnored private var streamsStale = false
     /// Reload attempts per queue entry after a failed load.
     @ObservationIgnored private var loadRetries: [UUID: Int] = [:]
 
@@ -72,6 +74,8 @@ final class PlayerModel {
         let quality: PlaybackQuality
         /// A download: nothing to fetch.
         var isLocal = false
+        /// The highest sample rate the output can use, when the server is to send no more.
+        var rateLimit: Int?
     }
 
     /// Normalization and crossfade, read from the settings by the app shell.
@@ -88,6 +92,16 @@ final class PlayerModel {
 
     /// The quality each queue entry is actually delivered at (for the Now Playing badge).
     private(set) var deliveredQuality: [UUID: PlaybackQuality] = [:]
+    /// The sample rate the server converts an entry to, lossless, as the output can't use
+    /// the file's own.
+    private(set) var tailoredRate: [UUID: Int] = [:]
+    var currentTailoredRate: Int? { currentID.flatMap { tailoredRate[$0] } }
+    /// The limit each entry was asked with.
+    @ObservationIgnored private var rateLimits: [UUID: Int] = [:]
+    /// Files' own sample rates, by track; 0 when there's nothing to convert.
+    @ObservationIgnored private var fileRates: [String: Int] = [:]
+    /// iPhone: where a cable or USB device turned out to stop, until another is connected.
+    @ObservationIgnored private var measuredRate: Int?
 
     var currentDeliveredQuality: PlaybackQuality? {
         currentID.flatMap { deliveredQuality[$0] }
@@ -161,7 +175,7 @@ final class PlayerModel {
     func resume() {
         guard let currentID else { return }
         activateAudioSession()
-        if engine.currentItemID == nil { startFresh(at: currentID, from: elapsed) }
+        if engine.currentItemID == nil || (streamsStale && isStreamStale(currentID)) { startFresh(at: currentID, from: elapsed) }
         engine.play()
         isPlaying = true
         updateNowPlaying()
@@ -343,6 +357,7 @@ final class PlayerModel {
     private func startFresh(at id: UUID, from time: TimeInterval = 0) {
         currentID = id
         elapsed = time
+        streamsStale = false
         guard let item = makeItem(id, after: nil) else {
             engine.stop()
             didChangeTrack()
@@ -356,6 +371,77 @@ final class PlayerModel {
     /// Makes `id` current, from its start.
     private func move(to id: UUID) {
         startFresh(at: id)
+    }
+
+    /// The highest sample rate the output can use; `nil` when there's no telling (yet).
+    func outputRateLimit(on kind: AudioOutput.Kind?) -> Int? {
+        #if os(macOS)
+        // The device works at the rate it's set to, in Audio MIDI Setup.
+        let rate = Int(engine.hardwareSampleRate)
+        return kind?.maximumSampleRate ?? (rate > 0 ? rate : nil)
+        #else
+        return kind?.maximumSampleRate ?? measuredRate
+        #endif
+    }
+
+    /// The sound goes elsewhere, or the settings changed what to ask for there.
+    func outputChanged() {
+        measuredRate = nil
+        streamingChanged()
+    }
+
+    /// The next song comes as it suits the output now, and so does the current one unless
+    /// it's being heard, which goes on as it is.
+    private func streamingChanged() {
+        guard let currentID, engine.currentItemID != nil else { return }
+        if isStreamStale(currentID) {
+            if !isPlaying { return startFresh(at: currentID, from: elapsed) }
+            // Headphones pulled out: about to pause. It's looked at again on resuming.
+            streamsStale = true
+        }
+        if let next = autoNextID, next != currentID, isStreamStale(next), engine.canReplaceNext,
+           let item = makeItem(next, after: currentID) {
+            engine.replaceNext(item)
+        }
+    }
+
+    /// Whether `id` would be asked for differently now.
+    private func isStreamStale(_ id: UUID) -> Bool {
+        guard let track = queue.first(where: { $0.id == id })?.track, let quality = deliveredQuality[id],
+              let now = sourceResolver?(track) else { return false }
+        guard now.quality == quality else { return true }
+        guard let rate = fileRates[track.ratingKey] else { return now.rateLimit != rateLimits[id] }
+        return OutputRate.target(for: rate, limit: now.rateLimit) != OutputRate.target(for: rate, limit: rateLimits[id])
+    }
+
+    /// iOS doesn't say how far a cable or USB device goes, but it's asked for the song's
+    /// rate: when it stays below, that's its limit, for the songs that follow.
+    private func measureOutput() {
+        #if os(iOS)
+        guard measuredRate == nil, elapsed > 3, let wanted = engine.outputFormat?.sampleRate, wanted > 48_000,
+              case let rate = engine.hardwareSampleRate, rate >= 44_100, rate < wanted else { return }
+        measuredRate = Int(rate)
+        streamingChanged()
+        #endif
+    }
+
+    /// The file's sample rate, 0 when it isn't lossless: only the track's own page has it.
+    private func fileRate(of track: PlexMetadata) async -> Int? {
+        if let known = fileRates[track.ratingKey] { return known }
+        var quality = track.audioQuality
+        if quality?.sampleRate == nil { quality = (try? await server?.item(track.ratingKey))?.audioQuality }
+        guard let quality, let rate = quality.sampleRate else { return nil }
+        fileRates[track.ratingKey] = quality.isLossless ? rate : 0
+        return fileRates[track.ratingKey]
+    }
+
+    /// `track` converted to what the output can use, when that's less than the file.
+    private func tailored(_ track: PlexMetadata, for id: UUID, limit: Int) async -> (any AudioTrackSource)? {
+        guard let rate = await fileRate(of: track), let target = OutputRate.target(for: rate, limit: limit),
+              let open = server?.tailoredSource(for: track, sampleRate: target), let source = try? await open() else { return nil }
+        // Asked for otherwise in the meantime?
+        if rateLimits[id] == limit { tailoredRate[id] = target }
+        return source
     }
 
     /// Tells the engine what plays after the current track.
@@ -373,6 +459,8 @@ final class PlayerModel {
         }
         guard let resolved else { return nil }
         deliveredQuality[entry.id] = resolved.quality
+        tailoredRate[entry.id] = nil
+        rateLimits[entry.id] = resolved.rateLimit
 
         let options = options()
         let album = entry.track.parentRatingKey
@@ -385,13 +473,21 @@ final class PlayerModel {
         let neighbours = [index > 0 ? queue[index - 1] : nil, index + 1 < queue.count ? queue[index + 1] : nil]
         let albumMode = album != nil && neighbours.contains { $0?.track.parentRatingKey == album }
 
-        let base = resolved.open
+        var base = resolved.open
+        // Not again after it broke off: the file itself is the surer way.
+        if let limit = resolved.rateLimit, loadRetries[id, default: 0] == 0 {
+            let original = base, track = entry.track
+            base = { [weak self] in
+                if let source = await self?.tailored(track, for: id, limit: limit) { return source }
+                return try await original()
+            }
+        }
         guard options.normalizesVolume, let server else {
             appliedGain[id] = nil
             return AudioEnginePlayer.Item(id: id, crossfade: crossfade, open: base)
         }
         let track = entry.track
-        let open: @Sendable () async throws -> any AudioTrackSource = { [weak self] in
+        let open: @Sendable () async throws -> any AudioTrackSource = { [weak self, base] in
             async let source = base()
             guard let loudness = await server.loudness(for: track) else { return try await source }
             let db = loudness.gainDB(albumMode: albumMode)
@@ -411,6 +507,7 @@ final class PlayerModel {
         if let track = current { report(.stopped, track: track, position: duration) }
         currentID = id
         elapsed = 0
+        streamsStale = false
         loadRetries[id] = nil
         syncBuffer()
         didChangeTrack()
@@ -529,6 +626,7 @@ final class PlayerModel {
     private func tick() {
         guard current != nil, isPlaying, !isBuffering else { return }
         elapsed = engine.currentTime
+        measureOutput()
         if Date.now.timeIntervalSince(lastTimelineReport) > 10 {
             report(.playing)
         }

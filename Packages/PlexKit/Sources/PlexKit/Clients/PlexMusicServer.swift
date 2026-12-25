@@ -199,5 +199,9 @@ public struct PlexMusicServer: MusicServer {
         -> @Sendable () async throws -> any AudioTrackSource {
         client.audioSource(for: track, quality: quality, localFile: localFile)
     }
+
+    public func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)? {
+        client.tailoredSource(for: track, sampleRate: sampleRate)
+    }
     #endif
 }

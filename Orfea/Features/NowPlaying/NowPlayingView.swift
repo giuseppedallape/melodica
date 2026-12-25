@@ -504,13 +504,11 @@ struct NowPlayingView: View {
 
     /// Progress bar with the quality badge, which opens the signal path.
     private var scrubber: some View {
-        PlaybackScrubber(elapsed: player.elapsed, duration: player.duration, style: look.seekBar, levels: levels) {
+        // Read here: the scrubber's own closure wouldn't notice the quality arriving.
+        let badge = PlayingQualityBadge(quality: quality, delivered: player.currentDeliveredQuality, isOptimized: player.currentTailoredRate != nil)
+        return PlaybackScrubber(elapsed: player.elapsed, duration: player.duration, style: look.seekBar, levels: levels) {
             Button { showsSignalPath = true } label: {
-                if let delivered = player.currentDeliveredQuality, delivered != .original {
-                    StreamQualityBadge(quality: delivered)
-                } else if let quality {
-                    AudioQualityBadge(quality: quality)
-                }
+                badge
             }
             .buttonStyle(.plain)
             .transition(.opacity)

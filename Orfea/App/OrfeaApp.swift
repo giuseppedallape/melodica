@@ -26,6 +26,7 @@ struct OrfeaApp: App {
         let settings = AppSettings()
         player.engine.equalizer = settings.equalizer.output
         settings.equalizerChanged = { [weak player] curve in player?.engine.equalizer = curve }
+        settings.streamingChanged = { [weak player] in player?.outputChanged() }
         // After the engine's told: the device in use may have another sound.
         let outputs = OutputMonitor(settings: settings)
         let network = NetworkMonitor()
