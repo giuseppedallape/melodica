@@ -34,14 +34,31 @@ public struct LyricsStore: Sendable {
     @concurrent
     public func write(_ lyrics: Lyrics, for track: PlexMetadata) async {
         let entry = Entry(title: track.title, artist: track.artistName, lyrics: lyrics)
-        guard let data = try? JSONEncoder().encode(entry) else { return }
+        save(entry, to: file(for: track))
+    }
+
+    /// Translations made on the device, by original text: a corrected line simply isn't
+    /// there. `key` is a song's or, for a biography, any other of the caller's.
+    @concurrent
+    public func readTranslations(of key: String, into language: String) async -> [String: String] {
+        guard let data = try? Data(contentsOf: translationsFile(key, language)) else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    @concurrent
+    public func writeTranslations(_ translations: [String: String], of key: String, into language: String) async {
+        save(translations, to: translationsFile(key, language))
+    }
+
+    private func save(_ value: some Encodable, to file: URL) {
+        guard let data = try? JSONEncoder().encode(value) else { return }
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         // They can be loaded again: no need for them in the device's backup.
         var root = root
         var values = URLResourceValues()
         values.isExcludedFromBackup = true
         try? root.setResourceValues(values)
-        try? data.write(to: file(for: track), options: .atomic)
+        try? data.write(to: file, options: .atomic)
     }
 
     /// Forgets every server's lyrics (signing out).
@@ -51,6 +68,11 @@ public struct LyricsStore: Sendable {
 
     private func file(for track: PlexMetadata) -> URL {
         folder.appending(path: Self.fileName(track.ratingKey) + ".json")
+    }
+
+    /// The names' own dots are encoded, so this never meets a song's file.
+    private func translationsFile(_ key: String, _ language: String) -> URL {
+        folder.appending(path: Self.fileName(key) + "." + Self.fileName(language) + ".json")
     }
 
     /// Reversible, so two keys never share a file.

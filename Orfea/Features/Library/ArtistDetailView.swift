@@ -495,14 +495,29 @@ private struct AboutArtistSheet: View {
     /// the system's light background once pulled up, and the text would vanish.
     let palette: ArtworkPalette
 
-    @State private var sourceLanguage: Locale.Language?
-    @State private var translation: String?
+    /// How to translate it; nil when there's nothing to translate.
+    @State private var possible: TranslationSession.Configuration?
+    /// The paragraphs translated so far, by original.
+    @State private var translations: [String: String] = [:]
+    @State private var isTranslating = false
     @State private var showsTranslation = false
     @State private var translationConfig: TranslationSession.Configuration?
 
     private var cacheKey: String { "bio-\(artistKey)" }
     private var paragraphs: [String] {
         summary.components(separatedBy: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+    }
+
+    /// Paragraphs turn into the translation as each one is ready.
+    private var shownText: String {
+        guard showsTranslation, !translations.isEmpty else { return summary }
+        return paragraphs.map { translations[$0] ?? $0 }.joined(separator: "\n\n")
+    }
+
+    private func translate() {
+        guard let possible, paragraphs.contains(where: { translations[$0] == nil }) else { return }
+        isTranslating = true
+        translationConfig = possible.restarting(translationConfig)
     }
 
     var body: some View {
@@ -514,13 +529,13 @@ private struct AboutArtistSheet: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                     }
-                    if showsTranslation, translation == nil {
+                    if showsTranslation, isTranslating {
                         ProgressView()
                             .frame(maxWidth: .infinity)
                     }
-                    Text(showsTranslation ? (translation ?? summary) : summary)
+                    Text(shownText)
                         .textSelection(.enabled)
-                        .opacity(showsTranslation && translation == nil ? 0.4 : 1)
+                        .opacity(showsTranslation && isTranslating && translations.isEmpty ? 0.4 : 1)
                         .contentTransition(.opacity)
                 }
                 .padding()
@@ -528,13 +543,11 @@ private struct AboutArtistSheet: View {
             .navigationTitle(name)
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
-                if sourceLanguage != nil {
+                if possible != nil {
                     ToolbarItem(placement: .cancellationAction) {
                         Button {
                             withAnimation(.easeInOut(duration: 0.3)) { showsTranslation.toggle() }
-                            if showsTranslation, translation == nil, let sourceLanguage {
-                                translationConfig = .init(source: sourceLanguage, target: TranslationSupport.target)
-                            }
+                            if showsTranslation { translate() }
                         } label: {
                             Label(showsTranslation ? "Show Original" : "Translate", systemImage: "translate")
                         }
@@ -553,16 +566,23 @@ private struct AboutArtistSheet: View {
             }
         }
         .task {
-            if let cached = library.translations[cacheKey]?[0] { translation = cached }
-            sourceLanguage = await TranslationSupport.sourceLanguage(of: summary)
+            translations = await library.keptTranslations(of: cacheKey)
+            possible = await TranslationSupport.configuration(for: summary)
         }
         .translationTask(translationConfig) { session in
-            let pieces = Dictionary(uniqueKeysWithValues: paragraphs.enumerated().map { ($0.offset, $0.element) })
-            let translated = await TranslationSupport.translate(pieces, with: session)
-            guard !translated.isEmpty else { return }
-            let text = pieces.keys.sorted().map { translated[$0] ?? pieces[$0] ?? "" }.joined(separator: "\n\n")
-            library.translations[cacheKey] = [0: text]
-            withAnimation(.easeInOut(duration: 0.3)) { translation = text }
+            do {
+                try await library.translate(paragraphs, of: cacheKey, with: session) { text, translation in
+                    withAnimation(.easeInOut(duration: 0.3)) { translations[text] = translation }
+                }
+            } catch {
+                guard !Task.isCancelled else { return }
+                if TranslationSupport.refused(translationConfig) {
+                    possible = await TranslationSupport.configuration(for: summary)
+                    translate()
+                    return
+                }
+            }
+            withAnimation(.easeInOut(duration: 0.3)) { isTranslating = false }
         }
         .environment(\.colorScheme, palette.isLight ? .light : .dark)
         .tint(palette.isLight ? Color.black : Color.white)

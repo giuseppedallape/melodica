@@ -50,7 +50,15 @@ import Testing
         #expect(await store.read(for: try track("a_1", "Song")) == nil)
         #expect(await LyricsStore(serverID: "http://a_b", root: root).read(for: try track("a/1", "Song")) == nil)
 
+        // Translations sit beside the lyrics, one file per language.
+        await store.writeTranslations(["One": "Uno"], of: "a/1", into: "it")
+        #expect(await store.readTranslations(of: "a/1", into: "it") == ["One": "Uno"])
+        #expect(await store.readTranslations(of: "a/1", into: "fr").isEmpty)
+        #expect(await store.readTranslations(of: "a/2", into: "it").isEmpty)
+        #expect(await store.read(for: try track("a/1", "Song")) == lyrics)
+
         LyricsStore.clear(root: root)
         #expect(await store.read(for: try track("a/1", "Song")) == nil)
+        #expect(await store.readTranslations(of: "a/1", into: "it").isEmpty)
     }
 }

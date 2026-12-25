@@ -18,8 +18,9 @@ final class Library {
     /// Songs whose lyrics the server has but didn't hand over the last time.
     @ObservationIgnored var undeliveredLyrics: Set<String> = []
     @ObservationIgnored let lyricsStore: LyricsStore
-    /// Translations already made (lyrics by track key, biographies by artist key).
-    @ObservationIgnored var translations: [String: [Int: String]] = [:]
+    /// Translations already made (lyrics by track key, biographies by artist key), each by
+    /// its original text. `lyricsStore` keeps them on disk.
+    @ObservationIgnored var translations: [String: [String: String]] = [:]
     /// Favourites changed in this session (the items we hold keep the old rating).
     private var favoriteOverrides: [String: Bool] = [:]
     /// The server's playlists, kept current as they're made and changed here.

@@ -79,6 +79,8 @@ struct LyricsView: View {
                 }
             }
             .onChange(of: current) { _, index in follow(index, proxy: proxy) }
+            // Translations above the current line move it.
+            .onChange(of: translations) { _, _ in follow(current, proxy: proxy) }
             .onChange(of: userScrolling) { _, scrolling in
                 if !scrolling { follow(current, proxy: proxy) }
             }
