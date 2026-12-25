@@ -100,6 +100,7 @@ struct NowPlayingView: View {
             // Set explicitly: the sheet inherits the player's dark scheme but would get
             // the system's light background, white at first and black once pulled up.
             SignalPathView(quality: quality)
+                .softTopEdge()
                 .scrollContentBackground(.hidden)
                 .environment(\.colorScheme, .dark)
                 .presentationBackground(pageColor.mix(with: .black, by: 0.45))
@@ -176,9 +177,9 @@ struct NowPlayingView: View {
                 .frame(width: showsSide ? left : right)
                 .position(x: showsSide ? leftX : rightX, y: size.height * (showsSide ? 0.65 : 0.25))
 
-            controls
+            controls(isLow: true)
                 .frame(width: showsSide ? left : right)
-                .position(x: showsSide ? leftX : rightX, y: size.height * (showsSide ? 0.83 : 0.54))
+                .position(x: showsSide ? leftX : rightX, y: size.height * (showsSide ? 0.83 : 0.565))
 
             if showsSide {
                 sidePanel(lyricsScale: 0.85)
@@ -673,19 +674,23 @@ struct NowPlayingView: View {
     // MARK: Transport
 
     /// Previous, play/pause, next in the chosen style.
-    private var controls: some View {
+    private var controls: some View { controls(isLow: false) }
+
+    /// `isLow`: little height to spare (the iPhone held sideways), so the glass circles are
+    /// smaller, or they'd cover the times above and the volume below.
+    private func controls(isLow: Bool) -> some View {
         let style = look.controls
         return HStack(spacing: style == .glass ? 26 : 0) {
             Button {
                 previousTaps += 1
                 player.previous()
             } label: {
-                transportSymbol("backward.fill", style: style, bounce: previousTaps)
+                transportSymbol("backward.fill", style: style, isLow: isLow, bounce: previousTaps)
             }
             .accessibilityLabel(Text("Previous"))
 
             Button { player.togglePlayPause() } label: {
-                playPauseLabel(style: style)
+                playPauseLabel(style: style, isLow: isLow)
             }
             .accessibilityLabel(player.isPlaying ? Text("Pause") : Text("Play"))
             .sensoryFeedback(.impact(weight: .light), trigger: player.isPlaying)
@@ -694,7 +699,7 @@ struct NowPlayingView: View {
                 nextTaps += 1
                 player.next()
             } label: {
-                transportSymbol("forward.fill", style: style, bounce: nextTaps)
+                transportSymbol("forward.fill", style: style, isLow: isLow, bounce: nextTaps)
             }
             .disabled(!player.hasNext)
             .accessibilityLabel(Text("Next"))
@@ -705,7 +710,7 @@ struct NowPlayingView: View {
     }
 
     @ViewBuilder
-    private func transportSymbol(_ name: String, style: ControlsStyle, bounce: Int) -> some View {
+    private func transportSymbol(_ name: String, style: ControlsStyle, isLow: Bool, bounce: Int) -> some View {
         let symbol = Image(systemName: name).symbolEffect(.bounce.down, value: bounce)
         switch style {
         case .classic:
@@ -715,8 +720,8 @@ struct NowPlayingView: View {
                 .contentShape(.rect)
         case .glass:
             symbol
-                .font(.system(size: 22))
-                .frame(width: 58, height: 58)
+                .font(.system(size: isLow ? 18 : 22))
+                .frame(width: isLow ? 46 : 58, height: isLow ? 46 : 58)
                 .glassEffect(.regular.interactive(), in: .circle)
         case .minimal:
             symbol
@@ -727,16 +732,16 @@ struct NowPlayingView: View {
     }
 
     @ViewBuilder
-    private func playPauseLabel(style: ControlsStyle) -> some View {
+    private func playPauseLabel(style: ControlsStyle, isLow: Bool) -> some View {
         switch style {
         case .classic:
             PlayPauseGlyph(size: 54)
                 .frame(maxWidth: .infinity, minHeight: 60)
                 .contentShape(.rect)
         case .glass:
-            PlayPauseGlyph(size: 34)
+            PlayPauseGlyph(size: isLow ? 26 : 34)
                 .foregroundStyle(pageColor)
-                .frame(width: 78, height: 78)
+                .frame(width: isLow ? 58 : 78, height: isLow ? 58 : 78)
                 .background(Circle().fill(.primary))
                 .contentShape(.circle)
         case .minimal:

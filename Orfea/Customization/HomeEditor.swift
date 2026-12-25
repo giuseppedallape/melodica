@@ -61,6 +61,7 @@ struct HomeEditor: View {
         }
         .sheet(isPresented: $showsGallery) {
             HomeGallery { kind in add(kind) }
+                .softTopEdge()
         }
         .confirmationDialog("Reset Home", isPresented: $confirmsReset, titleVisibility: .visible) {
             Button("Reset Home", role: .destructive) {

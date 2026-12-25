@@ -19,7 +19,7 @@ private struct StudioPresentation: ViewModifier {
     func body(content: Content) -> some View {
         content
             .environment(presenter)
-            .sheet(item: $presenter.item) { StudioView(item: $0) }
+            .sheet(item: $presenter.item) { StudioView(item: $0).softTopEdge() }
     }
 }
 

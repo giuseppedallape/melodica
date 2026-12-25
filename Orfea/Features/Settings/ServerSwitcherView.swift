@@ -34,7 +34,7 @@ struct ServerSwitcherView: View {
         }
         .formStyle(.grouped)
         .navigationTitle("Server")
-        .sheet(item: $signsIn) { ServerSignInSheet(kind: $0) }
+        .sheet(item: $signsIn) { ServerSignInSheet(kind: $0).softTopEdge() }
         .confirmationDialog(
             confirmsSignOut.map { "Sign out of \($0.title)?" } ?? "",
             isPresented: Binding { confirmsSignOut != nil } set: { if !$0 { confirmsSignOut = nil } },

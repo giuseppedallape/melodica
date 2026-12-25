@@ -53,6 +53,7 @@ struct HomeView: View {
         }
         .sheet(isPresented: $showsSettings) {
             NavigationStack { SettingsView() }
+                .softTopEdge()
         }
         #endif
         // New or changed components load as they appear in the list.

@@ -429,6 +429,7 @@ struct MacPlayerDisplay: View {
                     .accessibilityLabel(Text("Shows the signal path"))
                     .popover(isPresented: $showsSignalPath, arrowEdge: Self.signalPathArrow) {
                         SignalPathView(quality: quality)
+                            .softTopEdge()
                             #if os(iOS)
                             // A list has no size of its own: the popover would open empty.
                             .frame(width: 380, height: 480)

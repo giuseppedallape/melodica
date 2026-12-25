@@ -34,7 +34,7 @@ struct SignInView: View {
             .frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
-        .sheet(item: $signsIn) { ServerSignInSheet(kind: $0) }
+        .sheet(item: $signsIn) { ServerSignInSheet(kind: $0).softTopEdge() }
     }
 
     private var choices: some View {

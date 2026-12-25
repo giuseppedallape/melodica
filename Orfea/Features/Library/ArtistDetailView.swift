@@ -97,6 +97,7 @@ struct ArtistDetailView: View {
         .scrollEdgeEffectStyle(.soft, for: .top)
         .sheet(isPresented: $showsAbout) {
             AboutArtistSheet(artistKey: artist.ratingKey, name: artist.title, summary: summary ?? "", details: page?.details, palette: palette ?? .neutral)
+                .softTopEdge()
         }
         #if os(iOS)
         .toolbar {

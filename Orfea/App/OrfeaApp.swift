@@ -153,6 +153,7 @@ struct OrfeaApp: App {
 
     private var root: some View {
         RootView()
+            .softTopEdge()
             // Settings ▸ Personalization: Orfea's own colour unless another was picked.
             .tint(settings.look.accent.color)
             .environment(app)

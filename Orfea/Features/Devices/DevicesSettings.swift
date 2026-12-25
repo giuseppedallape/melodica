@@ -325,6 +325,7 @@ struct DeviceDetail: View {
                         }
                     }
             }
+            .softTopEdge()
             .presentationDetents([.medium, .large])
         }
         #endif

@@ -120,6 +120,8 @@ struct OpenPage {
 
 extension EnvironmentValues {
     @Entry var openPage = OpenPage { _ in }
+    /// The title of the page a list is shown inside of, instead of its own.
+    @Entry var enclosingTitle: LocalizedStringKey?
 }
 
 /// An artist page opened from one of their albums: that cover stands in when Plex has
@@ -133,21 +135,37 @@ extension View {
     /// A tab's title, large and on the same row as its toolbar buttons (iOS 26 style),
     /// instead of a large title under an empty bar.
     func tabTitle(_ title: LocalizedStringKey) -> some View {
+        #if os(iOS)
+        modifier(TabTitle(title: title))
+        #else
         navigationTitle(title)
-            #if os(iOS)
-            .modifier(TabTitleMode())
-            #endif
+        #endif
+    }
+
+    /// Pages fade out under the title, without the bar with a sharp edge iOS 27 draws there
+    /// on its own (iOS 26 already fades). Sheets don't inherit it: each asks for its own.
+    @ViewBuilder
+    func softTopEdge() -> some View {
+        #if os(iOS)
+        scrollEdgeEffectStyle(.soft, for: .top)
+        #else
+        self
+        #endif
     }
 }
 
 #if os(iOS)
 /// The title large beside the page's buttons; under them when the iPad's sidebar slides
 /// over the page, so its button takes the top left corner, as in Music.
-private struct TabTitleMode: ViewModifier {
+private struct TabTitle: ViewModifier {
     @Environment(\.floatsSidebar) private var floatsSidebar
+    @Environment(\.enclosingTitle) private var enclosingTitle
+    let title: LocalizedStringKey
 
     func body(content: Content) -> some View {
-        content.toolbarTitleDisplayMode(floatsSidebar ? .large : .inlineLarge)
+        content
+            .navigationTitle(enclosingTitle ?? title)
+            .toolbarTitleDisplayMode(floatsSidebar ? .large : .inlineLarge)
     }
 }
 #endif
