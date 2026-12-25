@@ -331,6 +331,9 @@ private struct PlayerChrome: ViewModifier {
     @Environment(AppModel.self) private var app
     @Environment(PageRouter.self) private var router: PageRouter?
     @Environment(DownloadManager.self) private var downloads
+    #if os(iOS)
+    @Environment(\.colorScheme) private var colorScheme
+    #endif
     @State private var showsNowPlaying = false
     /// Failed downloads already told about.
     @State private var toldFailures = 0
@@ -340,6 +343,7 @@ private struct PlayerChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(iOS)
+            .background(BarSchemeRefresh(scheme: colorScheme))
             .tabBarMinimizeBehavior(settings.look.tabCollapse == .never ? .never : .onScrollDown)
             .tabViewBottomAccessory {
                 MiniPlayerView { showsNowPlaying = true }

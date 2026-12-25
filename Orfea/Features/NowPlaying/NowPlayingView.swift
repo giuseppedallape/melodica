@@ -3,8 +3,8 @@ import PlexKit
 
 /// Full-screen player, laid out like Apple Music.
 ///
-/// It zooms out of the mini player and back into it (the system zoom transition, so a
-/// swipe down anywhere closes it). Three layouts share the transport controls:
+/// It zooms out of the mini player and back into it (the system zoom transition), and
+/// closes pulled down by the cover or anywhere else. Three layouts share the transport controls:
 /// - **Artwork**: a cover wider than the controls column; it relaxes when paused.
 /// - **Lyrics**: the cover flies into a compact header; timed lyrics follow the song,
 ///   with an on-device translation under each line on request.
@@ -74,7 +74,7 @@ struct NowPlayingView: View {
                         withAnimation(.spring(duration: 0.35)) { pullDown = 0 }
                     }
                 },
-            // On the iPhone the zoom's own swipe closes it: nothing in its way.
+            // The iPhone's is `pullDownToClose`.
             isEnabled: isPadPlayer
         )
         .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { isPadPlayer = $0 }
@@ -89,6 +89,7 @@ struct NowPlayingView: View {
         // Also the presentation's own background, so the zoom never shows white. Not on
         // the iPad, where the pulled-down player uncovers the app.
         .presentationBackground { if !isPadPlayer { background } }
+        .pullDownToClose(isEnabled: !isPadPlayer)
         .environment(\.colorScheme, .dark)
         // Over the window: its own questions, or they'd be asked behind it.
         .playlistEditing()
@@ -224,6 +225,7 @@ struct NowPlayingView: View {
                 .position(x: size.width / 2, y: controlsY)
             #if os(iOS)
             VolumeSlider()
+                .keepsItsDrags()
                 .frame(width: column)
                 .position(x: size.width / 2, y: volume)
             #endif
@@ -268,6 +270,7 @@ struct NowPlayingView: View {
 
                 #if os(iOS)
                 VolumeSlider()
+                    .keepsItsDrags()
                     .frame(width: column)
                     .position(x: x, y: size.height * 0.88)
                 #endif
@@ -406,6 +409,7 @@ struct NowPlayingView: View {
 
             #if os(iOS)
             VolumeSlider()
+                .keepsItsDrags()
                 .frame(width: column)
                 .position(x: column / 2, y: height * 0.86)
             #endif
@@ -435,6 +439,7 @@ struct NowPlayingView: View {
         } onSeek: {
             player.seek(to: $0)
         }
+        .keepsItsDrags()
     }
 
     private func trackTitles(titleFont: Font, subtitleFont: Font, alignment: HorizontalAlignment) -> some View {
