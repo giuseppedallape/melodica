@@ -40,6 +40,10 @@ public struct PlexMusicServer: MusicServer {
         try await client.children(of: id)
     }
 
+    public func albums(ofArtist id: String) async throws -> [PlexMetadata] {
+        try await client.albums(ofArtist: id, in: section)
+    }
+
     public func allTracks(of artistID: String) async throws -> [PlexMetadata] {
         try await client.allTracks(of: artistID)
     }

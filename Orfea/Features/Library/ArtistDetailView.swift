@@ -3,7 +3,7 @@ import PlexKit
 import Translation
 
 /// An artist, Apple Music style: a full-bleed photo fading into the page colour, the name
-/// over it, then popular songs, the latest release, the albums and the biography.
+/// over it, then popular songs, the latest release, the albums, singles and live records, and the biography.
 struct ArtistDetailView: View {
     @Environment(Library.self) private var library
     @Environment(PlayerModel.self) private var player
@@ -29,6 +29,7 @@ struct ArtistDetailView: View {
     }
 
     private struct Page {
+        /// Every release, newest first: albums, singles and live records.
         let albums: [PlexMetadata]
         let popular: [PlexMetadata]
         let details: PlexMetadata?
@@ -70,8 +71,11 @@ struct ArtistDetailView: View {
                                 .padding(.horizontal, margin)
                         }
                     }
-                    if !page.albums.isEmpty {
-                        ArtistAlbumsSection(artist: artist, albums: page.albums, margin: margin)
+                    ForEach(ReleaseKind.allCases, id: \.self) { kind in
+                        let releases = page.albums.filter { $0.releaseKind == kind }
+                        if !releases.isEmpty {
+                            ArtistAlbumsSection(artist: artist, kind: kind, albums: releases, margin: margin)
+                        }
                     }
                     if let summary = page.summary {
                         about(summary)
@@ -134,7 +138,7 @@ struct ArtistDetailView: View {
         let server = library.server
         async let details = try? server.item(artist.ratingKey)
         async let popular = (try? server.popularTracks(of: artist.ratingKey, limit: 10)) ?? []
-        let albums = try await server.children(of: artist.ratingKey)
+        let albums = try await server.albums(ofArtist: artist.ratingKey)
             .sorted { ($0.originallyAvailableAt ?? String($0.year ?? 0)) > ($1.originallyAvailableAt ?? String($1.year ?? 0)) }
         return Page(albums: albums, popular: await popular, details: await details)
     }

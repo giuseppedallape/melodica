@@ -28,6 +28,9 @@ public protocol MusicServer: Sendable {
     func tracks() async throws -> [PlexMetadata]
     /// An artist's albums, an album's tracks.
     func children(of id: String) async throws -> [PlexMetadata]
+    /// Everything an artist released, singles and live records too, with `releaseKind`
+    /// told when the server knows it.
+    func albums(ofArtist id: String) async throws -> [PlexMetadata]
     /// Every track of an artist.
     func allTracks(of artistID: String) async throws -> [PlexMetadata]
     /// One item with all its details (media, streams, genres…).

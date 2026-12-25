@@ -84,6 +84,11 @@ public struct JellyfinMusicServer: MusicServer {
         return try await list(.track, ["ParentId": id, "SortBy": "ParentIndexNumber,IndexNumber,SortName"], inLibrary: false)
     }
 
+    /// Jellyfin lists them all, but doesn't say which are singles or live.
+    public func albums(ofArtist id: String) async throws -> [PlexMetadata] {
+        try await children(of: id)
+    }
+
     public func allTracks(of artistID: String) async throws -> [PlexMetadata] {
         try await list(.track, ["ArtistIds": artistID, "SortBy": "Album,ParentIndexNumber,IndexNumber"])
     }

@@ -56,6 +56,10 @@ public struct PlexMetadata: Codable, Sendable, Identifiable, Hashable {
     /// Release date, "YYYY-MM-DD".
     public let originallyAvailableAt: String?
     public let genres: [PlexTag]?
+    /// Album: "Album", "EP" or "Single". Plex fills it only when albums are fetched by id.
+    public let formats: [PlexTag]?
+    /// Album: "Live", "Compilation", "Remix"… Filled like `formats`.
+    public let subformats: [PlexTag]?
     public let media: [PlexMedia]?
 
     enum CodingKeys: String, CodingKey {
@@ -67,6 +71,8 @@ public struct PlexMetadata: Codable, Sendable, Identifiable, Hashable {
         case leafCount, childCount, userRating, smart
         case studio, originallyAvailableAt
         case genres = "Genre"
+        case formats = "Format"
+        case subformats = "Subformat"
         case media = "Media"
     }
 
@@ -83,6 +89,15 @@ public struct PlexMetadata: Codable, Sendable, Identifiable, Hashable {
         case "playlist": .playlist
         default: nil
         }
+    }
+
+    /// Where an album goes on its artist's page. Live wins: a live EP is a live record first.
+    public var releaseKind: ReleaseKind {
+        func has(_ tags: [PlexTag]?, _ names: String...) -> Bool {
+            tags?.contains { names.contains($0.tag.lowercased()) } ?? false
+        }
+        if has(subformats, "live") { return .live }
+        return has(formats, "single", "ep") ? .single : .album
     }
 
     /// The best artist name to show for a track or album.
@@ -120,6 +135,15 @@ public struct PlexMetadata: Codable, Sendable, Identifiable, Hashable {
         guard let codec = stream?.codec ?? media.audioCodec else { return nil }
         return AudioQuality(codec: codec, bitDepth: stream?.bitDepth, sampleRate: stream?.samplingRate)
     }
+}
+
+/// The kinds an artist's releases are sorted into, in the order they're shown.
+public enum ReleaseKind: String, Sendable, Hashable, CaseIterable {
+    /// Studio albums, and whatever isn't one of the others (compilations, soundtracks…).
+    case album
+    /// Singles and EPs.
+    case single
+    case live
 }
 
 public struct PlexTag: Codable, Sendable, Hashable {

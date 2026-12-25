@@ -73,6 +73,10 @@ public struct SubsonicMusicServer: MusicServer {
         return albums.sorted { ($0.year ?? 0) > ($1.year ?? 0) }.map(\.metadata)
     }
 
+    public func albums(ofArtist id: String) async throws -> [PlexMetadata] {
+        try await children(of: id)
+    }
+
     public func allTracks(of artistID: String) async throws -> [PlexMetadata] {
         let albums = try await client.call("getArtist", ["id": artistID]).artist?.album ?? []
         return try await songs(ofAlbums: albums.map(\.id)).map(\.metadata)

@@ -81,7 +81,7 @@ struct WatchArtistView: View {
         .artworkBackground(artist.thumb)
         .task {
             for await items in model.list("artist-\(artist.ratingKey)", maxAge: CachePolicy.artist, fetch: {
-                try await $0.children(of: artist.ratingKey)
+                try await $0.albums(ofArtist: artist.ratingKey)
             }) {
                 albums = items.sorted { ($0.year ?? 0) > ($1.year ?? 0) }
             }

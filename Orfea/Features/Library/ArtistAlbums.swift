@@ -1,22 +1,31 @@
 import SwiftUI
 import PlexKit
 
-/// An artist's albums on their page: a row of covers to scroll, or "exposed", every album
+/// One kind of an artist's releases (albums, singles, live) on their page: a row of covers to scroll, or "exposed", every album
 /// with its details and all its songs below it. "See All" opens them on their own page.
 struct ArtistAlbumsSection: View {
     @Environment(\.openPage) private var openPage
 
     let artist: PlexMetadata
+    let kind: ReleaseKind
     let albums: [PlexMetadata]
     let margin: CGFloat
 
-    /// Remembered: whoever likes them exposed sees them so on every artist.
-    @AppStorage("artist.albums.exposed") private var exposed = false
+    /// Remembered per kind: whoever likes them exposed sees them so on every artist.
+    @AppStorage private var exposed: Bool
+
+    init(artist: PlexMetadata, kind: ReleaseKind, albums: [PlexMetadata], margin: CGFloat) {
+        self.artist = artist
+        self.kind = kind
+        self.albums = albums
+        self.margin = margin
+        _exposed = AppStorage(wrappedValue: false, kind.exposedKey)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: exposed ? 18 : 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text("Albums")
+                Text(kind.title)
                     .font(.title2.bold())
                 Spacer()
                 HStack(spacing: 8) {
@@ -27,7 +36,7 @@ struct ArtistAlbumsSection: View {
                             .contentTransition(.symbolEffect(.replace))
                     }
                     Button {
-                        openPage(ArtistAlbumsPage(artist: artist, albums: albums))
+                        openPage(ArtistAlbumsPage(artist: artist, kind: kind, albums: albums))
                     } label: {
                         Label("See All", systemImage: "chevron.forward")
                             .labelStyle(.titleOnly)
@@ -194,20 +203,26 @@ private struct ExposedAlbum: View {
 /// "See All": an artist's albums on their own page, as covers or exposed.
 struct ArtistAlbumsPage: Hashable {
     let artist: PlexMetadata
+    let kind: ReleaseKind
     let albums: [PlexMetadata]
 }
 
 struct ArtistAlbumsView: View {
     let page: ArtistAlbumsPage
 
-    @AppStorage("artist.albums.exposed") private var exposed = false
+    @AppStorage private var exposed: Bool
     @Environment(\.isWide) private var isWide
+
+    init(page: ArtistAlbumsPage) {
+        self.page = page
+        _exposed = AppStorage(wrappedValue: false, page.kind.exposedKey)
+    }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 #if os(macOS)
-                PageTitle("Albums")
+                PageTitle(page.kind.title)
                 #endif
                 if exposed {
                     ExposedAlbums(artist: page.artist, albums: page.albums)
@@ -219,7 +234,7 @@ struct ArtistAlbumsView: View {
             .padding(.vertical)
             .animation(.smooth, value: exposed)
         }
-        .navigationTitle("Albums")
+        .navigationTitle(page.kind.title)
         #if os(iOS)
         .navigationSubtitle(page.artist.title)
         .toolbar {
@@ -233,5 +248,23 @@ struct ArtistAlbumsView: View {
             }
         }
         #endif
+    }
+}
+
+extension ReleaseKind {
+    var title: LocalizedStringKey {
+        switch self {
+        case .album: "Albums"
+        case .single: "Singles & EPs"
+        case .live: "Live Albums"
+        }
+    }
+
+    fileprivate var exposedKey: String {
+        switch self {
+        case .album: "artist.albums.exposed"
+        case .single: "artist.singles.exposed"
+        case .live: "artist.live.exposed"
+        }
     }
 }

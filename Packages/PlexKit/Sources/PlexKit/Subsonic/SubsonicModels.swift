@@ -112,6 +112,8 @@ struct SubsonicAlbum: Decodable, Sendable {
     let year: Int?
     let genre: String?
     let genres: [SubsonicNamed]?
+    /// OpenSubsonic, from MusicBrainz: "Album", "EP", "Single", "Live"…
+    let releaseTypes: [String]?
     let starred: String?
     let userRating: Int?
     let song: [SubsonicSong]?
@@ -124,7 +126,9 @@ struct SubsonicAlbum: Decodable, Sendable {
             thumb: coverArt, year: year, duration: duration.map { $0 * 1000 },
             addedAt: seconds(created), lastViewedAt: seconds(played), viewCount: playCount,
             leafCount: songCount, userRating: rating(starred: starred, userRating: userRating),
-            genres: genres.isEmpty ? nil : genres
+            genres: genres.isEmpty ? nil : genres,
+            // One list for both of Plex's: `releaseKind` looks for the names it knows.
+            formats: releaseTypes?.map { PlexTag($0) }, subformats: releaseTypes?.map { PlexTag($0) }
         )
     }
 }

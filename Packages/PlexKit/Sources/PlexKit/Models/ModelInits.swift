@@ -14,7 +14,8 @@ extension PlexMetadata {
         index: Int? = nil, year: Int? = nil, duration: Int? = nil, addedAt: Int? = nil,
         lastViewedAt: Int? = nil, viewCount: Int? = nil, leafCount: Int? = nil, childCount: Int? = nil,
         userRating: Double? = nil, smart: Bool? = nil, studio: String? = nil,
-        originallyAvailableAt: String? = nil, genres: [PlexTag]? = nil, media: [PlexMedia]? = nil
+        originallyAvailableAt: String? = nil, genres: [PlexTag]? = nil,
+        formats: [PlexTag]? = nil, subformats: [PlexTag]? = nil, media: [PlexMedia]? = nil
     ) {
         self.ratingKey = ratingKey
         self.key = key
@@ -48,6 +49,8 @@ extension PlexMetadata {
         self.studio = studio
         self.originallyAvailableAt = originallyAvailableAt
         self.genres = genres
+        self.formats = formats
+        self.subformats = subformats
         self.media = media
     }
 
@@ -62,7 +65,8 @@ extension PlexMetadata {
             composite: composite, index: index, year: year, duration: duration, addedAt: addedAt,
             lastViewedAt: lastViewedAt, viewCount: viewCount, leafCount: leafCount, childCount: childCount,
             userRating: userRating, smart: smart, studio: studio,
-            originallyAvailableAt: originallyAvailableAt, genres: genres, media: media
+            originallyAvailableAt: originallyAvailableAt, genres: genres,
+            formats: formats, subformats: subformats, media: media
         )
     }
 }

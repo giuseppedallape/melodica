@@ -147,6 +147,20 @@ public struct PlexServerClient: Sendable {
         try await container("/library/metadata/\(ratingKey)/children").metadata
     }
 
+    /// Everything an artist released. `children` leaves out what isn't a plain album
+    /// (singles, EPs, live, remixes), so this searches the library by artist instead.
+    /// Lists don't say which kind each one is: a second request, by id, does.
+    public func albums(ofArtist artistKey: String, in section: PlexLibrarySection) async throws -> [PlexMetadata] {
+        let albums = try await container("/library/sections/\(section.key)/all", query: [
+            URLQueryItem(name: "type", value: String(PlexMetadataKind.album.rawValue)),
+            URLQueryItem(name: "artist.id", value: artistKey),
+        ]).metadata
+        // Without the details they're still worth showing, all as albums.
+        guard let detailed = try? await metadata(ratingKeys: albums.map(\.ratingKey)) else { return albums }
+        let byKey = Dictionary(detailed.map { ($0.ratingKey, $0) }) { first, _ in first }
+        return albums.map { byKey[$0.ratingKey] ?? $0 }
+    }
+
     /// Every track under an artist or album.
     public func allTracks(of ratingKey: String) async throws -> [PlexMetadata] {
         try await container("/library/metadata/\(ratingKey)/allLeaves").metadata
