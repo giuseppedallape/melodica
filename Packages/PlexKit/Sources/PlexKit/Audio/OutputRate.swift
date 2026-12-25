@@ -110,10 +110,10 @@ actor SpooledDownload {
 extension ProgressiveTrackSource {
     /// A FLAC the server converts to `sampleRate`, started at the offset asked for. Throws
     /// when what comes isn't that: servers send something else rather than refuse.
-    static func flacTranscode(session: URLSession, sampleRate: Int, url: @escaping @Sendable (TimeInterval) -> URL?,
+    static func flacTranscode(session: URLSession, sampleRate: Int, url: @escaping @Sendable (TimeInterval) async throws -> URL?,
                               prepare: @escaping @Sendable (URL) async -> Void) async throws -> ProgressiveTrackSource {
         let source = ProgressiveTrackSource(fileType: kAudioFileFLACType) { offset in
-            guard let url = url(offset) else { throw URLError(.badURL) }
+            guard let url = try await url(offset) else { throw URLError(.badURL) }
             await prepare(url)
             let (bytes, response) = try await session.bytes(from: url)
             if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {

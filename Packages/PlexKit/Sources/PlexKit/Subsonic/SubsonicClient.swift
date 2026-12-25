@@ -63,9 +63,13 @@ public struct SubsonicClient: Sendable {
                        timeout: timeout)
     }
 
-    func call(_ method: String, items: [URLQueryItem], timeout: TimeInterval = 30) async throws -> SubsonicResponse {
+    func call(_ method: String, items: [URLQueryItem], body: (any Encodable)? = nil, timeout: TimeInterval = 30) async throws -> SubsonicResponse {
         guard let url = url(method, items: items) else { throw PlexError.invalidURL }
-        let request = HTTPClient.request(url, headers: ["Accept": "application/json"], timeout: timeout)
+        var request = HTTPClient.request(url, method: body == nil ? "GET" : "POST", headers: ["Accept": "application/json"], timeout: timeout)
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(body)
+        }
         let envelope = try await http.decode(SubsonicEnvelope.self, from: request)
         let response = envelope.response
         if response.status != "ok" {
@@ -76,6 +80,17 @@ public struct SubsonicClient: Sendable {
             }
         }
         return response
+    }
+
+    /// Where to get a song converted to a FLAC at `sampleRate` at most, from `offset`; `nil`
+    /// when the server won't. OpenSubsonic's "transcoding" extension (Navidrome has it):
+    /// told what the app plays, the server answers with what it would send.
+    func flacStreamURL(for id: String, sampleRate: Int, offset: TimeInterval) async throws -> URL? {
+        let song = [URLQueryItem(name: "mediaId", value: id), URLQueryItem(name: "mediaType", value: "song")]
+        let decision = try await call("getTranscodeDecision", items: song, body: SubsonicPlayer(flacUpTo: sampleRate), timeout: 10).transcodeDecision
+        guard let decision, decision.canTranscode == true, let parameters = decision.transcodeParams else { return nil }
+        return url("getTranscodeStream", items: song + [URLQueryItem(name: "transcodeParams", value: parameters),
+                                                        URLQueryItem(name: "offset", value: String(Int(offset)))])
     }
 
     /// Checks the address and the name and password.

@@ -21,6 +21,26 @@ struct JellyfinTests {
     ],"TotalRecordCount":3}
     """
 
+    /// Jellyfin sends an earlier conversion again when the session is the same: a seek
+    /// would start the song over.
+    @Test func eachConversionIsItsOwn() throws {
+        let server = JellyfinMusicServer(client: JellyfinClient(baseURL: URL(string: "http://server:8096")!, deviceID: "d"),
+                                         session: .init(token: "abc", userID: "u", userName: "U"), serverID: "s", serverName: "S",
+                                         library: .init(id: "l", name: "Music", collectionType: "music"))
+        let track = PlexMetadata(ratingKey: "t1", type: "track", title: "Song")
+        func ask(_ offset: TimeInterval) throws -> [String: String] {
+            let url = try #require(server.conversionURL(track, to: "flac", URLQueryItem(name: "audioSampleRate", value: "48000"), offset: offset))
+            #expect(url.path() == "/Audio/t1/stream.flac")
+            let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+            return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        }
+        let start = try ask(0), later = try ask(60)
+        #expect(later["startTimeTicks"] == "600000000")
+        #expect(later["audioSampleRate"] == "48000")
+        #expect(start["playSessionId"]?.isEmpty == false)
+        #expect(start["playSessionId"] != later["playSessionId"])
+    }
+
     @Test func mapsTracksAlbumsAndArtists() throws {
         let items = try JSONDecoder().decode(JellyfinItems.self, from: Data(Self.json.utf8)).items.map(\.metadata)
         let track = items[0], album = items[1], artist = items[2]

@@ -37,6 +37,10 @@ public struct SubsonicResponse: Decodable, Sendable {
         let structuredLyrics: [Structured]?
     }
     struct PlainLyrics: Decodable, Sendable { let value: String? }
+    struct TranscodeDecision: Decodable, Sendable {
+        let canTranscode: Bool?
+        let transcodeParams: String?
+    }
 
     public let status: String
     public let type: String?
@@ -56,6 +60,32 @@ public struct SubsonicResponse: Decodable, Sendable {
     let genres: Genres?
     let lyricsList: LyricsList?
     let lyrics: PlainLyrics?
+    let transcodeDecision: TranscodeDecision?
+}
+
+/// What the app plays, as OpenSubsonic's "transcoding" extension wants it told.
+struct SubsonicPlayer: Encodable {
+    struct Direct: Encodable {
+        let containers = ["flac"], audioCodecs = ["flac"], protocols = ["http"], maxAudioChannels = 2
+    }
+    struct Conversion: Encodable {
+        let container = "flac", audioCodec = "flac", `protocol` = "http", maxAudioChannels = 2
+    }
+    struct Codec: Encodable {
+        struct Limitation: Encodable {
+            let name = "audioSamplerate", comparison = "LessThanEqual", required = true
+            let values: [String]
+        }
+        let type = "AudioCodec", name = "flac"
+        let limitations: [Limitation]
+    }
+    let name = "Orfea", platform = "Apple", maxAudioBitrate = 0, maxTranscodingAudioBitrate = 0
+    let directPlayProfiles = [Direct()], transcodingProfiles = [Conversion()]
+    let codecProfiles: [Codec]
+
+    init(flacUpTo sampleRate: Int) {
+        codecProfiles = [Codec(limitations: [.init(values: [String(sampleRate)])])]
+    }
 }
 
 struct SubsonicReplayGain: Decodable, Sendable {

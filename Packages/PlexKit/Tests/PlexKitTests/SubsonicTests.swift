@@ -21,6 +21,19 @@ struct SubsonicTests {
     {"subsonic-response":{"status":"failed","version":"1.16.1","error":{"code":40,"message":"Wrong username or password"}}}
     """
 
+    /// Every key counts: a missing one and Navidrome converts to something else.
+    @Test func tellsTheServerWhatItPlays() throws {
+        let json = try #require(JSONSerialization.jsonObject(with: JSONEncoder().encode(SubsonicPlayer(flacUpTo: 48000))) as? NSDictionary)
+        #expect(json == [
+            "name": "Orfea", "platform": "Apple", "maxAudioBitrate": 0, "maxTranscodingAudioBitrate": 0,
+            "directPlayProfiles": [["containers": ["flac"], "audioCodecs": ["flac"], "protocols": ["http"], "maxAudioChannels": 2]],
+            "transcodingProfiles": [["container": "flac", "audioCodec": "flac", "protocol": "http", "maxAudioChannels": 2]],
+            "codecProfiles": [["type": "AudioCodec", "name": "flac", "limitations": [
+                ["name": "audioSamplerate", "comparison": "LessThanEqual", "values": ["48000"], "required": true],
+            ]]],
+        ] as NSDictionary)
+    }
+
     @Test func mapsAlbumsAndSongs() throws {
         let response = try JSONDecoder().decode(SubsonicEnvelope.self, from: Data(Self.album.utf8)).response
         let album = try #require(response.album)

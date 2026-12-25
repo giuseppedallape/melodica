@@ -353,11 +353,18 @@ public struct JellyfinMusicServer: MusicServer {
 
     /// An MP3 conversion at `bitrate` kbps, from `offset` seconds.
     private func transcodeURL(_ track: PlexMetadata, bitrate: Int, offset: TimeInterval) -> URL? {
-        client.mediaURL("/Audio/\(track.ratingKey)/stream.mp3", query: [
-            URLQueryItem(name: "audioCodec", value: "mp3"),
-            URLQueryItem(name: "audioBitRate", value: String(bitrate * 1000)),
+        conversionURL(track, to: "mp3", URLQueryItem(name: "audioBitRate", value: String(bitrate * 1000)), offset: offset)
+    }
+
+    func conversionURL(_ track: PlexMetadata, to format: String, _ limit: URLQueryItem, offset: TimeInterval) -> URL? {
+        client.mediaURL("/Audio/\(track.ratingKey)/stream.\(format)", query: [
+            URLQueryItem(name: "audioCodec", value: format),
+            limit,
             URLQueryItem(name: "maxAudioChannels", value: "2"),
             URLQueryItem(name: "deviceId", value: client.deviceID),
+            // Its own each time: Jellyfin names the converted file after it, and would send
+            // the one it has again, from the start, whatever else is asked.
+            URLQueryItem(name: "playSessionId", value: UUID().uuidString),
             URLQueryItem(name: "startTimeTicks", value: String(Int64(offset * 10_000_000))),
         ])
     }
@@ -392,16 +399,10 @@ public struct JellyfinMusicServer: MusicServer {
     }
 
     public func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)? {
-        let client = client
+        let server = self
         return {
-            try await ProgressiveTrackSource.flacTranscode(session: client.http.session, sampleRate: sampleRate) { offset in
-                client.mediaURL("/Audio/\(track.ratingKey)/stream.flac", query: [
-                    URLQueryItem(name: "audioCodec", value: "flac"),
-                    URLQueryItem(name: "audioSampleRate", value: String(sampleRate)),
-                    URLQueryItem(name: "maxAudioChannels", value: "2"),
-                    URLQueryItem(name: "deviceId", value: client.deviceID),
-                    URLQueryItem(name: "startTimeTicks", value: String(Int64(offset * 10_000_000))),
-                ])
+            try await ProgressiveTrackSource.flacTranscode(session: server.client.http.session, sampleRate: sampleRate) { offset in
+                server.conversionURL(track, to: "flac", URLQueryItem(name: "audioSampleRate", value: String(sampleRate)), offset: offset)
             } prepare: { _ in }
         }
     }

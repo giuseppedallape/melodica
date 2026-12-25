@@ -347,6 +347,15 @@ public struct SubsonicMusicServer: MusicServer {
             } prepare: { _ in }
         }
     }
+
+    public func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)? {
+        let client = client
+        return {
+            try await ProgressiveTrackSource.flacTranscode(session: client.http.session, sampleRate: sampleRate) { offset in
+                try await client.flacStreamURL(for: track.ratingKey, sampleRate: sampleRate, offset: offset)
+            } prepare: { _ in }
+        }
+    }
     #endif
 }
 
