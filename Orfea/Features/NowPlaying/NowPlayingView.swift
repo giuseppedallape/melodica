@@ -50,7 +50,9 @@ struct NowPlayingView: View {
         // height (measured on its player), so proportions hold on every iPhone.
         GeometryReader { proxy in
             let size = proxy.size
-            if size.width > size.height * 1.15, size.width >= 900 {
+            if Self.isSideways(size) {
+                sidewaysLayout(size)
+            } else if size.width > size.height * 1.15, size.width >= 900 {
                 wideLayout(size)
             } else if size.width >= 700 {
                 uprightPadLayout(size)
@@ -77,7 +79,7 @@ struct NowPlayingView: View {
             // The iPhone's is `pullDownToClose`.
             isEnabled: isPadPlayer
         )
-        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 } action: { isPadPlayer = $0 }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 700 && !Self.isSideways($0.size) } action: { isPadPlayer = $0 }
         .ignoresSafeArea()
         // Over the window's own.
         .presentsDeviceNotices(panelBackground: pageColor.mix(with: .black, by: 0.45))
@@ -134,6 +136,76 @@ struct NowPlayingView: View {
     }
 
     // MARK: Layouts
+
+    /// An iPhone held sideways: wide, and too low for the iPad's layouts.
+    private static func isSideways(_ size: CGSize) -> Bool {
+        size.width > size.height && size.height < 500
+    }
+
+    /// iPhone held sideways, as Music: the cover on the left, everything else beside it.
+    /// Lyrics and the queue take the right side, and the title and transport move under
+    /// a smaller cover. Fractions of the screen, measured on Music's player.
+    private func sidewaysLayout(_ size: CGSize) -> some View {
+        let showsSide = panel != .artwork
+        let left = size.width * 0.325
+        let leftX = size.width * 0.246
+        let right = size.width * 0.474
+        let rightX = size.width * 0.691
+        let cover = showsSide ? size.height * 0.42 : min(size.height * 0.702, left)
+        let coverY = showsSide ? size.height * 0.33 : size.height * 0.5
+
+        return ZStack(alignment: .topLeading) {
+            grabber
+                .position(x: size.width / 2, y: size.height * 0.066)
+
+            artwork(pausedScale: 0.82)
+                .frame(width: cover, height: cover)
+                .contentShape(.rect)
+                // Back to the big cover, as the small one does upright.
+                .onTapGesture {
+                    guard showsSide else { return }
+                    withAnimation(.spring(duration: 0.45, bounce: 0.12)) { panel = .artwork }
+                }
+                .accessibilityElement()
+                .accessibilityLabel(panel == .lyrics ? Text("Hide Lyrics") : Text("Hide Up Next"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityHidden(!showsSide)
+                .position(x: leftX, y: coverY)
+
+            titleRow
+                .frame(width: showsSide ? left : right)
+                .position(x: showsSide ? leftX : rightX, y: size.height * (showsSide ? 0.65 : 0.25))
+
+            controls
+                .frame(width: showsSide ? left : right)
+                .position(x: showsSide ? leftX : rightX, y: size.height * (showsSide ? 0.83 : 0.54))
+
+            if showsSide {
+                sidePanel(lyricsScale: 0.85)
+                    .frame(width: right, height: size.height * 0.67, alignment: .top)
+                    .position(x: rightX, y: size.height * 0.455)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            } else {
+                Group {
+                    scrubber
+                        .frame(width: right)
+                        .position(x: rightX, y: size.height * 0.405)
+                    #if os(iOS)
+                    VolumeSlider()
+                        .keepsItsDrags()
+                        .frame(width: right)
+                        .position(x: rightX, y: size.height * 0.675)
+                    #endif
+                }
+                .transition(.opacity)
+            }
+
+            bottomBar
+                .frame(width: right)
+                .position(x: rightX, y: size.height * 0.86)
+        }
+        .frame(width: size.width, height: size.height)
+    }
 
     /// iPhone, and iPad in portrait: everything in one column at Apple Music's heights.
     private func tallLayout(_ size: CGSize) -> some View {
@@ -370,10 +442,17 @@ struct NowPlayingView: View {
 
     private func compactHeader(circled: Bool) -> some View {
         HStack(spacing: 14) {
-            ArtworkView(path: player.current?.artworkPath, size: 120, cornerRadius: 8)
-                .matchedGeometryEffect(id: "artwork", in: namespace)
-                .frame(width: 72)
-                .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+            // Back to the big cover, as in Music.
+            Button {
+                withAnimation(.spring(duration: 0.45, bounce: 0.12)) { panel = .artwork }
+            } label: {
+                ArtworkView(path: player.current?.artworkPath, size: 120, cornerRadius: 8)
+                    .matchedGeometryEffect(id: "artwork", in: namespace)
+                    .frame(width: 72)
+                    .shadow(color: .black.opacity(0.3), radius: 8, y: 4)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(panel == .lyrics ? Text("Hide Lyrics") : Text("Hide Up Next"))
             trackTitles(titleFont: .headline, subtitleFont: .subheadline, alignment: .leading)
             Spacer(minLength: 4)
             favoriteButton.circled(circled)
@@ -521,8 +600,10 @@ struct NowPlayingView: View {
             }
         case .center:
             HStack(spacing: spacing) {
-                favoriteButton.circled(circled)
-                    .frame(width: 44)
+                // Its room stays without the star, or the titles would be off centre.
+                Color.clear
+                    .frame(width: 44, height: 44)
+                    .overlay { favoriteButton.circled(circled) }
                 trackTitles(titleFont: .title2.weight(.semibold), subtitleFont: .title3, alignment: .center)
                     .frame(maxWidth: .infinity)
                 moreMenu.circled(circled)
@@ -550,10 +631,10 @@ struct NowPlayingView: View {
 
     private var look: Look { settings.look }
 
-    /// Star: favourite in Plex.
+    /// Star: favourite in Plex. Can be hidden (Settings ▸ Personalization): it's in "…" too.
     @ViewBuilder
     private var favoriteButton: some View {
-        if let track = player.current {
+        if look.showsFavorite, let track = player.current {
             if let library {
                 let favorite = library.isFavorite(track)
                 Button {

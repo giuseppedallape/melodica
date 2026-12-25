@@ -14,6 +14,8 @@ nonisolated struct Look: Codable, Equatable {
     var controls = ControlsStyle.classic
     var typeface = Typeface.standard
     var titleAlignment = TitleAlignment.leading
+    /// The star beside the title. Not part of a theme: picking one leaves it as it is.
+    var showsFavorite = true
     var lyricsSize = LyricsSize.large
     var accent = AccentChoice.system
     var homeComponents = HomeComponent.defaults
@@ -40,6 +42,7 @@ nonisolated struct Look: Codable, Equatable {
         controls = value(.controls, base.controls)
         typeface = value(.typeface, base.typeface)
         titleAlignment = value(.titleAlignment, base.titleAlignment)
+        showsFavorite = value(.showsFavorite, base.showsFavorite)
         lyricsSize = value(.lyricsSize, base.lyricsSize)
         accent = value(.accent, base.accent)
         homeComponents = (try? c.decodeIfPresent([HomeComponent].self, forKey: .homeComponents))

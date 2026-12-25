@@ -166,6 +166,15 @@ struct PlayerLookSettings: View {
                     OptionRow(title: "Titles", selection: $settings.look.titleAlignment)
                 }
 
+                // The Mac's player has no star.
+                #if os(iOS)
+                Section {
+                    Toggle("Favorites Star", isOn: $settings.look.showsFavorite)
+                } footer: {
+                    Text("Without the star, you can still add a song to your favorites from the player's More menu.")
+                }
+                #endif
+
                 Section {
                     OptionRow(title: "Seek Bar", selection: $settings.look.seekBar)
                     OptionRow(title: "Controls", selection: $settings.look.controls)

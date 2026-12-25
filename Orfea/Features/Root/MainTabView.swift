@@ -263,7 +263,8 @@ private struct PlaybackConnection: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .task {
+            // Again when the server is found at a new address.
+            .task(id: ObjectIdentifier(library)) {
                 await PlaybackWiring.wire(player: player, library: library, downloads: downloads, settings: settings, network: network)
             }
             // The widgets follow the song, and get the library's shelves when the app opens.
@@ -324,6 +325,22 @@ extension View {
     }
 }
 
+#if os(iOS)
+/// iPhone: the mini player's text takes the scheme of the glass it's on. Over dark covers the
+/// system hands it the dark one while the glass stays light: white on white.
+private struct FollowsBarGlass: ViewModifier {
+    let scheme: ColorScheme
+
+    func body(content: Content) -> some View {
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            content.environment(\.colorScheme, scheme)
+        } else {
+            content
+        }
+    }
+}
+#endif
+
 private struct PlayerChrome: ViewModifier {
     @Environment(PlayerModel.self) private var player
     @Environment(AppSettings.self) private var settings
@@ -333,6 +350,8 @@ private struct PlayerChrome: ViewModifier {
     @Environment(DownloadManager.self) private var downloads
     #if os(iOS)
     @Environment(\.colorScheme) private var colorScheme
+    /// The tinted pages on the iPhone; the iPad keeps its own (`FollowsPageScheme`).
+    @State private var schemes = PageSchemes()
     #endif
     @State private var showsNowPlaying = false
     /// Failed downloads already told about.
@@ -343,16 +362,22 @@ private struct PlayerChrome: ViewModifier {
     func body(content: Content) -> some View {
         content
             #if os(iOS)
-            .background(BarSchemeRefresh(scheme: colorScheme))
+            .background(BarSchemeRefresh(scheme: colorScheme, isTinted: schemes.current != nil))
             .tabBarMinimizeBehavior(settings.look.tabCollapse == .never ? .never : .onScrollDown)
             .tabViewBottomAccessory {
                 MiniPlayerView { showsNowPlaying = true }
+                    .modifier(FollowsBarGlass(scheme: schemes.current ?? colorScheme))
                     .matchedTransitionSource(id: "nowPlaying", in: playerZoom)
             }
             .fullScreenCover(isPresented: $showsNowPlaying) {
                 NowPlayingView(palette: PaletteCache.shared.immediate(player.current?.artworkPath))
+                    .turnsWithPhone(
+                        settings.playerRotates,
+                        color: (PaletteCache.shared.immediate(player.current?.artworkPath) ?? .neutral).playerColor
+                    )
                     .navigationTransition(.zoom(sourceID: "nowPlaying", in: playerZoom))
             }
+            .environment(schemes)
             #endif
             // On the Mac the player is a bar of its own (`MacPlayerBar`); only the HUD is shared.
             .overlay { noticeHUD }

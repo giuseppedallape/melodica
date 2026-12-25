@@ -80,11 +80,12 @@ struct MiniPlayerView: View {
 
 /// Opaque greys. While the big player closes, the system shows a copy of this bar that
 /// doesn't draw translucent colors as the glass does, so `.secondary` and the dimming of a
-/// disabled button would change at the end, when the real bar takes over.
+/// disabled button would change at the end, when the real bar takes over. The dark ones are
+/// bright enough for the glass over an album's colours too.
 private extension Color {
     #if os(iOS)
-    static let miniPlayerSecondary = grey(light: 0.42, dark: 0.66)
-    static let miniPlayerDisabled = grey(light: 0.62, dark: 0.46)
+    static let miniPlayerSecondary = grey(light: 0.42, dark: 0.8)
+    static let miniPlayerDisabled = grey(light: 0.62, dark: 0.62)
 
     private static func grey(light: CGFloat, dark: CGFloat) -> Color {
         Color(uiColor: UIColor { UIColor(white: $0.userInterfaceStyle == .dark ? dark : light, alpha: 1) })

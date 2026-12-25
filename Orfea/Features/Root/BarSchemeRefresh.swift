@@ -5,11 +5,12 @@ import SwiftUI
 /// can stay dark until the app is reopened: white text on white glass. The system looks at the
 /// page under them too early, while it's still dark, and doesn't look again.
 ///
-/// Behind the tabs, this makes it look again if the bar was left behind. On a page with a
-/// scheme of its own (an album's colours) that changes nothing. It can't live in the mini
-/// player, which is made anew at each change.
+/// Behind the tabs, this makes it look again if the bar was left behind. Not on a page with
+/// colours of its own (an album's), which sets the bar's scheme itself. It can't live in the
+/// mini player, which is made anew at each change.
 struct BarSchemeRefresh: UIViewRepresentable {
     let scheme: ColorScheme
+    let isTinted: Bool
 
     func makeUIView(context: Context) -> UIView {
         let view = UIView()
@@ -20,7 +21,7 @@ struct BarSchemeRefresh: UIViewRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(scheme: scheme) }
 
     func updateUIView(_ view: UIView, context: Context) {
-        context.coordinator.update(to: scheme, from: view)
+        context.coordinator.update(to: scheme, isTinted: isTinted, from: view)
     }
 
     final class Coordinator {
@@ -29,10 +30,11 @@ struct BarSchemeRefresh: UIViewRepresentable {
 
         init(scheme: ColorScheme) { self.scheme = scheme }
 
-        func update(to new: ColorScheme, from view: UIView) {
+        func update(to new: ColorScheme, isTinted: Bool, from view: UIView) {
             guard new != scheme else { return }
             scheme = new
             task?.cancel()
+            guard !isTinted else { return }
             task = Task { [weak view] in
                 // The bar goes dark again a moment after the change; the later looks are for
                 // slower phones.
@@ -40,18 +42,25 @@ struct BarSchemeRefresh: UIViewRepresentable {
                     try? await Task.sleep(for: .seconds(delay))
                     guard !Task.isCancelled, let tabs = view?.window?.rootViewController?.firstTabs else { return }
                     let style: UIUserInterfaceStyle = new == .dark ? .dark : .light
-                    if tabs.tabBar.traitCollection.userInterfaceStyle != style { Self.lookAgain(tabs) }
+                    if tabs.tabBar.traitCollection.userInterfaceStyle != style { BarSchemeRefresh.lookAgain(tabs) }
                 }
             }
         }
+    }
 
-        /// Hidden and shown within one frame, so nothing is seen.
-        private static func lookAgain(_ tabs: UITabBarController) {
-            guard let page = tabs.selectedViewController?.view, !page.isHidden else { return }
-            page.isHidden = true
-            page.layoutIfNeeded()
-            page.isHidden = false
-        }
+    /// Hidden and shown within one frame, so nothing is seen.
+    fileprivate static func lookAgain(_ tabs: UITabBarController) {
+        guard let page = tabs.selectedViewController?.view, !page.isHidden else { return }
+        page.isHidden = true
+        page.layoutIfNeeded()
+        page.isHidden = false
+    }
+
+    /// Sideways, the bars were over other parts of the page, and they keep the shade they
+    /// took there once the phone's app is upright again.
+    static func lookAgain(in window: UIWindow) {
+        guard let tabs = window.rootViewController?.firstTabs else { return }
+        lookAgain(tabs)
     }
 }
 

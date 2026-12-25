@@ -5,6 +5,10 @@ import PlexKit
 
 /// Hands Siri's requests to the app itself, which may be launched in the background for them.
 final class IOSAppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        PlayerRotation.orientations
+    }
+
     #if DEBUG
     /// `-SiriTest "kind|name|artist"`: what Siri would get for that request, then plays it.
     func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {

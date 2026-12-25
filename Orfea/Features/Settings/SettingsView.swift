@@ -47,6 +47,16 @@ struct SettingsView: View {
             } footer: {
                 Text("Themes, the player's background, cover, seek bar and visualizer, lyrics, colours, Home, the library's lists and the tab bar.")
             }
+
+            if UIDevice.current.userInterfaceIdiom == .phone {
+                Section {
+                    Toggle(isOn: $settings.playerRotates) {
+                        Label("Landscape Player", systemImage: "rectangle.landscape.rotate")
+                    }
+                } footer: {
+                    Text("The full-screen player turns when you hold your iPhone sideways. The rest of the app stays upright.")
+                }
+            }
             #endif
 
             Section {
