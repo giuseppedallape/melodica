@@ -32,14 +32,15 @@ made in the spirit of Apple Music for iPhone, iPad, Mac and Apple Watch.
 ## Why Orfea
 
 You've ripped, tagged and organised your music for years. Orfea is the player it deserves:
-it feels like it was made by Apple, and it plays your files the way they are.
+it feels like it was made by Apple, and it treats your files with respect.
 
 - 🎧 **Lossless, really.** Its own audio engine plays FLAC up to 24-bit/192 kHz as it is, gapless, and shows you every step of the signal path.
+- 🎯 **The right file for where you listen.** Over Bluetooth, a 192 kHz file can come lossless at 48 kHz: about 70% less data, and still lossless until Bluetooth's own compression.
 - 🎨 **Beautiful by default.** Every album and artist page takes its colours from the artwork, with zoom transitions and Liquid Glass throughout.
 - 🗂️ **Three servers, one app.** Sign in to Plex, Jellyfin and Navidrome, and switch between them with a tap.
 - 📱 **On every screen.** iPhone, iPad, Mac and Apple Watch, plus widgets, Control Center and Siri.
 - 🖼️ **Make something of it.** Turn any song or album into a wallpaper drawn from its sound.
-- 🔒 **Yours alone.** Orfea talks only to your server: no account, no analytics, no tracking.
+- 🔒 **Yours alone.** Orfea talks only to your server (and plex.tv to sign in to Plex): no account of its own, no analytics, no tracking.
 
 ## On every screen
 
@@ -67,14 +68,17 @@ it feels like it was made by Apple, and it plays your files the way they are.
 | | Plex | Jellyfin | Navidrome / Subsonic |
 |---|:---:|:---:|:---:|
 | Sign-in | at plex.tv, no password in the app | Quick Connect or password | Password (only a salted token is kept) |
-| Browse, search, playlists | ✅ | ✅ | ✅ |
-| Lossless streaming | ✅ | ✅ | ✅ |
+| Browse and search | ✅ | ✅ | ✅ |
+| Playlists, made and edited in the app | ✅ | ✅ | ✅ |
+| Lossless streaming (FLAC) | ✅ | ✅ | ✅ |
+| Lossless at the output's own rate | ✅ | ✅ | ✅ needs OpenSubsonic's `transcoding`, as in Navidrome 0.64 |
 | Lower qualities (transcoding) | ✅ | ✅ | ✅ |
 | Downloads for offline | ✅ | ✅ | ✅ |
 | Favourites | ✅ | ✅ | ✅ |
 | Star ratings | ✅ | — | ✅ |
 | Synced lyrics | ✅ | ✅ | ✅ |
-| Volume normalization | ✅ loudness analysis | ✅ | ✅ ReplayGain |
+| Volume normalization | ✅ loudness analysis | ✅ if the server scans loudness | ✅ if the files have ReplayGain tags |
+| Singles, EPs and live albums apart | ✅ | — | ✅ if the server tells |
 | Waveform seek bar | ✅ | — | — |
 | Listening history and stats | ✅ | ✅ kept on the device | ✅ kept on the device |
 | Plays reported to the server | ✅ | ✅ | ✅ scrobbles |
@@ -86,12 +90,13 @@ apart for each server.
 
 ### ▶️ Playback
 
-- **Its own audio engine**, built on `AVAudioEngine`, with a native FLAC reader and decoder that streams over HTTP ranges.
+- **Its own audio engine**, built on `AVAudioEngine`, with a native FLAC reader and decoder that streams over HTTP ranges. FLAC plays untouched; other formats (ALAC, WAV, AAC, MP3…) are converted by the server to MP3 at 320 kbps for now.
 - **Gapless playback** and **crossfade**, with exact seeking in streams and downloaded files alike.
-- **Volume normalization** from the server's loudness data (Plex analysis or ReplayGain).
+- **Volume normalization** from the server's loudness data (Plex or Jellyfin analysis, ReplayGain).
 - **Equalizer**: ten bands to drag over the music's live spectrum, twenty profiles to start from and your own to save. It's a tap away in the player and in the player bar (or hidden, from Settings), it lowers the level by just what a boost needs so nothing clips, and off it leaves every sample alone.
 - **Devices**: Orfea remembers whatever you listen on, headphones, speakers, screens and the device itself, each with its own equalizer profile, name and icon. Change output and the sound follows: silently, with a brief notice, or asking first. The same headphones over Bluetooth and on the cable can be combined into one.
-- **Signal Path** shows the source format, how it reaches you (original, transcoded or downloaded), what was done to it and where it plays.
+- **Adapt to Audio Output** (off by default): with Original quality, the server sends FLAC at the highest rate the output can use, 48 kHz over Bluetooth, AirPlay, HDMI, in the car or on the iPhone's own speakers. A cable or a USB device gets what it turns out to support, the Mac what its output is set to. The player then says **Optimized**, and the Signal Path why. Files at 48 kHz or less, and downloads, play as they are.
+- **Signal Path** shows the source format, how it reaches you (original, optimized, transcoded or downloaded), what was done to it and where it plays.
 - Knows your **output device** and shows its own symbol: AirPods, AirPods Max (also over USB-C), HomePod and more.
 - **Streaming quality** set apart for Wi-Fi and cellular: Original, 320, 192 or 128 kbps.
 - Now Playing on the Lock Screen and in the Dynamic Island, AirPlay, and remote commands from headphones and the Watch.
@@ -102,7 +107,8 @@ apart for each server.
 
 ### 🎤 Now Playing
 
-- A player with Apple Music's proportions that **zooms out of the mini player**.
+- A player with Apple Music's proportions that **zooms out of the mini player**. Pull it down by the cover to close it.
+- **Landscape on iPhone**, if you want it: only the player turns, the rest of the app stays upright.
 - **Synced lyrics** that follow the song and scroll on their own, with **on-device translation** through Apple's Translation framework. Lyrics are saved once loaded, so they're there next time even offline. Artist bios can be translated too.
 - A **waveform seek bar** drawn from the track's real loudness, and live **visualizers**.
 - **Up Next** with drag to reorder, shuffle and repeat. Tap the title or the artist to go to the album or the artist.
@@ -115,10 +121,12 @@ apart for each server.
   - album of the day, on this day, genre of the day, decade of the day;
   - rediscover, never played and playlists.
 - Each component has **its own style**: carousel, Cover Flow, grid, mosaic, list, vinyl, hero or spotlight.
-- **Album and artist pages coloured by their artwork.** Artist pages have a hero photo, Top Songs and the whole discography.
+- **Album and artist pages coloured by their artwork.** Artist pages have a hero photo, Top Songs and the whole discography, with singles, EPs and live albums in sections of their own.
+- **The iPhone's Library page, three ways:** tiles, tabs, or a wall of your covers.
+- **Playlists** you make, rename, reorder and delete in the app.
 - Library lists **your way**:
   - list, grid or an artwork wall, in three densities;
-  - sorted by name, artist, year, recently added, recently played, most played or at random;
+  - sorted by name, artist, album, year, recently added, recently played, most played or at random;
   - filtered by favourites, played or never played;
   - a letter index, as in Music.
 - **Opens at once**: it remembers the last connection, keeps covers on disk and has Home ready before the network answers.
@@ -144,7 +152,7 @@ draws a picture from what it hears.
 
 - **Themes** for the player, one tap each: Classic, UltraBlur, Vinyl, Club, Night and Editorial.
 - **Or your own mix:** background (Gradient, UltraBlur, Aurora, Solid, Black), cover (rounded, square, circle, spinning vinyl), seek bar (bar, waveform, line), visualizer, controls and type.
-- **Lyrics size**, the **accent colour**, the **Home** components, the **library** layouts and the **iPhone tab bar**.
+- **Lyrics size**, the favourites star, the **accent colour**, the **Home** components, the **library** layouts and the **iPhone tab bar**.
 
 <p align="center">
   <img src="Docs/Images/iphone-themes.jpg" width="24%" alt="Themes and Style">
@@ -153,6 +161,7 @@ draws a picture from what it hears.
 ### ⬇️ Downloads and offline
 
 - Download albums, playlists or single songs at **their own quality**: Original, or a smaller transcode to save space.
+- See when a download starts, how far it is and whether it failed.
 - Downloads over cellular only if you allow it.
 - An **offline mode** plays only what's on the device when there's no connection.
 
@@ -218,8 +227,11 @@ Xcode then lists every string left to translate.
 - [x] Apple Music–style design: artwork-tinted pages, zoom transitions, a new player
 - [x] Synced lyrics with on-device translation, kept for offline
 - [x] Downloads, offline mode, streaming quality per network
+- [x] Lossless streaming fitted to the audio output, on every server
+- [x] Playlists made and edited in the app
+- [x] iPhone player in landscape, and a Library page in three layouts
 - [x] Personalization: themes, player looks, a Home made of components, library layouts
-- [x] Widgets, Control Center controls, App Intents
+- [x] Widgets, Control Center controls, App Intents, playing by name with Siri
 - [x] **Multi-server:** Jellyfin and Navidrome/Subsonic, an onboarding that lets you choose, quick switching, data kept apart per server
 - [x] Listening history for Jellyfin and Navidrome, kept on the device
 - [x] Apple Watch: streaming, downloads, search, complications, and a remote for the iPhone
@@ -230,11 +242,12 @@ Xcode then lists every string left to translate.
 
 **Next**
 - [ ] 🧪 A public TestFlight beta
+- [ ] 🎼 ALAC, WAV and AIFF played lossless too, and MP3 and AAC as they are
 - [ ] 🚗 CarPlay
 - [ ] 🔍 Search with filters and recent searches, on every server
 - [ ] 🧱 Split `PlexKit` into modules: a shared core plus Plex, Jellyfin and Subsonic
 
-**Not planned for now:** radio and "sonic" mixes, Last.fm scrobbling.
+**Not planned for now:** radio and "sonic" mixes, scrobbling to Last.fm from the app (Navidrome can do it itself), one library across several servers.
 
 ## Getting started
 
@@ -246,7 +259,7 @@ Xcode then lists every string left to translate.
 3. If the bundle ID `dev.orfea.Orfea` or the App Group `group.dev.orfea.Orfea` is taken, change them to your own.
    Use the same App Group in `Config/Orfea-iOS.entitlements` and `Config/Widgets.entitlements`.
 4. Run the **Orfea** scheme on an iPhone or iPad (simulator or device), or on *My Mac*.
-   Run **Orfea Watch App** for the Watch.
+   Run **Orfea Watch App** for the Watch: Xcode needs the matching watchOS platform installed.
 
 Then sign in to your server. Plex opens plex.tv to approve the app. For Jellyfin, enter its
 address and use Quick Connect. For Navidrome, enter its address, user and password.
@@ -279,6 +292,7 @@ Packages/PlexKit/    Platform-independent package: servers, audio engine, downlo
 ├─ Subsonic/         Subsonic/OpenSubsonic client and MusicServer
 ├─ Audio/, Playback/ AVAudioEngine player, FLAC decoder, loudness, transcoding
 └─ Downloads/, Lyrics/ Offline files per server, synced lyrics kept on disk
+OrfeaDemo/, scripts/ UI tests that record the demo clips from the simulator
 Docs/                Design notes (MultiServer.md) and README images
 ```
 
