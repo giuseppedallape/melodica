@@ -92,6 +92,8 @@ final class PlayerModel {
 
     /// The quality each queue entry is actually delivered at (for the Now Playing badge).
     private(set) var deliveredQuality: [UUID: PlaybackQuality] = [:]
+    /// Entries asked for as they are that came as a 320 kbps MP3: nothing here reads the file.
+    private var convertedAnyway: Set<UUID> = []
     /// The sample rate the server converts an entry to, lossless, as the output can't use
     /// the file's own.
     private(set) var tailoredRate: [UUID: Int] = [:]
@@ -104,7 +106,7 @@ final class PlayerModel {
     @ObservationIgnored private var measuredRate: Int?
 
     var currentDeliveredQuality: PlaybackQuality? {
-        currentID.flatMap { deliveredQuality[$0] }
+        currentID.flatMap { convertedAnyway.contains($0) ? .high : deliveredQuality[$0] }
     }
 
     /// Unshuffled order, to restore when shuffle is turned off.
@@ -461,6 +463,7 @@ final class PlayerModel {
         deliveredQuality[entry.id] = resolved.quality
         tailoredRate[entry.id] = nil
         rateLimits[entry.id] = resolved.rateLimit
+        convertedAnyway.remove(entry.id)
 
         let options = options()
         let album = entry.track.parentRatingKey
@@ -474,6 +477,14 @@ final class PlayerModel {
         let albumMode = album != nil && neighbours.contains { $0?.track.parentRatingKey == album }
 
         var base = resolved.open
+        if resolved.quality == .original {
+            let open = base
+            base = { [weak self] in
+                let source = try await open()
+                if (source as? ProgressiveTrackSource)?.isLossy == true { await self?.recordConversion(of: id) }
+                return source
+            }
+        }
         // Not again after it broke off: the file itself is the surer way.
         if let limit = resolved.rateLimit, loadRetries[id, default: 0] == 0 {
             let original = base, track = entry.track
@@ -495,6 +506,10 @@ final class PlayerModel {
             return GainedSource(try await source, gain: Float(pow(10, db / 20)))
         }
         return AudioEnginePlayer.Item(id: id, crossfade: crossfade, open: open)
+    }
+
+    private func recordConversion(of id: UUID) {
+        convertedAnyway.insert(id)
     }
 
     private func recordGain(_ db: Double, for id: UUID) {

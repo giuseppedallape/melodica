@@ -383,19 +383,17 @@ public struct JellyfinMusicServer: MusicServer {
     public func audioSource(for track: PlexMetadata, quality: PlaybackQuality, localFile: URL?)
         -> @Sendable () async throws -> any AudioTrackSource {
         if let localFile { return AudioSources.file(localFile) }
-        let isFLAC = (track.media?.first?.audioCodec ?? track.primaryPart?.container)?.lowercased() == "flac"
         let session = client.http.session
-        if quality.bitrate == nil, isFLAC, let url = originalURL(track) {
-            return { try await FLACTrackSource(HTTPByteSource(url: url, session: session)) }
-        }
-        // Not FLAC (or a lower quality asked for): the server converts to MP3.
         let bitrate = quality.bitrate ?? 320
         let server = self
-        return {
+        let converted: @Sendable () async throws -> any AudioTrackSource = {
             ProgressiveTrackSource.plexTranscode(session: session) { offset in
                 server.transcodeURL(track, bitrate: bitrate, offset: offset)
             } prepare: { _ in }
         }
+        guard quality.bitrate == nil, let url = originalURL(track) else { return converted }
+        return AudioSources.original(track, url: url, session: session,
+                                     lossless: { server.tailoredSource(for: track, sampleRate: $0) }, converted: converted)
     }
 
     public func tailoredSource(for track: PlexMetadata, sampleRate: Int) -> (@Sendable () async throws -> any AudioTrackSource)? {

@@ -70,7 +70,7 @@ it feels like it was made by Apple, and it treats your files with respect.
 | Sign-in | at plex.tv, no password in the app | Quick Connect or password | Password (only a salted token is kept) |
 | Browse and search | ✅ | ✅ | ✅ |
 | Playlists, made and edited in the app | ✅ | ✅ | ✅ |
-| Lossless streaming (FLAC) | ✅ | ✅ | ✅ |
+| Lossless streaming (FLAC, ALAC, WAV, AIFF) | ✅ | ✅ | ✅ |
 | Lossless at the output's own rate | ✅ | ✅ | ✅ needs OpenSubsonic's `transcoding`, as in Navidrome 0.64 |
 | Lower qualities (transcoding) | ✅ | ✅ | ✅ |
 | Downloads for offline | ✅ | ✅ | ✅ |
@@ -90,7 +90,7 @@ apart for each server.
 
 ### ▶️ Playback
 
-- **Its own audio engine**, built on `AVAudioEngine`, with a native FLAC reader and decoder that streams over HTTP ranges. FLAC plays untouched; other formats (ALAC, WAV, AAC, MP3…) are converted by the server to MP3 at 320 kbps for now.
+- **Its own audio engine**, built on `AVAudioEngine`, with a native FLAC reader and decoder that streams over HTTP ranges. ALAC, WAV, AIFF, MP3, AAC and Opus play as they are too, decoded by the system. What it can't read (WavPack, WMA, surround files…) the server converts: to FLAC if the file is lossless, or else to MP3.
 - **Gapless playback** and **crossfade**, with exact seeking in streams and downloaded files alike.
 - **Volume normalization** from the server's loudness data (Plex or Jellyfin analysis, ReplayGain).
 - **Equalizer**: ten bands to drag over the music's live spectrum, twenty profiles to start from and your own to save. It's a tap away in the player and in the player bar (or hidden, from Settings), it lowers the level by just what a boost needs so nothing clips, and off it leaves every sample alone.
@@ -227,6 +227,7 @@ Xcode then lists every string left to translate.
 - [x] Apple Music–style design: artwork-tinted pages, zoom transitions, a new player
 - [x] Synced lyrics with on-device translation, kept for offline
 - [x] Downloads, offline mode, streaming quality per network
+- [x] Every common format streamed as it is, lossless or not
 - [x] Lossless streaming fitted to the audio output, on every server
 - [x] Playlists made and edited in the app
 - [x] iPhone player in landscape, and a Library page in three layouts
@@ -242,7 +243,6 @@ Xcode then lists every string left to translate.
 
 **Next**
 - [ ] 🧪 A public TestFlight beta
-- [ ] 🎼 ALAC, WAV and AIFF played lossless too, and MP3 and AAC as they are
 - [ ] 🚗 CarPlay
 - [ ] 🔍 Search with filters and recent searches, on every server
 - [ ] 🧱 Split `PlexKit` into modules: a shared core plus Plex, Jellyfin and Subsonic

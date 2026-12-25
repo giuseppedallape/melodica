@@ -15,6 +15,9 @@ public actor ProgressiveTrackSource: AudioTrackSource {
     private var ended = false
     private var outputFormat: AVAudioFormat?
 
+    /// What comes is an MP3 or an AAC, whatever the file was.
+    public nonisolated var isLossy: Bool { fileType != kAudioFileFLACType }
+
     public init(fileType: AudioFileTypeID = kAudioFileMP3Type, opener: @escaping Opener) {
         self.opener = opener
         self.fileType = fileType

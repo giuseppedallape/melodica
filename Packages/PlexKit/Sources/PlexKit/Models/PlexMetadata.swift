@@ -163,10 +163,11 @@ public struct AudioQuality: Sendable, Hashable {
         self.sampleRate = sampleRate
     }
 
-    private static let losslessCodecs: Set<String> = ["flac", "alac", "wav", "aiff", "pcm", "ape", "wavpack", "wv"]
+    private static let losslessCodecs: Set<String> = ["flac", "alac", "wav", "aif", "aiff", "ape", "wavpack", "wv", "tta"]
 
     public var isLossless: Bool {
-        Self.losslessCodecs.contains(codec.lowercased())
+        // Jellyfin tells PCM's kind too: "pcm_s24le".
+        Self.losslessCodecs.contains(codec.lowercased()) || codec.lowercased().hasPrefix("pcm")
     }
 
     /// Lossless above CD quality (more than 16-bit or more than 48 kHz).

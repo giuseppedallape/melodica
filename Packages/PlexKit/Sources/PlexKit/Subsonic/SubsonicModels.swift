@@ -201,11 +201,13 @@ struct SubsonicSong: Decodable, Sendable {
     var metadata: PlexMetadata {
         let albumArtist = albumArtists?.first
         let albumArtistName = displayAlbumArtist ?? albumArtist?.name ?? artist
-        let codec = suffix?.lowercased()
+        let container = suffix?.lowercased()
+        // Only the file's extension is told: an M4A with a bit depth is ALAC, without it's AAC.
+        let codec = container == "m4a" ? ((bitDepth ?? 0) > 0 ? "alac" : "aac") : container
         let media = PlexMedia(
             duration: duration.map { $0 * 1000 }, bitrate: bitRate, audioChannels: channelCount,
-            audioCodec: codec, container: codec,
-            parts: [PlexPart(size: size, container: codec, streams: [
+            audioCodec: codec, container: container,
+            parts: [PlexPart(size: size, container: container, streams: [
                 PlexStream(codec: codec, channels: channelCount, bitDepth: bitDepth,
                            samplingRate: samplingRate, bitrate: bitRate),
             ])]

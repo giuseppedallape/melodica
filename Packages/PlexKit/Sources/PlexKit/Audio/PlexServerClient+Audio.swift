@@ -5,21 +5,15 @@ import Foundation
 extension PlexServerClient {
     /// How to open `track` for `AudioEnginePlayer`:
     /// - a download plays from its file;
-    /// - the original FLAC streams by byte ranges (lossless, exact seeks, nothing converted);
-    /// - anything else is a server transcode to MP3 at `quality`, restarted at the
-    ///   seek position when seeking.
+    /// - the original file streams by byte ranges (exact seeks, nothing converted);
+    /// - a lower quality, or a file nothing here can read, is a server transcode to MP3,
+    ///   restarted at the seek position when seeking.
     public func audioSource(for track: PlexMetadata, quality: PlaybackQuality, localFile: URL?)
         -> @Sendable () async throws -> any AudioTrackSource {
         if let localFile { return AudioSources.file(localFile) }
-        let isFLAC = (track.media?.first?.audioCodec ?? track.primaryPart?.container)?.lowercased() == "flac"
-        if quality.bitrate == nil, isFLAC, let url = directStreamURL(for: track) {
-            let session = http.session
-            return { try await FLACTrackSource(HTTPByteSource(url: url, session: session)) }
-        }
-        // Not FLAC (or a lower quality asked for): the server converts.
         let bitrate = quality.bitrate ?? 320
         let server = self
-        return {
+        let converted: @Sendable () async throws -> any AudioTrackSource = {
             // One transcode session per stream: a seek ends the previous one, and so does
             // dropping the track (the sessions object goes with the source).
             let sessions = TranscodeSessions(server: server)
@@ -30,6 +24,9 @@ extension PlexServerClient {
                 await server.prepareTranscode(url)
             }
         }
+        guard quality.bitrate == nil, let url = directStreamURL(for: track) else { return converted }
+        return AudioSources.original(track, url: url, session: http.session,
+                                     lossless: { server.tailoredSource(for: track, sampleRate: $0) }, converted: converted)
     }
 
     /// `track` converted by the server to a FLAC at `sampleRate`. Its bit depth stays: Plex
