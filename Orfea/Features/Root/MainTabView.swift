@@ -330,7 +330,10 @@ private struct PlayerChrome: ViewModifier {
     @Environment(Library.self) private var library
     @Environment(AppModel.self) private var app
     @Environment(PageRouter.self) private var router: PageRouter?
+    @Environment(DownloadManager.self) private var downloads
     @State private var showsNowPlaying = false
+    /// Failed downloads already told about.
+    @State private var toldFailures = 0
     /// The player zooms out of the mini player and back into it.
     @Namespace private var playerZoom
 
@@ -349,6 +352,12 @@ private struct PlayerChrome: ViewModifier {
             #endif
             // On the Mac the player is a bar of its own (`MacPlayerBar`); only the HUD is shared.
             .overlay { noticeHUD }
+            // Once the downloads are over, not at each song that fails.
+            .onChange(of: downloads.pending.isEmpty) { _, isOver in
+                guard isOver else { return }
+                if downloads.failedCount > toldFailures { player.showNotice(.downloadFailed) }
+                toldFailures = downloads.failedCount
+            }
             .presentsDeviceNotices()
             .presentsStudio()
             // Widgets: an album, an artist, or the player.

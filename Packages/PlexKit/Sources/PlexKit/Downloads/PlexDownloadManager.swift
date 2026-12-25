@@ -31,6 +31,20 @@ public final class PlexDownloadManager {
         public let tracks: [PlexMetadata]
     }
 
+    /// An album on its way, for the Downloaded screen.
+    public struct AlbumInProgress: Identifiable, Sendable {
+        public let id: String
+        public let title: String
+        public let artist: String?
+        public let artworkPath: String?
+        /// Its tracks still running or waiting.
+        public let pending: [PlexMetadata]
+        public let completedCount: Int
+        /// 0…1, over every track asked for.
+        public let progress: Double
+        public var totalCount: Int { pending.count + completedCount }
+    }
+
     /// Every download, by `Self.key(server:ratingKey:)`.
     private var completedByKey: [String: DownloadRecord] = [:]
     private var pendingByKey: [String: DownloadRecord] = [:]
@@ -196,7 +210,37 @@ public final class PlexDownloadManager {
             .sorted { ($0.artist ?? "", $0.title) < ($1.artist ?? "", $1.title) }
     }
 
+    /// Albums with tracks still downloading, in the order they were asked for.
+    public var albumsInProgress: [AlbumInProgress] {
+        let records = Array(pending.values)
+        guard !records.isEmpty else { return [] }
+        let done = Dictionary(grouping: completed.values) { $0.track.parentRatingKey ?? $0.track.ratingKey }
+        return Dictionary(grouping: records) { $0.track.parentRatingKey ?? $0.track.ratingKey }
+            .map { id, records in
+                let records = records.sorted { $0.addedAt < $1.addedAt }
+                let track = records[0].track
+                let completedCount = done[id]?.count ?? 0
+                let running = records.reduce(0.0) { $0 + (progress[Self.key($1)] ?? 0) }
+                return (records[0].addedAt, AlbumInProgress(
+                    id: id,
+                    title: track.parentTitle ?? track.title,
+                    artist: track.grandparentTitle,
+                    artworkPath: track.artworkPath,
+                    pending: records.map(\.track),
+                    completedCount: completedCount,
+                    progress: (running + Double(completedCount)) / Double(records.count + completedCount)
+                ))
+            }
+            .sorted { $0.0 < $1.0 }
+            .map(\.1)
+    }
+
     // MARK: Actions
+
+    /// Stops what's still downloading among `tracks`; the finished ones stay.
+    public func stop(_ tracks: [PlexMetadata]) {
+        remove(tracks.filter { track in key(for: track).map { pendingByKey[$0] != nil } ?? false })
+    }
 
     public func download(_ tracks: [PlexMetadata]) {
         guard let server else { return }

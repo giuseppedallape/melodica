@@ -37,10 +37,11 @@ nonisolated enum RepeatMode: CaseIterable, Sendable, Codable {
     }
 }
 
-/// A short confirmation shown after a queue action ("Playing Next", "Added to Queue").
+/// A short confirmation shown after a queue action or a download ("Playing Next", "Downloading").
 struct QueueNotice: Identifiable, Equatable {
     enum Kind {
         case playNext, addedToQueue, sentToWatch, addedToPlaylist, playlistUnchanged
+        case downloading, downloaded, downloadFailed
     }
 
     let id = UUID()
@@ -53,6 +54,9 @@ struct QueueNotice: Identifiable, Equatable {
         case .sentToWatch: "Sent to Apple Watch"
         case .addedToPlaylist: "Added to Playlist"
         case .playlistUnchanged: "Couldn't Change the Playlist"
+        case .downloading: "Downloading"
+        case .downloaded: "Downloaded"
+        case .downloadFailed: "Couldn't Download"
         }
     }
 
@@ -62,7 +66,9 @@ struct QueueNotice: Identifiable, Equatable {
         case .addedToQueue: "text.append"
         case .sentToWatch: "applewatch"
         case .addedToPlaylist: "text.badge.checkmark"
-        case .playlistUnchanged: "exclamationmark.triangle"
+        case .playlistUnchanged, .downloadFailed: "exclamationmark.triangle"
+        case .downloading: "arrow.down.circle"
+        case .downloaded: "checkmark.circle"
         }
     }
 }

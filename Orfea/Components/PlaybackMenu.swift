@@ -95,7 +95,13 @@ struct PlaybackMenu: View {
         Divider()
         if downloads.state(of: item) == nil || item.kind != .track {
             Button("Download", systemImage: "arrow.down.circle") {
-                perform { downloads.download($0) }
+                perform { tracks in
+                    downloads.download(tracks)
+                    // The menu can be far from the album's page and its progress ring.
+                    player.showNotice(downloads.state(of: tracks) == .downloaded ? .downloaded : .downloading)
+                } onFailure: {
+                    player.showNotice(.downloadFailed)
+                }
             }
             .disabled(library == nil)
         }
@@ -121,7 +127,7 @@ struct PlaybackMenu: View {
         }
     }
 
-    private func perform(_ action: @escaping ([PlexMetadata]) -> Void) {
+    private func perform(_ action: @escaping ([PlexMetadata]) -> Void, onFailure: @escaping () -> Void = {}) {
         let library = library
         let item = item
         Task {
@@ -131,7 +137,7 @@ struct PlaybackMenu: View {
             } else {
                 tracks = item.kind == .track ? [item] : []
             }
-            guard !tracks.isEmpty else { return }
+            guard !tracks.isEmpty else { return onFailure() }
             action(tracks)
         }
     }

@@ -8,10 +8,16 @@ struct DownloadedView: View {
 
     var body: some View {
         let albums = downloads.albums
+        let inProgress = downloads.albumsInProgress
         VStack(spacing: 0) {
         // The Mac's large title, as every other page (nothing on the iPhone).
         PageTitle("Downloaded")
         List {
+            if !inProgress.isEmpty {
+                Section("Downloading") {
+                    ForEach(inProgress) { row(for: $0) }
+                }
+            }
             ForEach(albums) { album in
                 Section {
                     ForEach(album.tracks) { track in
@@ -33,7 +39,7 @@ struct DownloadedView: View {
         }
         .listStyle(.plain)
         .overlay {
-            if albums.isEmpty {
+            if albums.isEmpty, inProgress.isEmpty {
                 ContentUnavailableView(
                     "No Downloads",
                     systemImage: "arrow.down.circle",
@@ -51,6 +57,32 @@ struct DownloadedView: View {
                     }
                 }
             }
+        }
+    }
+
+    /// An album on its way: how many songs are here, and a way to stop.
+    private func row(for album: DownloadManager.AlbumInProgress) -> some View {
+        HStack(spacing: 12) {
+            ArtworkView(path: album.artworkPath, size: 48, cornerRadius: 6)
+                .frame(width: 48)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(album.title)
+                    .lineLimit(1)
+                HStack(spacing: 0) {
+                    if let artist = album.artist { Text(verbatim: artist + " · ") }
+                    Text("\(album.completedCount) of \(album.totalCount)")
+                        .monospacedDigit()
+                        .layoutPriority(1)
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+            }
+            Spacer(minLength: 8)
+            StopDownloadButton(progress: album.progress, area: 40) {
+                downloads.stop(album.pending)
+            }
+            .buttonStyle(.plain)
         }
     }
 

@@ -43,7 +43,34 @@ struct DownloadIndicator: View {
     }
 }
 
-/// Download button for an album or playlist: download, progress, or downloaded (with remove).
+/// The progress ring around a stop square: a tap stops the download.
+struct StopDownloadButton: View {
+    let progress: Double
+    var size: CGFloat = 24
+    /// The area to tap, if larger than the ring.
+    var area: CGFloat?
+    let stop: () -> Void
+
+    var body: some View {
+        Button(action: stop) {
+            ProgressRing(progress: progress)
+                .overlay {
+                    RoundedRectangle(cornerRadius: size * 0.08)
+                        .fill(.tint)
+                        .frame(width: size * 0.32, height: size * 0.32)
+                }
+                .frame(width: size, height: size)
+                .frame(width: area, height: area)
+                .contentShape(.circle)
+        }
+        .accessibilityLabel(Text("Stop Download"))
+        .accessibilityValue(Text(progress, format: .percent.precision(.fractionLength(0))))
+        .help(Text("Stop Download"))
+    }
+}
+
+/// Download button for an album or playlist: download, progress (with stop), or downloaded
+/// (with remove).
 /// In a toolbar by default; with a `diameter` it's a round glass button for a page header.
 struct DownloadToolbarButton: View {
     @Environment(DownloadManager.self) private var downloads
@@ -60,10 +87,9 @@ struct DownloadToolbarButton: View {
                     icon("Download", systemImage: "arrow.down")
                 }
             case .downloading(let progress):
-                ProgressRing(progress: progress)
-                    .frame(width: 20, height: 20)
-                    .padding(4)
-                    .frame(width: diameter, height: diameter)
+                StopDownloadButton(progress: progress, size: diameter.map { $0 * 0.54 } ?? 22, area: diameter) {
+                    downloads.stop(tracks)
+                }
             case .downloaded:
                 Button { confirmsRemoval = true } label: {
                     icon("Remove Download", systemImage: "arrow.down.circle.fill")
